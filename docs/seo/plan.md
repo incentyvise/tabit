@@ -252,7 +252,7 @@ Track signups by `ref` as the main number. If a page has many impressions and fe
 
 Made on 17 December 2026:
 
-1. **Brand name: Tab It.** "Tab" is also a receipt-splitting app at tabapp.co, which Google's AI answer recommends by name. "Tabit" clashes with another company's login searches. Use "Tab It" for the product and "tab" for a shared ledger inside it. Outside listings must use the new name too.
+1. **Brand name: Tab It.** "Tab" is also a receipt-splitting app at tabapp.co, which Google's AI answer recommends by name. "Tabit" clashes with another company's login searches. Use "Tab It" wherever people find us: the website, README, GitHub and outside listings. The app itself stays "Tab": home screen name, in-app text, notifications, emails and the MCP server.
 2. **`app.tabit.in` is hidden from search.** Check in Search Console that `tabit.in` is indexed. The cost is two weak brand rankings.
 3. **Splitwise import maps to placeholders.** Built.
 

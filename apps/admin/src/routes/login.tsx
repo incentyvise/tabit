@@ -76,7 +76,7 @@ function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-primary/5 via-background to-background p-6">
       <div className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
-        <ShieldCheck className="size-4 text-primary" /> Tab It Admin
+        <ShieldCheck className="size-4 text-primary" /> Tab Admin
       </div>
       <Card className="w-full max-w-sm shadow-lg">
         <CardHeader className="space-y-1 pb-4">

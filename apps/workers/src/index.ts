@@ -65,7 +65,7 @@ httpServer.on("request", (req, res) => {
   }
 
   res.writeHead(200, { "Content-Type": "text/plain" });
-  res.end("Tab It workers");
+  res.end("Tab workers");
 });
 
 io.use(async (socket, next) => {

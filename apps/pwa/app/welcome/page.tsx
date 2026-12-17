@@ -38,7 +38,7 @@ export function WelcomePage() {
       {/* First, so short screens and large text cut off the sample, not this. */}
       <FlowHeading title="Split expenses, stay friends">
         Start a tab for a trip, your flat or a friend. Add what you paid, and
-        Tab It works out who owes whom.
+        Tab works out who owes whom.
       </FlowHeading>
       <div className="flex flex-1 items-center md:hidden [@media(max-height:520px)]:hidden">
         <SampleTab currency={currency} />

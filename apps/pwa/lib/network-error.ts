@@ -1,5 +1,5 @@
 export const OFFLINE_MESSAGE =
-  "Couldn't reach Tab It. Check your connection and try again.";
+  "Couldn't reach Tab. Check your connection and try again.";
 
 /**
  * Whether a request never got an answer (offline, DNS, dropped connection).

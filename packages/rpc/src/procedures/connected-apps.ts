@@ -60,7 +60,7 @@ export const connectedAppsProcedures = {
       if (!clientId) throw new ORPCError("BAD_REQUEST", { message: "Missing client" });
       const client = await oauthApp.getClient(clientId);
       if (!client || client.disabled) {
-        throw new ORPCError("NOT_FOUND", { message: "This app is not registered with Tab It" });
+        throw new ORPCError("NOT_FOUND", { message: "This app is not registered with Tab" });
       }
       const redirectUri = query.get("redirect_uri");
       // Verification looks at every registered redirect URI, not just this one.

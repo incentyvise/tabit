@@ -94,7 +94,7 @@ Rendered without navbars. New accounts go through:
 | Device | Install step | Notifications step |
 | --- | --- | --- |
 | iPhone/iPad browser | Illustrated Add to Home Screen steps | On first launch of the installed app |
-| Android browser | **Install Tab It** (native prompt), or menu steps | Yes |
+| Android browser | **Install Tab** (native prompt), or menu steps | Yes |
 | In-app browser (Instagram, Gmail, …) | Copy the link and open it in a real browser | No |
 | Computer | Not in the flow; in the checklist if the browser offers it | Yes |
 | Installed app | No | Yes |
@@ -200,7 +200,7 @@ Landing for scanned friend codes: "Adding friend…" → `addByToken` once → d
 4. **Voice input** (this device, localStorage): language (20 options), **Auto-start microphone**.
 5. **Push notifications** (when VAPID configured): Enable / enabled + **Test friend request** / **Test tab invite** / **Re-enable push**. No disable, no per-type settings.
    **Connected apps** (MCP clients) is also on this page: `connected-apps-section.tsx`.
-6. **Like Tab It?** — Star on GitHub, donate.
+6. **Like Tab?** — Star on GitHub, donate.
 7. **Add friends** — friend QR + Copy/Share (duplicate of `/friends/addFriend`).
 8. **Bust cache** — clears query cache, IndexedDB, offline queue, Cache Storage, all localStorage, reloads.
 9. Footer "Built {date}".

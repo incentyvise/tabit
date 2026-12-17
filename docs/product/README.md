@@ -1,6 +1,6 @@
-# Tab It product documentation
+# Tab product documentation
 
-Reference docs for how Tab It works today, written from the source (November 2026, updated for onboarding v2 in December 2026). Start here, then go deeper:
+Reference docs for how Tab works today, written from the source (November 2026, updated for onboarding v2 in December 2026). Start here, then go deeper:
 
 | Doc | What it covers |
 | --- | --- |
@@ -11,9 +11,9 @@ Reference docs for how Tab It works today, written from the source (November 202
 
 Related: [ai/FEATURES.md](../../ai/FEATURES.md) (running feature list), [ai/SOUL.md](../../ai/SOUL.md) (conventions), [docs/audit-2026-10.md](../audit-2026-10.md).
 
-## What Tab It is
+## What Tab is
 
-Tab It is an open-source, self-hostable Splitwise alternative. People record shared expenses, Tab It works out who owes whom, and people record settlements when they pay each other back. The hosted instance is free (donation supported) at `app.tabit.in`; the marketing site is `tabit.in`.
+Tab is an open-source, self-hostable Splitwise alternative. People record shared expenses, Tab works out who owes whom, and people record settlements when they pay each other back. The hosted instance is free (donation supported) at `app.tabit.in`; the marketing site is `tabit.in`.
 
 It ships as a single installable PWA (iOS, Android, desktop). There are no native apps.
 
@@ -27,7 +27,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 | ↳ **Group tab** | A named tab for any number of people (trip, flat, couple). Listed on **Tabs**. Its creator is the **owner**. |
 | **Member** | A user in a tab (`owner` or `member`). |
 | **Participant** | The ledger identity used in splits/payers/settlements. Every member has one; **placeholders** are participants without an account. |
-| **Placeholder** | A named stand-in ("Sam") on a group tab for someone not on Tab It yet. Counts in splits, settlements and balances. The owner can later **merge** it into a real member (irreversible). |
+| **Placeholder** | A named stand-in ("Sam") on a group tab for someone not on Tab yet. Counts in splits, settlements and balances. The owner can later **merge** it into a real member (irreversible). |
 | **Expense** | Who paid, how much, for what, split between participants. Split types: equal, shares, percent, custom. Can be in a different currency than the tab (converted with ECB rates by expense date). Soft-deleted and restorable. |
 | **Settlement** | A recorded payment from one participant to another ("A paid B"). Hard-deleted. |
 | **Balance** | Net position per person; group tabs show simplified debts ("A owes B"). |

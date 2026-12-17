@@ -1,6 +1,6 @@
 export const appConfig = {
-  name: "Tab It",
-  fullName: "Tab It - Split expenses with friends",
+  name: "Tab",
+  fullName: "Tab - Split expenses with friends",
   description: "A simple way to split expenses with friends and tabs",
   githubUrl: "https://github.com/incentyvise/tabit",
   donateUrl: import.meta.env.NEXT_PUBLIC_DONATE_URL ?? "",

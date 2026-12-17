@@ -60,8 +60,8 @@ export default defineConfig({
       manifest: {
         // Stable install identity, independent of start_url.
         id: "/",
-        name: "Tab It - Split expenses with friends",
-        short_name: "Tab It",
+        name: "Tab - Split expenses with friends",
+        short_name: "Tab",
         description: "A simple way to split expenses with friends and tabs",
         start_url: "/",
         scope: "/",

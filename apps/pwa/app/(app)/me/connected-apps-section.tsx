@@ -68,7 +68,7 @@ export function ConnectedAppsSection() {
       <div className="rounded-xl border border-border bg-card/50 p-4">
         <h2 className="text-sm font-medium mb-1">Connected apps</h2>
         <p className="text-[11px] text-muted-foreground mb-4">
-          Use Tab It from Claude, ChatGPT, Cursor and other AI apps that support MCP. Add this server URL as a custom
+          Use Tab from Claude, ChatGPT, Cursor and other AI apps that support MCP. Add this server URL as a custom
           connector, then sign in when asked.
         </p>
         <div className="flex items-center gap-2 mb-4">
@@ -130,7 +130,7 @@ export function ConnectedAppsSection() {
           <AlertDialogHeader>
             <AlertDialogTitle>Disconnect {pending?.label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              It loses access to your Tab It account right away. Expenses it already added stay. You can connect it
+              It loses access to your Tab account right away. Expenses it already added stay. You can connect it
               again later.
             </AlertDialogDescription>
           </AlertDialogHeader>

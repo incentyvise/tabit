@@ -236,7 +236,7 @@ export function getPaymentReminderPushCopy(
     case "gentle":
       return {
         title: `Soft reminder from ${name}`,
-        body: `Just a heads-up — you still owe ${amt} on Tab It.`,
+        body: `Just a heads-up — you still owe ${amt} on Tab.`,
       };
     case "friendly":
       return {

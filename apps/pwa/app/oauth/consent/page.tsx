@@ -61,7 +61,7 @@ export function OAuthConsentPage() {
       <Shell>
         <Alert variant="destructive" className="max-w-sm">
           <AlertDescription>
-            This page is opened by apps connecting to Tab It. Start the connection from the app (for example Claude) again.
+            This page is opened by apps connecting to Tab. Start the connection from the app (for example Claude) again.
           </AlertDescription>
         </Alert>
       </Shell>
@@ -100,7 +100,7 @@ export function OAuthConsentPage() {
             ) : (
               <ShieldAlert className="h-5 w-5 text-amber-500" />
             )}
-            <CardTitle className="text-lg">Connect {client.name} to Tab It?</CardTitle>
+            <CardTitle className="text-lg">Connect {client.name} to Tab?</CardTitle>
           </div>
           <CardDescription className="space-y-1">
             <span className="block">
@@ -139,7 +139,7 @@ export function OAuthConsentPage() {
             </ul>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Tab It data the app reads (names, balances, expense descriptions) is sent to that app and its AI provider.
+            Tab data the app reads (names, balances, expense descriptions) is sent to that app and its AI provider.
             Changes it makes show as “via {client.name}” and notify the people involved. You can disconnect it any
             time from your profile.
           </p>

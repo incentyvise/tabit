@@ -36,7 +36,7 @@ function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Overview" description="How Tab It is doing right now." />
+      <PageHeader title="Overview" description="How Tab is doing right now." />
 
       <div className="space-y-6">
         <StatGrid>

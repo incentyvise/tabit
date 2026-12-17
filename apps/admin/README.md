@@ -1,6 +1,6 @@
-# Tab It Admin
+# Tab Admin
 
-Internal admin console for Tab It. Vite + React 19 + TanStack Router/Query SPA on port **3004**
+Internal admin console for Tab. Vite + React 19 + TanStack Router/Query SPA on port **3004**
 (`admin.tabit.in` in prod). Talks to the existing API (`/rpc/admin.*` and Better Auth `/api/auth/admin/*`).
 
 ## Access model
