@@ -5,6 +5,7 @@ import {
   createPlaceholderParticipant,
   renamePlaceholderParticipant,
   mergePlaceholderIntoMember,
+  tabInvite,
 } from "data";
 import { CURRENCY_CODES } from "shared";
 import { log } from "otel";
@@ -237,6 +238,8 @@ export const tabService = {
 
     const existingMembers = await tab.getMembers(tabId);
     await tab.removeMember(tabId, targetUserId);
+    // Links are reusable: without this, the removed person could walk back in.
+    await tabInvite.deletePendingInvitesByTab(tabId);
     log("info", `Tab member removed ${tabId}`, {
       event: "tab.member.removed",
       tabId,

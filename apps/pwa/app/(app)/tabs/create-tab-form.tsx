@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { createTabSchema } from "models";
 import { useNavigate } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
-import { zodFieldErrors } from "@/lib/form-zod";
+import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,8 @@ export function CreateTabForm() {
   )?.defaultCurrency;
 
   const form = useForm({
+    // Otherwise a failed save blocks trying again until a field changes.
+    canSubmitWhenInvalid: true,
     defaultValues: {
       name: "",
       currency: userDefaultCurrency ?? "USD",
@@ -50,6 +52,10 @@ export function CreateTabForm() {
       navigate(`/tabs/${result.tabId}`);
     },
   });
+  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
+  const submitError = useStore(form.store, (s) =>
+    formSubmitError(s.errorMap.onSubmit),
+  );
 
   useEffect(() => {
     if (userDefaultCurrency) {
@@ -76,10 +82,9 @@ export function CreateTabForm() {
                 type="text"
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
-                onBlur={field.handleBlur}
                 placeholder="e.g. Trip to NYC"
                 required
-                disabled={form.state.isSubmitting}
+                disabled={isSubmitting}
               />
               {field.state.meta.errors[0] ? (
                 <p className="text-sm text-destructive">
@@ -96,7 +101,7 @@ export function CreateTabForm() {
               <Select
                 value={field.state.value}
                 onValueChange={field.handleChange}
-                disabled={form.state.isSubmitting}
+                disabled={isSubmitting}
               >
                 <SelectTrigger id="tab-currency">
                   <SelectValue placeholder="Select currency" />
@@ -116,15 +121,15 @@ export function CreateTabForm() {
           )}
         </form.Field>
         <div className="flex gap-2">
-          <Button type="submit" disabled={form.state.isSubmitting}>
-            {form.state.isSubmitting ? "Creating..." : "Create tab"}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating..." : "Create tab"}
           </Button>
         </div>
       </form>
-      {form.state.errorMap.onSubmit?.form ? (
+      {submitError ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {String(form.state.errorMap.onSubmit.form)}
+            {submitError}
           </AlertDescription>
         </Alert>
       ) : null}

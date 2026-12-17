@@ -234,6 +234,66 @@ describe("friendService", () => {
         expect(result.data.friendTabId).toBe("tab1");
       }
       expect(tab.createDirect).toHaveBeenCalledWith("user1", "user2", "USD");
+      // The link stays valid for the next person, and its owner hears about it.
+      expect(friendData.deletePendingFriendsByUser).not.toHaveBeenCalled();
+      expect(notificationService.publishFriendRequestAccepted).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: "user2",
+          fromUserId: "user1",
+          friendTabId: "tab1",
+          viaLink: true,
+        }),
+      );
+    });
+  });
+
+  describe("previewToken", () => {
+    test("never exposes the owner's email", async () => {
+      vi.mocked(friendData.getPendingFriendByToken).mockResolvedValue({
+        id: "p1",
+        token: "token1",
+        userId: "user2",
+        expiresAt: new Date(Date.now() + 86400000),
+      });
+      vi.mocked(userData.getById).mockResolvedValue({
+        id: "user2",
+        name: "User 2",
+        username: "user2",
+        email: "u2@test.com",
+        defaultCurrency: "USD",
+      });
+
+      const result = await friendService.previewToken("token1");
+
+      expect(result).toMatchObject({ success: true });
+      expect(JSON.stringify(result)).not.toContain("u2@test.com");
+    });
+
+    test("returns 404 for an unknown token", async () => {
+      vi.mocked(friendData.getPendingFriendByToken).mockResolvedValue(null);
+      expect(await friendService.previewToken("nope")).toMatchObject({
+        success: false,
+        status: 404,
+      });
+    });
+  });
+
+  describe("resetInviteToken", () => {
+    test("revokes the old links before creating a new one", async () => {
+      vi.mocked(userData.getById).mockResolvedValue({
+        id: "user1",
+        name: "User 1",
+        username: "user1",
+        email: "u1@test.com",
+        defaultCurrency: "USD",
+      });
+
+      const result = await friendService.resetInviteToken("user1");
+
+      expect(result.success).toBe(true);
+      expect(
+        vi.mocked(friendData.deletePendingFriendsByUser).mock.invocationCallOrder[0],
+      ).toBeLessThan(vi.mocked(friendData.createPendingFriend).mock.invocationCallOrder[0]!);
     });
   });
 

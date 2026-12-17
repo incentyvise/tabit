@@ -1,0 +1,149 @@
+# Backend, data model, and platform
+
+How Tab works behind the PWA, read from source (November 2026). For screens see [pwa-screens.md](pwa-screens.md); for problems see [gaps.md](gaps.md).
+
+## 1. Topology
+
+| Unit | Path | Role |
+| --- | --- | --- |
+| api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`). CORS, request logging. |
+| workers | `apps/workers/src/index.ts`, `push-delivery.ts` | Socket.IO server, BullMQ notification consumer, web push, node-cron. Port 3002 (`wrk.tabit.in`). |
+| pwa | `apps/pwa` | The app (`app.tabit.in`). |
+| web | `apps/web` | Next.js marketing site + blog + support (`tabit.in`). |
+| admin | `apps/admin` | Admin console (`admin.tabit.in`). |
+
+Layering: `packages/db` (Drizzle schema) → `packages/data` (queries) → `packages/services` (business rules, returns `ok()`/`err(msg, status)` from `services/src/types.ts`) → `packages/rpc` (oRPC procedures; `unwrap()` maps status to `ORPCError`). `packages/models` holds zod schemas and notification payloads. IDs (`packages/shared/src/id.ts`): cuid2 for users/auth, 8-char `createId` for app rows and tab-invite tokens, 5-char `createShortId` for friend QR tokens.
+
+```mermaid
+graph LR
+  PWA -->|/rpc, /api/auth| API
+  PWA <-->|Socket.IO| Workers
+  API --> Services --> Data --> DB[(Postgres)]
+  Services -->|BullMQ| Redis
+  Redis --> Workers -->|web push| Browser
+```
+
+## 2. Database (`packages/db/src/schema/auth.ts`, `app.ts`)
+
+### Auth tables (Better Auth)
+- **user**: `id`, `name` (nullable; Better Auth writes `""` on signup), `username` (unique, nullable), `email` (unique), `emailVerified`, `image`, `defaultCurrency` (nullable, no default), `timezone` (nullable IANA), `role` (`admin`/`user`), `banned`, `banReason`, `banExpires`, timestamps.
+- **session** (token, expiry, ip, UA, `impersonatedBy`), **account** (unused password), **verification** (OTPs).
+
+### App tables
+| Table | Purpose / key columns |
+| --- | --- |
+| `friend_request` | `fromUserId`, `toUserId`, `status` pending/accepted/rejected |
+| `pending_friend` | friend QR tokens: `token`, `userId`, `expiresAt` |
+| `tab` | `name`, `isDirect`, `currency` (default USD) |
+| `tab_member` | PK (`tabId`,`userId`), `role` owner/member |
+| `tab_participant` | ledger identity: `kind` member/placeholder, `userId` (null for placeholders), `displayName`, `mergedIntoParticipantId`, `mergedAt` |
+| `tab_event` | tab activity; only `placeholder_merged` today |
+| `recurring_expense_rule` | `status` active/paused_user/paused_needs_fix, `schedule` jsonb, `template` jsonb, `startsOn`, `endsOn`, `maxCount`, `postedCount`, `nextDueKey` |
+| `recurring_expense_occurrence` | unique (`ruleId`,`occurrenceKey`) for idempotent posting |
+| `expense` | `paidById`, `paidByParticipantId`, `amount` (tab currency), `currency`, `originalAmount`, `description`, `splitType`, `expenseDate`, `recurringRuleId`, `deletedAt` (soft delete) |
+| `expense_split` | `participantId`, `userId`, `amount`, `weight` |
+| `expense_reaction` | PK (`expenseId`,`userId`), emoji |
+| `settlement` | from/to user + participant, `amount`, `currency`, `originalAmount`, `settlementDate` |
+| `expense_audit_log`, `settlement_audit_log` | action + `changes` jsonb (no FK, survives deletes) |
+| `pending_tab_invite` | tab link tokens: `token`, `tabId`, `createdByUserId`, `expiresAt` |
+| `tab_invite_request` | in-app invite by username, pending/accepted/rejected |
+| `fx_rate_snapshot` | cached Frankfurter (ECB) rates, unique (`rateDate`,`base`) |
+| `push_subscription` | endpoint, keys, UA |
+| `user_preference` | PK (`userId`,`key`), text `value`; `add_expense_preference`, and `onboarding` (JSON `{v: 1, intent?, dismissedAt?}`, `packages/models/src/onboarding.ts`; only accounts that went through onboarding v2 have it) |
+| `ai_usage_event` | AI parse telemetry (outcome, tokens, latency, confidence) |
+| `api_key` | hashed keys; nothing authenticates with them yet |
+
+There is **no notifications table**. Notifications are fire-and-forget (queue → socket + push). `notifications.listMissed` only re-reads pending friend requests and tab invites.
+
+## 3. Auth (`packages/auth/src/index.ts`, Better Auth)
+- **Email OTP only.** No passwords, no social providers. OTP valid 5 min, 3 attempts. Login and signup are the same server flow; an unknown email creates a user.
+- Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins include `app.`, `admin.`, `wrk.tabit.in` and localhost.
+- Extra user fields: `username`, `defaultCurrency`.
+- Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
+- `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
+- **Email (Sequenzy transactional):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without `SEQUENZY_API_KEY` the OTP is logged. No welcome, invite, digest, or reminder emails.
+
+## 4. What happens on first signup
+1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.
+2. Defaults resolve lazily: currency `defaultCurrency ?? "USD"` (`packages/data/src/user.ts`); timezone falls back to UTC; `preferences.get` returns `suggestedTimezoneFromRequest` (from `cf-timezone`/`x-detected-timezone` headers or `ipwho.is`, disable with `TIMEZONE_IP_LOOKUP=0`) which `/me` uses (onboarding uses the device's own timezone).
+3. PWA gate sends the user to `/onboarding` until name and username are set. That step also saves the detected currency and timezone. Everything after it is optional.
+4. Admin funnel (`packages/data/src/admin.ts` `overview()`): signedUp → profileComplete (username set) → joinedTab → firstExpense → fiveExpenses → settledUp. Derived from tables, not events.
+
+## 5. Friends (`packages/services/src/friend.ts`)
+A friendship is a direct tab; `tab.createDirect` is idempotent.
+- **Search:** `friends.search({q, includeFriends})` — ≥3 chars, `ILIKE` on **username only**, 10 results, excludes self (and friends unless asked).
+- **Requests:** `sendRequest({username})` (errors: not found, self, already friends, duplicate, reverse pending) → `friend_request` notification. `acceptRequest` creates the direct tab (accepter's currency) and notifies the sender. `rejectRequest` is silent. Requests never expire.
+- **QR/link:** `getToken` requires a username; reuses a token with at least 7 days left or mints a 5-char token valid 30 days → `${PWA_URL}/invite?user=<username>&qr=<token>`. `addByToken` creates the direct tab (scanner's currency), leaves the token usable, and notifies the owner (`friend_request_accepted` with `viaLink`). `resetToken` revokes all the user's links and returns a new one. `previewToken` is **public** (name and username, never email).
+- `poke({friendTabId})`; `sendPaymentReminder({friendTabId, tone})` only when the caller is owed on that direct tab.
+
+## 6. Tab invites (`packages/services/src/tab-invite.ts`)
+- **Link/QR:** `getToken({tabId})` (members only) reuses a token with at least 7 days left or mints an 8-char token valid 30 days; each member has their own → `${PWA_URL}/invite?type=tab&token=…`. `getByToken` is **public** (tab name, inviter, member count, up to 4 member ids for avatars). `joinByToken` adds the user, leaves the token usable, and notifies the link's creator (`tab_invite_accepted`).
+- **Revoking:** `resetToken({tabId})` (any member) revokes **every** link of the tab, not only the caller's. Removing a member does the same, so they can't walk back in with an old link. Shared helpers: `packages/services/src/invite-link.ts`.
+- **Joining a tab auto-friends every existing member** (`addUserToTabAndCreateFriendships` creates a direct tab per pair).
+- **By username:** `sendRequest({tabId, username})` → `tab_invite` notification; `acceptRequest` joins + notifies inviter (`tab_invite_accepted`); `rejectRequest` silent.
+- **By email:** `tabs.addMember({email})` adds an **existing** user immediately, no consent, no notification. Not exposed in the PWA UI.
+- **Email invites to non-users do not exist.**
+
+## 7. Placeholders and merge
+- Any member can create/rename placeholders (`tabs.createPlaceholder`, `renamePlaceholder`).
+- `tabs.mergePlaceholder` is **owner-only**; target must already be a member. One transaction (`packages/data/src/tab-participant.ts` `mergePlaceholderIntoMember`) reassigns payers, merges splits (summing if the target already had one), rewrites settlements and recurring templates, writes `tab_event` + audit rows, marks the placeholder merged. Irreversible. Notifies the target.
+- No automatic matching or invitee-driven "claim this placeholder" flow.
+
+## 8. Services and rules
+- **Tabs** (`services/src/tab.ts`): membership required for reads. `create` validates currency (falls back to default/USD), creator is owner. Any member can rename (group only) or change currency. Any member can remove any other member; removing yourself says "Use leave" but **no leave procedure exists**. No delete tab.
+- **Expenses** (`services/src/expense.ts`): any member can edit/delete/restore any expense. Payer must be a participant; ≥1 in split; payer can't be the only one. FX via Frankfurter by expense date. `create` can create a recurring rule and link the expense as occurrence #1. `createBulk` for CSV import. Reactions ≤32 chars. Audit log.
+- **Settlements** (`services/src/settlement.ts`): payer ≠ payee; FX supported; record/update/delete with audit.
+- **Recurring** (`recurring-expense.ts`, `recurring-schedule.ts`): any member can create; owner updates/deletes (delete only before first post). `runTick` every 15 min posts due occurrences idempotently in the owner's timezone; failures → `paused_needs_fix` + `recurring_rule_needs_fix` push.
+- **User** (`user.ts`): `updateProfile` (name ≤64, currency, timezone), username check/update (lowercased), preferences.
+- **FX** (`fx-rate.ts`, `integrations/frankfurter.ts`): cached snapshots; EUR/USD warmed daily.
+
+## 9. Notifications (`packages/models/src/notification.ts`)
+15 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`.
+- Expense notifications go to other user-backed participants (added/updated: all members except actor; deleted/restored/reaction: payer + split users).
+- `settlement_changed` goes to all members over the socket; push only to payer/payee.
+- Workers also emit client-only `push_resubscription_required` after pruning dead subscriptions.
+
+## 10. Queue and workers
+- BullMQ `notifications` queue (`packages/queue/src/notifications.ts`): 3 attempts, exponential backoff, concurrency 10, Discord alert on final failure.
+- Socket.IO authenticates with the Better Auth session cookie; room `user:<id>`.
+- Web push (VAPID) to ≤10 subscriptions per user, sent even when connected; TTL 24 h, urgency high; prunes 404/410.
+- Cron: FX warm `0 16 * * *` Europe/Berlin (+ on startup); recurring tick `*/15 * * * *`.
+
+## 11. oRPC procedures (`packages/rpc/src/router.ts`)
+All require a session unless noted.
+
+| Namespace | Procedures |
+| --- | --- |
+| `friends` | `getPendingRequests`, `sendRequest`, `acceptRequest`, `rejectRequest`, `getToken`, `resetToken`, `previewToken` (**public**), `addByToken`, `search`, `list`, `poke`, `sendPaymentReminder` |
+| `tabInvites` | `getByToken` (**public**), `joinByToken`, `getToken`, `resetToken`, `getPendingRequests`, `sendRequest`, `acceptRequest`, `rejectRequest` |
+| `tabs` | `list`, `get`, `create`, `update`, `addMember`, `removeMember`, `getBalances`, `getSharedGroupTabs`, `createPlaceholder`, `renamePlaceholder`, `mergePlaceholder`, `listSettlements`, `getSettlement`, `getSettlementAuditLog`, `recordSettlement`, `updateSettlement`, `deleteSettlement` |
+| `expenses` | `list` (filter, search, paging), `fxPreview`, `get`, `getAuditLog`, `create`, `createBulk`, `update`, `delete`, `restore`, `addReaction`, `removeReaction` |
+| `recurringExpenses` | `listForTab`, `get`, `createForTab`, `update`, `delete` |
+| `activity` | `list` |
+| `profile` | `update({name?, defaultCurrency?, timezone?})` |
+| `preferences` | `get` (incl. `suggestedTimezoneFromRequest`, `onboarding`), `update` |
+| `username` | `check`, `update` |
+| `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
+| `notifications` | `listMissed({since})` |
+| `ai` | `addExpense({text})` |
+| `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
+
+## 12. AI expense parsing (`packages/rpc/src/procedures/ai.ts`)
+- Google `gemini-2.5-flash-lite` via the Vercel AI SDK structured output.
+- Context: all the user's direct and group tabs with member ids/names/usernames. Errors with "Add a friend or create a tab first" when there are none.
+- Output `{tabId, amount, description, paidById, participantIds?, confidence, ambiguityReason?}`; <0.8 confidence is rejected. Creates an equal split, today, tab currency (currency in text ignored). Title-cases the description.
+- Every call logs an `ai_usage_event`. No rate limit or quota.
+
+## 13. Admin (`apps/admin`)
+Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), AI usage, system health.
+
+## 14. Landing site (`apps/web`)
+- Pages: `/` (`components/home-page-content.tsx`, FAQ/comparison in `lib/home-content.ts`), `/blog` (MDX in `content/blog/`, one post), `/support`.
+- CTAs (`app/config.ts` `pwaUrl`): navbar "Get started" → `app.tabit.in`; home page, footer and blog → `app.tabit.in/signup?ref=landing-{home,footer,blog}`.
+
+## 15. Analytics and observability
+- **Marketing site:** Rybbit script (when env is set).
+- **PWA:** Rybbit events via `apps/pwa/lib/analytics.ts`, off unless both `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` are set at build time. Use a separate Rybbit site from the marketing one.
+  - Rybbit's own script is **not** loaded: it sends full URLs, and ours carry invite tokens and OAuth parameters. The app posts to the same server's `track` endpoint with the route template (`/tabs/:tabId`), only `ref`/`utm_*` query parameters, and the origin of external referrers. No user id, email or names.
+  - Events: pageviews; `onboarding_step_viewed` / `_completed` / `_skipped` `{step, entry, platform}`; `invite_link_shared` `{kind, method}`.
+- **API and workers** have no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.

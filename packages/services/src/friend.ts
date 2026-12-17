@@ -4,6 +4,12 @@ import { tab, friend as friendData, user as userData } from "data";
 import { log } from "otel";
 import { ok, err, type Result } from "./types.js";
 import { notificationService } from "./notification.js";
+import {
+  createWithUniqueToken,
+  inviteBaseUrl,
+  inviteLinkExpiry,
+  isInviteLinkFresh,
+} from "./invite-link.js";
 import { consumeCooldown, consumeRateLimit, peekCooldown, peekRateLimit } from "queue";
 
 /** Pokes and payment reminders push-notify someone else, so they are throttled. */
@@ -55,8 +61,14 @@ async function recordNudge(kind: "poke" | "reminder", userId: string, friendTabI
   ]);
 }
 
-function secureToken(): string {
-  return createShortId();
+function createFriendToken(userId: string): Promise<string> {
+  return createWithUniqueToken(createShortId, (token) =>
+    friendData.createPendingFriend(token, userId, inviteLinkExpiry()),
+  );
+}
+
+function friendInviteUrl(username: string, token: string): string {
+  return `${inviteBaseUrl()}/invite?user=${encodeURIComponent(username)}&qr=${encodeURIComponent(token)}`;
 }
 
 export const friendService = {
@@ -180,44 +192,52 @@ export const friendService = {
   getInviteToken: async (
     userId: string,
   ): Promise<Result<{ token: string; url: string }>> => {
-    const sessionUser = await userData.getById(userId);
-    const username = sessionUser?.username;
+    const username = (await userData.getById(userId))?.username;
     if (!username) {
       return err("Set a username first", 400);
     }
 
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
-
     const existing = await friendData.getPendingFriendByUser(userId);
-    let token: string;
+    const token =
+      existing && existing.token.length <= 8 && isInviteLinkFresh(existing.expiresAt)
+        ? existing.token
+        : await createFriendToken(userId);
+    return ok({ token, url: friendInviteUrl(username, token) });
+  },
 
-    if (existing && existing.token.length <= 8) {
-      token = existing.token;
-    } else {
-      if (existing) {
-        await friendData.deletePendingFriend(existing.id);
-      }
-      token = secureToken();
-      for (let i = 0; i < 5; i++) {
-        try {
-          await friendData.createPendingFriend(token, userId, expiresAt);
-          break;
-        } catch {
-          token = secureToken();
-          if (i === 4) throw new Error("Failed to generate invite token");
-        }
-      }
+  /** Kills the user's friend links / QR codes and returns a new one. */
+  resetInviteToken: async (
+    userId: string,
+  ): Promise<Result<{ token: string; url: string }>> => {
+    const username = (await userData.getById(userId))?.username;
+    if (!username) {
+      return err("Set a username first", 400);
     }
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_PWA_URL ??
-      process.env.NEXT_PUBLIC_WEB_URL ??
-      process.env.APP_URL ??
-      "http://localhost:3003";
-    const url = `${baseUrl}/invite?user=${encodeURIComponent(username)}&qr=${encodeURIComponent(token)}`;
+    await friendData.deletePendingFriendsByUser(userId);
+    const token = await createFriendToken(userId);
+    log("info", `Friend link reset ${userId}`, {
+      event: "friend.invite_link.reset",
+      performedById: userId,
+    });
+    return ok({ token, url: friendInviteUrl(username, token) });
+  },
 
-    return ok({ token, url });
+  /** Public: who a friend link belongs to, shown before signing up. */
+  previewToken: async (
+    token: string,
+  ): Promise<
+    Result<{ user: { id: string; name: string | null; username: string | null } }>
+  > => {
+    const pending = await friendData.getPendingFriendByToken(token);
+    const owner = pending ? await userData.getById(pending.userId) : null;
+    if (!owner) {
+      return err("Invalid or expired link", 404);
+    }
+    // Public endpoint: never include the email.
+    return ok({
+      user: { id: owner.id, name: owner.name, username: owner.username },
+    });
   },
 
   addByToken: async (
@@ -240,7 +260,6 @@ export const friendService = {
 
     const existingDirectTab = await friendData.getDirectTabBetween(userId, pending.userId);
     if (existingDirectTab) {
-      await friendData.deletePendingFriend(pending.id);
       log("info", `Friend already exists ${existingDirectTab}`, {
         event: "friend.token.existing",
         performedById: userId,
@@ -252,7 +271,18 @@ export const friendService = {
 
     const currency = await userData.getDefaultCurrency(userId);
     const friendTabId = await tab.createDirect(userId, pending.userId, currency);
-    await friendData.deletePendingFriend(pending.id);
+
+    const joiner = await userData.getById(userId);
+    await notificationService.publishFriendRequestAccepted({
+      userId: pending.userId,
+      requestId: pending.id,
+      friendTabId,
+      fromUserId: userId,
+      fromUserName: joiner?.name ?? null,
+      fromUserUsername: joiner?.username ?? null,
+      viaLink: true,
+      createdAt: new Date(),
+    });
 
     log("info", `Friend added by token ${friendTabId}`, {
       event: "friend.token.added",

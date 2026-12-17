@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { paymentReminderRequestSchema } from "models";
 import { friendService } from "services";
-import { authed } from "../auth-middleware.js";
+import { authed, base } from "../auth-middleware.js";
 import { unwrap } from "../utils.js";
 
 export const friendsProcedures = {
@@ -37,6 +37,17 @@ export const friendsProcedures = {
     const data = unwrap(await friendService.getInviteToken(context.userId!));
     return { token: data.token, url: data.url };
   }),
+
+  resetToken: authed.handler(async ({ context }) => {
+    const data = unwrap(await friendService.resetInviteToken(context.userId!));
+    return { token: data.token, url: data.url };
+  }),
+
+  previewToken: base
+    .input(z.object({ token: z.string() }))
+    .handler(async ({ input }) => {
+      return unwrap(await friendService.previewToken(input.token.trim()));
+    }),
 
   addByToken: authed
     .input(z.object({ token: z.string() }))

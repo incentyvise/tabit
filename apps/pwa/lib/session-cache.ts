@@ -5,6 +5,15 @@ import { queryClient } from "@/src/lib/query-client";
 
 const LAST_USER_KEY = "tabit:lastUserId";
 
+/** Someone's session expired on this device, as opposed to a first visit. */
+export function hasSignedInBefore(): boolean {
+  try {
+    return localStorage.getItem(LAST_USER_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Drop every trace of the current user's data (memory, IndexedDB, offline queue). */
 export async function clearUserData(): Promise<void> {
   await queryClient.cancelQueries();

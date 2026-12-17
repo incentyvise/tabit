@@ -252,6 +252,7 @@ export const friend = {
           sql`${pendingFriend.expiresAt} > NOW()`,
         ),
       )
+      .orderBy(desc(pendingFriend.expiresAt))
       .limit(1);
     return row ?? null;
   },
@@ -268,8 +269,9 @@ export const friend = {
     });
   },
 
-  deletePendingFriend: async (id: string): Promise<void> => {
-    await db.delete(pendingFriend).where(eq(pendingFriend.id, id));
+  /** Revokes every friend link of a user. */
+  deletePendingFriendsByUser: async (userId: string): Promise<void> => {
+    await db.delete(pendingFriend).where(eq(pendingFriend.userId, userId));
   },
 
   searchUsers: async (

@@ -1,221 +1,257 @@
-import { useEffect, useRef, useState, Suspense } from "react";
-import { useNavigate, useLocation, useSearchParams, Link } from "@/lib/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { authClient } from "@/lib/auth-client";
-import { needsProfileSetup } from "@/lib/profile";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { useNavigate, useSearchParams, Link } from "@/lib/navigation";
+import { acceptInvite } from "@/lib/accept-invite";
+import { trackEvent } from "@/lib/analytics";
 import { api } from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
+import { detectLocale } from "@/lib/detect-locale";
+import { getDisplayName } from "@/lib/display-name";
+import {
+  clearPendingInvite,
+  getPendingInvite,
+  setPendingInvite,
+  type PendingInvite,
+} from "@/lib/pending-invite";
+import { needsProfileSetup } from "@/lib/profile";
+import { shouldRetryQuery, unwrap } from "@/lib/queries";
+import { FlowHeading, FlowShell } from "@/components/onboarding/flow-shell";
+import { Avatars, SampleTab } from "@/components/onboarding/previews";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getDisplayName } from "@/lib/display-name";
 
-function InviteContent() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [searchParams] = useSearchParams();
-  const queryClient = useQueryClient();
-  const { data: session, isPending } = authClient.useSession();
-  const [status, setStatus] = useState<
-    "loading" | "error" | "tab-accept" | "tab-success"
-  >("loading");
-  const [error, setError] = useState<string | null>(null);
-  const [tabInvite, setTabInvite] = useState<{
-    tab: { id: string; name: string };
-    creator: { id: string; name: string | null; username: string | null };
-    tabId: string;
-  } | null>(null);
-  const [accepting, setAccepting] = useState(false);
+type InvitePreview = {
+  inviter: { id: string; name: string };
+  /** Tab name or person name. */
+  title: string;
+  memberIds: string[];
+  memberCount: number;
+};
 
-  const typeParam = searchParams.get("type");
-  const tokenParam = searchParams.get("token");
-  const userParam = searchParams.get("user");
-  const qrParam = searchParams.get("qr");
+function parseInvite(params: URLSearchParams): PendingInvite | null {
+  const token = params.get("token");
+  if (params.get("type") === "tab" && token) return { kind: "tab", token };
+  const qr = params.get("qr");
+  return qr ? { kind: "friend", token: qr } : null;
+}
 
-  const isTabInvite = typeParam === "tab" && tokenParam;
-  // The token lookups below must not re-run when the session object or
-  // search params change identity (focus refetch, navigation start).
-  const requestedRef = useRef(false);
-
-  useEffect(() => {
-    if (isPending) return;
-
-    if (session?.user && needsProfileSetup(session.user)) {
-      const returnTo =
-        pathname +
-        (searchParams.toString() ? `?${searchParams.toString()}` : "");
-      navigate(`/onboarding?returnTo=${encodeURIComponent(returnTo)}`, {
-        replace: true,
-      });
-      return;
-    }
-
-    if (isTabInvite) {
-      if (!session?.user) {
-        const returnTo = `/invite?type=tab&token=${encodeURIComponent(tokenParam!)}`;
-        navigate(`/signup?callbackURL=${encodeURIComponent(returnTo)}`, {
-          replace: true,
-        });
-        return;
-      }
-      if (requestedRef.current) return;
-      requestedRef.current = true;
-      api.tabInvites.getByToken(tokenParam!).then((result) => {
-        if (result.success && result.tab && result.creator && result.tabId) {
-          setTabInvite({
-            tab: result.tab,
-            creator: result.creator,
-            tabId: result.tabId,
-          });
-          setStatus("tab-accept");
-        } else if (!result.success) {
-          setStatus("error");
-          setError(result.error);
-        } else {
-          setStatus("error");
-          setError("Invalid or expired link");
-        }
-      });
-      return;
-    }
-
-    if (qrParam) {
-      if (!session?.user) {
-        const returnTo = `/invite?user=${encodeURIComponent(userParam ?? "")}&qr=${encodeURIComponent(qrParam)}`;
-        navigate(`/signup?callbackURL=${encodeURIComponent(returnTo)}`, {
-          replace: true,
-        });
-        return;
-      }
-      if (requestedRef.current) return;
-      requestedRef.current = true;
-      api.friends.addByToken(qrParam).then((result) => {
-        if (result.success && result.friendTabId) {
-          navigate(`/tabs/${result.friendTabId}`, { replace: true });
-        } else if (!result.success) {
-          setStatus("error");
-          setError(result.error);
-        } else {
-          setStatus("error");
-          setError("Failed to add friend");
-        }
-      });
-      return;
-    }
-
-    if (requestedRef.current) return;
-    setStatus("error");
-    setError("Invalid invite link");
-  }, [
-    session,
-    isPending,
-    pathname,
-    searchParams,
-    qrParam,
-    userParam,
-    navigate,
-    queryClient,
-    isTabInvite,
-    tokenParam,
-  ]);
-
-  async function handleAcceptTabInvite() {
-    if (!tokenParam) return;
-    setAccepting(true);
-    const result = await api.tabInvites.joinByToken(tokenParam);
-    setAccepting(false);
-    if (result.success && result.tabId) {
-      if (result.alreadyMember) {
-        navigate(`/tabs/${result.tabId}`, { replace: true });
-      } else {
-        setStatus("tab-success");
-        setTimeout(() => {
-          navigate(`/tabs/${result.tabId}`, { replace: true });
-        }, 500);
-      }
-    } else if (!result.success) {
-      setStatus("error");
-      setError(result.error);
-    } else {
-      setStatus("error");
-      setError("Failed to join tab");
-    }
+async function loadPreview(invite: PendingInvite): Promise<InvitePreview> {
+  if (invite.kind === "tab") {
+    const r = unwrap(await api.tabInvites.getByToken(invite.token));
+    return {
+      inviter: { id: r.creator.id, name: getDisplayName(r.creator) },
+      title: r.tab.name,
+      memberIds: r.memberUserIds,
+      memberCount: r.memberCount,
+    };
   }
-
-  if (status === "tab-accept" && tabInvite) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6 text-center">
-          <h1 className="text-lg font-semibold">Join tab</h1>
-          <p className="text-sm text-muted-foreground">
-            {getDisplayName({ ...tabInvite.creator, email: "" })} invited you to join{" "}
-            <span className="font-medium">{tabInvite.tab.name}</span>
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => navigate("/tabs")}
-              disabled={accepting}
-            >
-              Decline
-            </Button>
-            <Button
-              variant="positive"
-              className="flex-1"
-              onClick={handleAcceptTabInvite}
-              disabled={accepting}
-            >
-              {accepting ? "Joining..." : "Accept"}
-            </Button>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (status === "tab-success") {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-8">
-        <p className="text-muted-foreground">You joined the tab. Redirecting...</p>
-        <Spinner className="mt-4" />
-      </main>
-    );
-  }
-
-  if (status === "error") {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-8">
-        <div className="rounded-lg border border-destructive bg-destructive/10 p-4 text-destructive">
-          {error}
-        </div>
-        <div className="mt-4 flex gap-4">
-          <Button variant="link" asChild>
-            <Link to="/login">Sign in</Link>
-          </Button>
-          <Button variant="link" asChild>
-            <Link to="/signup">Sign up</Link>
-          </Button>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8">
-      <Spinner />
-    </main>
-  );
+  const { user } = unwrap(await api.friends.previewToken(invite.token));
+  const name = getDisplayName(user) || "A friend";
+  return {
+    inviter: { id: user.id, name },
+    title: name,
+    memberIds: [user.id],
+    memberCount: 1,
+  };
 }
 
 export function InvitePage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const invite = parseInvite(searchParams);
+  const kind = invite?.kind;
+  const token = invite?.token;
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+
+  const preview = useQuery({
+    queryKey: ["invitePreview", kind, token],
+    queryFn: () => loadPreview(invite!),
+    enabled: !!invite,
+    retry: shouldRetryQuery,
+  });
+
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const autoJoined = useRef(false);
+
+  const join = useCallback(async () => {
+    if (!kind || !token) return;
+    setJoining(true);
+    setJoinError(null);
+    const result = await acceptInvite({ kind, token });
+    clearPendingInvite();
+    if ("error" in result) {
+      setJoining(false);
+      setJoinError(result.error);
+      return;
+    }
+    navigate(`/tabs/${result.tabId}`, { replace: true });
+  }, [kind, token, navigate]);
+
+  useEffect(() => {
+    if (kind) {
+      trackEvent("onboarding_step_viewed", { step: "invite", entry: "invite" });
+    }
+  }, [kind]);
+
+  // Back from signing in, having already tapped Join on this same link.
+  useEffect(() => {
+    if (sessionPending || !session?.user || autoJoined.current) return;
+    const pending = getPendingInvite();
+    if (!pending || pending.kind !== kind || pending.token !== token) return;
+    autoJoined.current = true;
+    if (needsProfileSetup(session.user)) {
+      navigate("/onboarding", { replace: true });
+    } else {
+      void join();
+    }
+  }, [session, sessionPending, kind, token, join, navigate]);
+
+  function handleJoin() {
+    if (!invite || !preview.data) return;
+    if (session?.user && !needsProfileSetup(session.user)) {
+      void join();
+      return;
+    }
+    setPendingInvite({ ...invite, title: preview.data.title });
+    trackEvent("onboarding_step_completed", { step: "invite", entry: "invite" });
+    if (session?.user) {
+      navigate("/onboarding");
+      return;
+    }
+    const params = new URLSearchParams(
+      invite.kind === "tab"
+        ? { type: "tab", token: invite.token }
+        : { qr: invite.token },
+    );
+    navigate(
+      `/signup?callbackURL=${encodeURIComponent(`/invite?${params.toString()}`)}`,
+    );
+  }
+
+  const signedIn = !!session?.user;
+  const aside = <SampleTab currency={detectLocale().currency} />;
+
+  if (!invite || preview.error) {
+    const offline =
+      !!preview.error && (preview.error as { status?: number }).status == null;
+    return (
+      <FlowShell
+        aside={aside}
+        footer={
+          <>
+            {offline && (
+              <Button
+                className="h-12 w-full text-base"
+                onClick={() => void preview.refetch()}
+              >
+                Try again
+              </Button>
+            )}
+            <Button
+              asChild
+              variant={offline ? "ghost" : "default"}
+              className="h-12 w-full text-base"
+            >
+              <Link to={signedIn ? "/tabs" : "/welcome"}>
+                {signedIn ? "Go to your tabs" : "Continue to Tab"}
+              </Link>
+            </Button>
+          </>
+        }
+      >
+        <FlowHeading
+          title={
+            offline
+              ? "Couldn't load this invite"
+              : "This invite link doesn't work any more"
+          }
+        >
+          {offline
+            ? "Check your connection and try again."
+            : "It may have expired or been reset. Ask the person who sent it for a new one."}
+        </FlowHeading>
+      </FlowShell>
+    );
+  }
+
+  if (sessionPending || !preview.data || (joining && autoJoined.current)) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  const { inviter, title, memberIds, memberCount } = preview.data;
+
+  if (kind === "friend" && inviter.id === session?.user?.id) {
+    return (
+      <FlowShell
+        aside={aside}
+        footer={
+          <Button asChild className="h-12 w-full text-base">
+            <Link to="/friends/addFriend">Share my link</Link>
+          </Button>
+        }
+      >
+        <FlowHeading title="This is your own link">
+          Send it to a friend. When they open it, you'll be connected.
+        </FlowHeading>
+      </FlowShell>
+    );
+  }
+
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen flex-col items-center justify-center p-8">
-          <Spinner />
-        </main>
+    <FlowShell
+      aside={aside}
+      footer={
+        <>
+          <Button
+            className="h-12 w-full text-base"
+            onClick={handleJoin}
+            disabled={joining}
+          >
+            {joining && <Loader2 className="animate-spin" />}
+            <span className="truncate">
+              {kind === "tab" ? `Join ${title}` : `Add ${title}`}
+            </span>
+          </Button>
+          <Button asChild variant="ghost" className="h-11 w-full">
+            <Link to={signedIn ? "/tabs" : "/welcome"}>Not now</Link>
+          </Button>
+        </>
       }
     >
-      <InviteContent />
-    </Suspense>
+      <div className="flex flex-1 flex-col justify-center md:flex-none">
+        <div className="mb-5 flex items-center gap-3">
+          <Avatars ids={memberIds} />
+          {kind === "tab" && (
+            <span className="text-sm text-muted-foreground">
+              {memberCount} {memberCount === 1 ? "person" : "people"} in this
+              tab
+            </span>
+          )}
+        </div>
+        <FlowHeading
+          title={
+            kind === "tab"
+              ? `${inviter.name} invited you to ${title}`
+              : `${inviter.name} wants to split expenses with you`
+          }
+        >
+          {kind === "tab"
+            ? "Join to see what's been spent, add what you paid, and know who owes whom."
+            : "Add each other to keep track of what you share and who owes whom."}
+        </FlowHeading>
+        {joinError && (
+          <Alert variant="destructive">
+            <AlertDescription>{joinError}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+    </FlowShell>
   );
 }

@@ -80,6 +80,7 @@ export const queryKeys = {
 /** Keys that hold secrets and must never be written to IndexedDB. */
 export const NON_PERSISTED_KEY_ROOTS = new Set<unknown>([
   "friendToken",
+  "invitePreview",
   "tabInviteToken",
 ]);
 
@@ -253,8 +254,15 @@ export const preferencesQuery = () =>
     queryFn: async () => unwrap(await api.preferences.get()),
   });
 
+/** Links can be reset by someone else, so never hand out a cached one unchecked. */
+const inviteLinkFreshness = {
+  staleTime: 0,
+  refetchOnMount: "always",
+} as const;
+
 export const friendTokenQuery = () =>
   queryOptions({
+    ...inviteLinkFreshness,
     queryKey: queryKeys.friendToken,
     queryFn: async () => {
       const url = unwrap(await api.friends.getToken()).url;
@@ -265,6 +273,7 @@ export const friendTokenQuery = () =>
 
 export const tabInviteTokenQuery = (tabId: string) =>
   queryOptions({
+    ...inviteLinkFreshness,
     queryKey: queryKeys.tabInviteToken(tabId),
     queryFn: async () => {
       const url = unwrap(await api.tabInvites.getToken(tabId)).url;

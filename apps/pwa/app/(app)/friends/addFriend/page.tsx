@@ -1,6 +1,5 @@
-import { use, useMemo, useEffect, useState, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { useNavTitle } from "../../context/nav-title-context";
-import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,134 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Copy, Share2 } from "lucide-react";
+import { InviteShare } from "@/components/invite-share";
 import { UserAvatar } from "@/components/user-avatar";
-import { QRSkeleton } from "@/components/page-skeletons";
-import { appConfig } from "@/src/config";
-import QRCode from "qrcode";
-import { friendTokenQuery } from "@/lib/queries";
-
-function MyQRCode() {
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
-
-  const { data, isLoading, error } = useQuery(friendTokenQuery());
-
-  const url = data ?? null;
-
-  async function handleCopy(): Promise<boolean> {
-    if (!url) return false;
-    setCopyError(null);
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      return true;
-    } catch {
-      try {
-        const textarea = document.createElement("textarea");
-        textarea.value = url;
-        textarea.style.position = "fixed";
-        textarea.style.opacity = "0";
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textarea);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-        return true;
-      } catch {
-        setCopyError("Could not copy. Select and copy the link manually.");
-        setTimeout(() => setCopyError(null), 3000);
-        return false;
-      }
-    }
-  }
-
-  async function handleShare() {
-    if (!url) return;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "Add me as a friend",
-          text: `Add me as a friend on ${appConfig.name}`,
-          url,
-        });
-      } catch (err) {
-        const denied = err instanceof Error && err.name === "AbortError";
-        if (!denied) await handleCopy();
-      }
-    } else {
-      await handleCopy();
-    }
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-        {error.message}
-      </div>
-    );
-  }
-
-  if (isLoading || !url) {
-    return <QRSkeleton />;
-  }
-
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="flex aspect-square w-48 items-center justify-center rounded-lg border bg-white p-2">
-        <Suspense
-          fallback={
-            <div
-              className="flex items-center justify-center"
-              style={{ width: 180, height: 180 }}
-            >
-              <QRSkeleton />
-            </div>
-          }
-        >
-          <QRCodeDisplay value={url} size={180} />
-        </Suspense>
-      </div>
-      {copyError && (
-        <div className="space-y-1 text-center">
-          <p className="text-xs text-destructive">{copyError}</p>
-          <p className="break-all text-xs text-muted-foreground select-all">
-            {url}
-          </p>
-        </div>
-      )}
-      <div className="flex gap-2">
-        <Button variant="default" size="lg" onClick={handleCopy}>
-          <Copy className="h-5 w-5" />
-          {copied ? "Copied" : "Copy"}
-        </Button>
-        <Button variant="outline" size="lg" onClick={handleShare}>
-          <Share2 className="h-5 w-5" />
-          Share
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function QRCodeDisplay({ value, size }: { value: string; size: number }) {
-  const promise = useMemo(
-    () => QRCode.toDataURL(value, { width: size }),
-    [value, size],
-  );
-  const dataUrl = use(promise);
-  return (
-    <img
-      src={dataUrl}
-      alt="QR code"
-      width={size}
-      height={size}
-      className="rounded"
-    />
-  );
-}
 
 export function AddFriendPage() {
   const [username, setUsername] = useState("");
@@ -256,15 +129,14 @@ export function AddFriendPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>QR code</CardTitle>
+            <CardTitle>QR code / Invite link</CardTitle>
             <CardDescription>
-              Friends can scan your QR code to add you instantly. No approval
-              needed. If they don't have an account, they'll become your friend
-              when they sign up.
+              Anyone who opens your link or scans the code can add you, no
+              approval needed. New users sign up first.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <MyQRCode />
+            <InviteShare kind="friend" />
           </CardContent>
         </Card>
       </div>

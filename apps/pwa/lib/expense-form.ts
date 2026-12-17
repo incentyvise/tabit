@@ -1,5 +1,10 @@
 import { createExpenseSchema } from "models";
-import { zodFieldErrors } from "@/lib/form-zod";
+import {
+  fieldError,
+  formError,
+  zodFieldErrors,
+  type FormFieldErrors,
+} from "@/lib/form-zod";
 import type { SplitConfig } from "@/components/split-dialog";
 
 export function parseExpenseAmount(value: string): number | null {
@@ -86,28 +91,26 @@ export function validateExpenseFormValues(
   paidByParticipantId: string,
   splitConfig: SplitConfig | null,
   tabParticipants: TabParticipant[],
-): Record<string, string> | undefined {
+): FormFieldErrors | undefined {
   if (!paidByParticipantId.trim()) {
-    return { paidByParticipantId: "Select who paid" };
+    return formError("Select who paid");
   }
 
   const parsedAmount = parseExpenseAmount(value.amount);
   if (parsedAmount === null) {
-    return { amount: "Please enter a valid amount (min $0.01)" };
+    return fieldError("amount", "Please enter a valid amount (min $0.01)");
   }
   if (!value.description.trim()) {
-    return { description: "Please add a description" };
+    return fieldError("description", "Please add a description");
   }
   if (value.participantIds.length < 1) {
-    return { participantIds: "At least one person must be in the split" };
+    return formError("At least one person must be in the split");
   }
   if (
     value.participantIds.length === 1 &&
     value.participantIds[0] === paidByParticipantId
   ) {
-    return {
-      participantIds: "Payer cannot be the only member of the split",
-    };
+    return formError("Payer cannot be the only member of the split");
   }
 
   const payerParticipant = tabParticipants.find(
@@ -128,11 +131,10 @@ export function validateExpenseFormValues(
   };
 
   const mapPayerZodErrors = (
-    errors: Record<string, string> | undefined,
-  ): Record<string, string> | undefined => {
-    if (!errors?.paidById) return errors;
-    const { paidById, ...rest } = errors;
-    return { ...rest, paidByParticipantId: paidById };
+    errors: FormFieldErrors | undefined,
+  ): FormFieldErrors | undefined => {
+    // The payer picker isn't a form field, so its message goes in the alert.
+    return errors?.fields.paidById ? formError(errors.fields.paidById) : errors;
   };
 
   if (splitConfig == null || splitConfig.splitType === "equal") {

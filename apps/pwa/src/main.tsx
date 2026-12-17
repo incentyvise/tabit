@@ -7,6 +7,8 @@ import { queryClient } from "./lib/query-client";
 import { routeTree } from "./routeTree.gen";
 import { initServiceWorker } from "./lib/sw-update";
 import { initCacheSync } from "./lib/cache-sync";
+import { captureInstallPrompt } from "@/lib/install-prompt";
+import { trackPageview } from "@/lib/analytics";
 
 const router = createRouter({
   routeTree,
@@ -21,6 +23,13 @@ const router = createRouter({
   defaultViewTransition:
     typeof window === "undefined" ||
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+});
+
+captureInstallPrompt();
+
+router.subscribe("onResolved", () => {
+  // Route template ("/tabs/$tabId"), so ids never reach analytics.
+  trackPageview(router.state.matches.at(-1)?.fullPath ?? "/");
 });
 
 // Every successful API write refreshes the cached data it affects.

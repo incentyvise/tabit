@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_QUERY_CACHE_BUSTER?: string;
   readonly VITE_NOTIFICATIONS_WS_URL?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
+  readonly VITE_RYBBIT_SCRIPT_URL?: string;
+  readonly VITE_RYBBIT_SITE_ID?: string;
 }
 
 interface ImportMeta {

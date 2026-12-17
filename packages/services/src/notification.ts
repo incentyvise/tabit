@@ -152,6 +152,7 @@ export const notificationService = {
     fromUserId: string;
     fromUserName: string | null;
     fromUserUsername: string | null;
+    viaLink?: boolean;
     createdAt: Date;
   }): Promise<void> => {
     const payload = createFriendRequestAcceptedNotificationPayload(params);

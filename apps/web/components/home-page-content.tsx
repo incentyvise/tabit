@@ -551,7 +551,7 @@ function PrimaryCta({ children }: { children: React.ReactNode }) {
   return (
     <Button asChild size="lg" className="min-w-[200px]">
       <Link
-        href={`${appConfig.pwaUrl}/login`}
+        href={`${appConfig.pwaUrl}/signup?ref=landing-home`}
         className="inline-flex items-center gap-2"
       >
         {children}

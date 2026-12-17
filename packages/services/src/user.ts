@@ -3,7 +3,9 @@ import { CURRENCY_CODES } from "shared";
 import { user as userData, preference as preferenceData } from "data";
 import {
   isAddExpensePreference,
+  parseOnboardingState,
   type AddExpensePreference,
+  type OnboardingState,
 } from "models";
 import { log } from "otel";
 import { ok, err, type Result } from "./types.js";
@@ -11,6 +13,7 @@ import { ok, err, type Result } from "./types.js";
 const NAME_MAX_LENGTH = 64;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{5,12}$/;
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
+const ONBOARDING_KEY = "onboarding";
 
 export const userService = {
   updateProfile: async (
@@ -132,8 +135,12 @@ export const userService = {
     const prefs: {
       addExpensePreference?: AddExpensePreference;
       timezone?: string | null;
-    } = {};
+      onboarding: OnboardingState | null;
+    } = { onboarding: null };
     for (const row of rows) {
+      if (row.key === ONBOARDING_KEY) {
+        prefs.onboarding = parseOnboardingState(row.value);
+      }
       if (
         row.key === ADD_EXPENSE_PREFERENCE_KEY &&
         isAddExpensePreference(row.value)
@@ -148,8 +155,18 @@ export const userService = {
 
   updatePreferences: async (
     userId: string,
-    updates: { addExpensePreference?: AddExpensePreference | null },
+    updates: {
+      addExpensePreference?: AddExpensePreference | null;
+      onboarding?: OnboardingState;
+    },
   ): Promise<Result<void>> => {
+    if (updates.onboarding) {
+      await preferenceData.upsert(
+        userId,
+        ONBOARDING_KEY,
+        JSON.stringify(updates.onboarding),
+      );
+    }
     if ("addExpensePreference" in updates) {
       const val = updates.addExpensePreference;
       const value: AddExpensePreference | null =

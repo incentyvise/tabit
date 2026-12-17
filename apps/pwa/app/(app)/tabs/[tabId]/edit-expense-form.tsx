@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
+import { formSubmitError } from "@/lib/form-zod";
 import { api } from "@/lib/api-client";
 import {
   buildExpenseUpdateBody,
@@ -218,6 +219,8 @@ export function EditExpenseForm({
   );
 
   const form = useForm({
+    // Otherwise a failed save blocks trying again until a field changes.
+    canSubmitWhenInvalid: true,
     defaultValues: initialValues,
     validators: {
       onSubmit: ({ value }) =>
@@ -253,6 +256,9 @@ export function EditExpenseForm({
       });
     },
   });
+  const submitError = useStore(form.store, (s) =>
+    formSubmitError(s.errorMap.onSubmit),
+  );
 
   const amount = useStore(form.store, (s) => s.values.amount);
   const currency = useStore(form.store, (s) => s.values.currency);
@@ -569,7 +575,6 @@ export function EditExpenseForm({
                   autoComplete="off"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -615,10 +620,9 @@ export function EditExpenseForm({
                     }}
                     onBlur={() => {
                       const num = parseFloat(field.state.value);
-                      if (!isNaN(num) && num > 0) {
+                      if (!isNaN(num) && num > 0 && num.toFixed(2) !== field.state.value) {
                         field.handleChange(num.toFixed(2));
                       }
-                      field.handleBlur();
                     }}
                     placeholder="0.00"
                     required
@@ -671,10 +675,10 @@ export function EditExpenseForm({
             </div>
           )}
         </form.Field>
-        {form.state.errorMap.onSubmit?.form ? (
+        {submitError ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {String(form.state.errorMap.onSubmit.form)}
+              {submitError}
             </AlertDescription>
           </Alert>
         ) : null}

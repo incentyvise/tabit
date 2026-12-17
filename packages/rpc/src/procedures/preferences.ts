@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { isAddExpensePreference } from "models";
+import {
+  isAddExpensePreference,
+  onboardingStateSchema,
+  type OnboardingState,
+} from "models";
 import { userService } from "services";
 import { authed } from "../auth-middleware.js";
 import { unwrap } from "../utils.js";
@@ -8,6 +12,7 @@ import { resolveSuggestedTimezoneForRequest } from "../request-timezone.js";
 const preferencesUpdateSchema = z.object({
   addExpensePreference: z.enum(["ai", "manual"]).nullable().optional(),
   timezone: z.string().nullable().optional(),
+  onboarding: onboardingStateSchema.optional(),
 });
 
 export const preferencesProcedures = {
@@ -28,7 +33,9 @@ export const preferencesProcedures = {
       const updates: {
         addExpensePreference?: "ai" | "manual" | null;
         timezone?: string | null;
+        onboarding?: OnboardingState;
       } = {};
+      if (input.onboarding) updates.onboarding = input.onboarding;
       if ("addExpensePreference" in input) {
         const val = input.addExpensePreference;
         updates.addExpensePreference =

@@ -115,22 +115,9 @@ export const tabInvite = {
     return row ?? null;
   },
 
-  deletePendingInvite: async (id: string): Promise<void> => {
-    await db.delete(pendingTabInvite).where(eq(pendingTabInvite.id, id));
-  },
-
-  deletePendingInvitesByTabAndCreator: async (
-    tabId: string,
-    createdByUserId: string,
-  ): Promise<void> => {
-    await db
-      .delete(pendingTabInvite)
-      .where(
-        and(
-          eq(pendingTabInvite.tabId, tabId),
-          eq(pendingTabInvite.createdByUserId, createdByUserId),
-        ),
-      );
+  /** Revokes every invite link of a tab, whoever created it. */
+  deletePendingInvitesByTab: async (tabId: string): Promise<void> => {
+    await db.delete(pendingTabInvite).where(eq(pendingTabInvite.tabId, tabId));
   },
 
   getExistingPendingByTabAndCreator: async (
@@ -147,6 +134,7 @@ export const tabInvite = {
           sql`${pendingTabInvite.expiresAt} > NOW()`,
         ),
       )
+      .orderBy(desc(pendingTabInvite.expiresAt))
       .limit(1);
     return row ?? null;
   },

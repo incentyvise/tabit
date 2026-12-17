@@ -42,6 +42,12 @@ export function applyApiChange(
         change.tabId
           ? invalidateTabData(queryClient, change.tabId)
           : Promise.resolve(),
+        // Removing a member revokes the tab's invite links.
+        change.tabId
+          ? queryClient.invalidateQueries({
+              queryKey: queryKeys.tabInviteToken(change.tabId),
+            })
+          : Promise.resolve(),
       ]);
     case "recurringRule":
       if (change.deleted) {

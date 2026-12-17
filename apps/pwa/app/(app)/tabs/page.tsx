@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useNavigate } from "@/lib/navigation";
+import { Link, useNavigate } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { ReceiptText, ArrowDownAZ } from "lucide-react";
@@ -17,6 +17,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { GettingStarted } from "@/components/onboarding/getting-started";
 import { UserAvatar } from "@/components/user-avatar";
 import { authClient } from "@/lib/auth-client";
 import { motion } from "framer-motion";
@@ -130,6 +131,7 @@ export function TabsPage() {
   return (
     <div className="p-4">
       <div className="mx-auto max-w-2xl space-y-6">
+        <GettingStarted userId={currentUserId} />
         {pendingTabInvites.length > 0 && (
           <section className="space-y-4">
             <h2 className="text-base font-medium mb-1">Tab invites</h2>
@@ -222,9 +224,21 @@ export function TabsPage() {
           {tabsPending ? (
             <TabListSkeleton />
           ) : !tabs || tabs.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
-              No tabs yet. Use the new tab button above.
-            </p>
+            <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center">
+              <p className="font-medium">No tabs yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                Start one for a trip, your flat or any group. For just one other
+                person, add them as a friend.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button asChild size="lg">
+                  <Link to="/tabs/new">Create a tab</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link to="/friends/addFriend">Add a friend</Link>
+                </Button>
+              </div>
+            </div>
           ) : (
             <motion.div
               className="flex flex-col gap-3"

@@ -52,6 +52,8 @@ export const friendRequestAcceptedNotificationPayloadSchema = z.object({
   fromUserId: z.string(),
   fromUserName: z.string().nullable(),
   fromUserUsername: z.string().nullable(),
+  /** They used a friend link / QR code; there was no request to accept. */
+  viaLink: z.boolean().optional(),
   createdAt: z.string(),
 });
 export type FriendRequestAcceptedNotificationPayload = z.infer<
@@ -423,6 +425,7 @@ export function createFriendRequestAcceptedNotificationPayload(data: {
   fromUserId: string;
   fromUserName: string | null;
   fromUserUsername: string | null;
+  viaLink?: boolean;
   createdAt: Date;
 }): FriendRequestAcceptedNotificationPayload {
   return {
@@ -432,6 +435,7 @@ export function createFriendRequestAcceptedNotificationPayload(data: {
     fromUserId: data.fromUserId,
     fromUserName: data.fromUserName,
     fromUserUsername: data.fromUserUsername,
+    viaLink: data.viaLink,
     createdAt: data.createdAt.toISOString(),
   };
 }
