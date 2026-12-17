@@ -6,3 +6,4 @@ export * from "./recurring-expense.js";
 export * from "./settlement.js";
 export * from "./notification.js";
 export * from "./onboarding.js";
+export * from "./ai.js";

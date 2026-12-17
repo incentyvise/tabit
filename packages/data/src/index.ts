@@ -19,6 +19,7 @@ export type {
 export { tab } from "./tab.js";
 export type {
   TabWithBalance,
+  TabPeople,
   TabWithMembers,
   FriendTab,
   Balance,

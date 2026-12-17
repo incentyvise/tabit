@@ -101,6 +101,21 @@ export type TabWithMembers = {
   }>;
 };
 
+/** Return type of getPeopleForUserTabs. */
+export type TabPeople = {
+  id: string;
+  name: string;
+  currency: string;
+  isDirect: boolean;
+  people: Array<{
+    participantId: string;
+    /** Null for placeholders. */
+    userId: string | null;
+    name: string;
+    username: string | null;
+  }>;
+};
+
 async function getBalancesForTab(tabId: string): Promise<Balance[]> {
   await ensureMemberParticipantsForTab(tabId);
   await backfillLedgerParticipantIdsForTab(tabId);
@@ -494,6 +509,76 @@ export const tab = {
     }
 
     return result;
+  },
+
+  /**
+   * Every tab the user is in with its people (placeholders included), most
+   * recently used first. Three queries however many tabs there are.
+   */
+  getPeopleForUserTabs: async (userId: string, limit = 100): Promise<TabPeople[]> => {
+    const tabs = await db
+      .select({
+        id: tabTable.id,
+        name: tabTable.name,
+        currency: tabTable.currency,
+        isDirect: tabTable.isDirect,
+      })
+      .from(tabTable)
+      .innerJoin(tabMember, eq(tabTable.id, tabMember.tabId))
+      .where(eq(tabMember.userId, userId))
+      .orderBy(
+        desc(
+          sql`coalesce((select max(${expenseTable.createdAt}) from ${expenseTable} where ${expenseTable.tabId} = ${tabTable.id}), ${tabTable.createdAt})`,
+        ),
+      )
+      .limit(limit);
+    if (tabs.length === 0) return [];
+    const tabIds = tabs.map((t) => t.id);
+
+    // Members from before participants existed get their row on first use.
+    const missing = await db
+      .selectDistinct({ tabId: tabMember.tabId })
+      .from(tabMember)
+      .leftJoin(
+        tabParticipantTable,
+        and(
+          eq(tabParticipantTable.tabId, tabMember.tabId),
+          eq(tabParticipantTable.userId, tabMember.userId),
+        ),
+      )
+      .where(and(inArray(tabMember.tabId, tabIds), isNull(tabParticipantTable.id)));
+    for (const m of missing) await ensureMemberParticipantsForTab(m.tabId);
+
+    const people = await db
+      .select({
+        tabId: tabParticipantTable.tabId,
+        participantId: tabParticipantTable.id,
+        userId: tabParticipantTable.userId,
+        displayName: tabParticipantTable.displayName,
+        name: user.name,
+        username: user.username,
+      })
+      .from(tabParticipantTable)
+      .leftJoin(user, eq(tabParticipantTable.userId, user.id))
+      .where(
+        and(
+          inArray(tabParticipantTable.tabId, tabIds),
+          isNull(tabParticipantTable.mergedIntoParticipantId),
+        ),
+      )
+      .orderBy(tabParticipantTable.createdAt);
+
+    return tabs.map((t) => ({
+      ...t,
+      people: people
+        .filter((p) => p.tabId === t.id)
+        .map((p) => ({
+          participantId: p.participantId,
+          userId: p.userId,
+          name: p.name?.trim() || p.username || p.displayName,
+          username: p.username,
+        })),
+    }));
   },
 
   getWithMembers: async (tabId: string) => {
