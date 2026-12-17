@@ -1,0 +1,53 @@
+---
+import TripExpenses from "@/components/tools/TripExpenses";
+import ToolPage from "@/layouts/ToolPage.astro";
+import { signupUrl, site } from "@/lib/config";
+import { tools } from "@/lib/tools";
+---
+
+<ToolPage
+  tool={tools.trip}
+  guides={[
+    {
+      path: "/splitwise-alternative",
+      name: "Splitwise alternatives compared",
+      description: "Apps that keep the list for you while you travel, so nobody does this on the last night.",
+    },
+    {
+      path: "/guides/splitwise-free-limit",
+      name: "Splitwise's free limit",
+      description: "Why four expenses a day runs out by lunch on a trip.",
+    },
+  ]}
+>
+  <TripExpenses slot="calculator" client:load signup={signupUrl(tools.trip.ref)} />
+
+  <h2>How it works</h2>
+  <ol>
+    <li>Each cost is divided between the people it was for.</li>
+    <li>Your balance is what you paid, minus your share of everything.</li>
+    <li>The person who owes most pays the person who is owed most, and so on until everyone is at zero.</li>
+  </ol>
+
+  <h2>A worked example</h2>
+  <p>Alex pays €300 for an apartment and Mei pays €90 for dinner, both for all three. Sam pays €20 for a taxi with Mei.</p>
+  <ul>
+    <li><strong>Alex</strong> paid 300 and used 130, so gets back €170.</li>
+    <li><strong>Mei</strong> paid 90 and used 140, so owes €50.</li>
+    <li><strong>Sam</strong> paid 20 and used 140, so owes €120.</li>
+  </ul>
+  <p>Two payments settle it: Sam pays Alex €120, and Mei pays Alex €50. Nobody needs to pay Sam back for the taxi separately.</p>
+
+  <h2>Is it the fewest payments possible?</h2>
+  <p>
+    Nearly always. Finding the perfect answer is a hard problem for big groups, so this uses a quick method
+    that gets very close. It never needs more payments than there are people, minus one. It's the same code
+    Tab It uses, and you can <a href={`${site.githubUrl}/blob/main/packages/shared/src/simplify-debts.ts`}>read it on GitHub</a>.
+  </p>
+
+  <h2>Keep the list as you go</h2>
+  <p>
+    The sums are easy. Remembering who paid for the ferry is not. Add each cost on the day, while someone
+    still knows. A shared tab works better than one person's notes, because everyone can see what's missing.
+  </p>
+</ToolPage>

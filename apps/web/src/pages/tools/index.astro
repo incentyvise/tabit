@@ -1,0 +1,22 @@
+---
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import LinkList from "@/components/LinkList.astro";
+import Base from "@/layouts/Base.astro";
+import { allTools } from "@/lib/tools";
+---
+
+<Base
+  title="Free Calculators for Splitting Bills, Rent and Trips | Tab It"
+  description="Free calculators for a restaurant bill, rent, or a whole trip. They run in your browser, with no sign-up, and you can share the result as a link."
+  path="/tools"
+>
+  <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
+    <Breadcrumbs items={[{ name: "Tools", path: "/tools" }]} />
+    <h1 class="display mt-8 text-6xl sm:mt-12 sm:text-8xl">Tools</h1>
+    <p class="mt-6 max-w-2xl text-lg leading-relaxed">
+      Quick answers for a one-off split. No sign-up, and what you type stays in your browser. If the same
+      people split things often, <a class="link" href="/">Tab It</a> keeps the running balance for you.
+    </p>
+    <div class="mt-12 max-w-4xl"><LinkList items={allTools} /></div>
+  </div>
+</Base>

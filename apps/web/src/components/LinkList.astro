@@ -1,0 +1,16 @@
+---
+interface Props {
+  items: { path: string; name: string; description: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="divide-y divide-line border-y border-line">
+  {items.map(({ path, name, description }) => (
+    <li class="group relative py-6">
+      <a href={path} class="text-xl font-semibold text-text group-hover:text-brand-text after:absolute after:inset-0">{name}</a>
+      <p class="mt-2 max-w-2xl leading-relaxed">{description}</p>
+    </li>
+  ))}
+</ul>

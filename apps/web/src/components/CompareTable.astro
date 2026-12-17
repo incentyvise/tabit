@@ -1,0 +1,75 @@
+---
+import { Check, X } from "@lucide/astro";
+import { formatDate } from "@/lib/blog";
+import { type AppKey, competitors, type Feature, featureLabels } from "@/lib/competitors";
+
+interface Props {
+  apps: AppKey[];
+  features: Feature[];
+  caption: string;
+  class?: string;
+}
+
+const { apps, features, caption, class: className } = Astro.props;
+const columns = apps.map((key) => ({ key, ...competitors[key] }));
+const wide = columns.length > 3;
+const sources = new Map(columns.flatMap((app) => app.sources.map(({ label, url }) => [url, label] as const)));
+const oldestCheck = columns.map(({ checkedAt }) => checkedAt).sort()[0]!;
+const hasGaps = columns.some(({ facts }) => features.some((feature) => facts[feature] === undefined));
+---
+
+<div class={className}>
+  <div class:list={[wide && "overflow-x-auto"]} role={wide ? "region" : undefined} aria-label={wide ? caption : undefined} tabindex={wide ? 0 : undefined}>
+    <table class:list={["w-full table-fixed text-left leading-normal", wide && "min-w-[46rem]"]}>
+      <caption class="sr-only">{caption}</caption>
+      <thead>
+        <tr class="align-bottom text-[0.8125rem] sm:text-base">
+          <th scope="col" class:list={["pb-4", wide ? "w-40" : "w-[34%] sm:w-2/5"]}><span class="sr-only">Feature</span></th>
+          {columns.map(({ key, name }) => (
+            <th
+              scope="col"
+              class:list={[
+                "px-1 text-center font-semibold",
+                !wide && "sm:px-4",
+                key === "tabit" ? "rounded-t-xl bg-brand pt-5 pb-4 text-white" : "pb-4 text-muted",
+              ]}
+            >
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {features.map((feature, index) => (
+          <tr class:list={["text-[0.8125rem]", wide ? "sm:text-sm" : "sm:text-base"]}>
+            <th scope="row" class="border-t border-line py-4 pr-2 font-medium text-text">{featureLabels[feature]}</th>
+            {columns.map(({ key, facts }) => {
+              const value = facts[feature];
+              const ours = key === "tabit";
+              return (
+                <td
+                  class:list={[
+                    "border-t px-1 py-4 text-center",
+                    !wide && "sm:px-4",
+                    ours ? "border-white/20 bg-brand font-semibold text-white" : "border-line text-muted",
+                    ours && index === features.length - 1 && "rounded-b-xl",
+                  ]}
+                >
+                  {value === true && <Check class="mx-auto size-5" role="img" aria-label="Yes" />}
+                  {value === false && <X class="mx-auto size-5 opacity-70" role="img" aria-label="No" />}
+                  {value === undefined && "Not stated"}
+                  {typeof value === "string" && value}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted">
+    Checked {formatDate(new Date(oldestCheck))} against {[...sources].map(([url, label], index) => (
+      <>{index > 0 && (index === sources.size - 1 ? " and " : ", ")}<a class="link" href={url}>{label}</a></>
+    ))}.{hasGaps && " “Not stated” means the app's own pages don't say."}
+  </p>
+</div>

@@ -1,8 +1,9 @@
 ---
-import { ChevronDown } from "@lucide/astro";
 import AiApps from "@/components/AiApps.astro";
+import AppScreens from "@/components/AppScreens.astro";
 import Button from "@/components/Button.astro";
 import Comparison from "@/components/Comparison.astro";
+import Faq from "@/components/Faq.astro";
 import HeroTab from "@/components/HeroTab.astro";
 import ImportPreview from "@/components/ImportPreview.astro";
 import SpendingChart from "@/components/SpendingChart.astro";
@@ -60,7 +61,10 @@ import { homeSchema } from "@/lib/schema";
           One limit: expenses that several people paid for together can't be imported yet. The preview
           lists them so you can add them by hand.
         </p>
-        <Button href={signupUrl("landing-import")} class="mt-8 w-full sm:w-auto">Import from Splitwise</Button>
+        <div class="mt-8 flex flex-col items-start gap-x-6 gap-y-5 sm:flex-row sm:items-center">
+          <Button href={signupUrl("landing-import")} class="w-full sm:w-auto">Import from Splitwise</Button>
+          <a class="link font-semibold" href="/guides/import-from-splitwise">Read the import guide</a>
+        </div>
       </div>
       <ImportPreview />
     </div>
@@ -95,6 +99,11 @@ import { homeSchema } from "@/lib/schema";
         </p>
       </div>
       <SpendingChart />
+    </div>
+
+    <div class="mt-24 sm:mt-32">
+      <h2 class="display text-4xl sm:text-6xl">Three screens you'll use most</h2>
+      <div class="mt-10"><AppScreens /></div>
     </div>
 
     <div class="mt-24 grid gap-x-10 gap-y-14 sm:mt-32 md:grid-cols-3">
@@ -143,7 +152,8 @@ import { homeSchema } from "@/lib/schema";
         </p>
         <p class="mt-4 leading-relaxed">
           Read how your balances are calculated, suggest a change, or host it yourself and keep your
-          expenses on your own server.
+          expenses on your own server. See how it compares with other
+          <a class="link" href="/open-source-splitwise-alternative">open source Splitwise alternatives</a>.
         </p>
         <Button href={site.githubUrl} variant="quiet" class="mt-7">View the code on GitHub</Button>
       </div>
@@ -152,17 +162,7 @@ import { homeSchema } from "@/lib/schema";
 
   <section id="faq" class="wrap grid gap-10 py-20 sm:py-28 lg:grid-cols-[1fr_2fr] lg:gap-16">
     <h2 class="display text-4xl sm:text-6xl">Questions before you switch</h2>
-    <div class="divide-y divide-line border-y border-line">
-      {faqs.map(({ question, answer }) => (
-        <details class="group">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
-            <h3 class="text-lg font-semibold">{question}</h3>
-            <ChevronDown class="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <p class="max-w-2xl pb-6 leading-relaxed">{answer}</p>
-        </details>
-      ))}
-    </div>
+    <Faq items={faqs} />
   </section>
 
   <section class="bg-brand text-white">

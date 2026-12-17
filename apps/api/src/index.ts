@@ -48,6 +48,12 @@ const appCors = cors({
 
 app.use("*", (c, next) => (isMcpPublicPath(c.req.path) ? next() : appCors(c, next)));
 
+// Nothing here belongs in search results.
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Robots-Tag", "noindex");
+});
+
 app.use("*", async (c, next) => {
   const start = Date.now();
   try {

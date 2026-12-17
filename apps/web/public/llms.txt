@@ -44,10 +44,24 @@
 - As of December 2026, Splitwise's free plan limits you to 4 expenses per day and shows ads; automatic currency conversion, expense search, spending charts, and receipt scanning require Splitwise Pro (about $40/year in the US).
 - Tab It gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.
 
+## Free calculators (no sign-up)
+
+- Bill split calculator, equally or by item, with tax and tip: https://tabit.in/tools/bill-split-calculator
+- Rent split calculator, by income, room size or equally: https://tabit.in/tools/rent-split-calculator
+- Trip expense calculator, who owes whom: https://tabit.in/tools/trip-expense-calculator
+
 ## Links
 
 - Home: https://tabit.in
 - Open the app: https://app.tabit.in
+- Splitwise alternatives compared, with sources: https://tabit.in/splitwise-alternative
+- Open source Splitwise alternatives, and how to self-host: https://tabit.in/open-source-splitwise-alternative
+- Import from Splitwise, step by step: https://tabit.in/guides/import-from-splitwise
+- Splitwise's free limit: https://tabit.in/guides/splitwise-free-limit
+- Splitwise Pro cost and how to cancel: https://tabit.in/guides/splitwise-pro-cost
+- Tricount vs Splitwise: https://tabit.in/compare/tricount-vs-splitwise
+- MCP server setup and example prompts: https://tabit.in/mcp
+- All guides: https://tabit.in/guides
 - Why Tab It exists: https://tabit.in/blog/why-tab
 - Blog: https://tabit.in/blog
 - Support the project: https://tabit.in/support

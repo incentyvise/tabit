@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { getPosts, isoDate } from "@/lib/blog";
 import { site } from "@/lib/config";
+import { getGuides, lastChanged } from "@/lib/guides";
+import { allTools } from "@/lib/tools";
 
 /** Update a date when that page's content changes, not on every build. */
 const pages = [
@@ -8,16 +10,32 @@ const pages = [
   { path: "/support", lastmod: "2026-12-17" },
 ];
 
+interface Entry {
+  path: string;
+  lastmod: string;
+}
+
+/** A list page changes when the newest page on it does. */
+const withIndex = (path: string, entries: Entry[]): Entry[] => {
+  const newest = entries.map(({ lastmod }) => lastmod).sort().at(-1);
+  return newest ? [{ path, lastmod: newest }, ...entries] : [];
+};
+
 export const GET: APIRoute = async () => {
   const posts = (await getPosts()).map((post) => ({
     path: `/blog/${post.id}`,
     lastmod: isoDate(post.data.updated ?? post.data.date),
   }));
-  const newest = posts.map((post) => post.lastmod).sort().at(-1);
+  const guides = (await getGuides()).map((guide) => ({
+    path: `/${guide.id}`,
+    lastmod: isoDate(lastChanged(guide)),
+  }));
+  const tools = allTools.map(({ path, updated }) => ({ path, lastmod: updated }));
   const entries = [
     ...pages,
-    ...(newest ? [{ path: "/blog", lastmod: newest }] : []),
-    ...posts,
+    ...withIndex("/guides", guides),
+    ...withIndex("/tools", tools),
+    ...withIndex("/blog", posts),
   ];
 
   const body = entries

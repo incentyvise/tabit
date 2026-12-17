@@ -1,0 +1,41 @@
+---
+import BillSplit from "@/components/tools/BillSplit";
+import ToolPage from "@/layouts/ToolPage.astro";
+import { signupUrl } from "@/lib/config";
+import { tools } from "@/lib/tools";
+---
+
+<ToolPage
+  tool={tools.bill}
+  guides={[
+    {
+      path: "/splitwise-alternative",
+      name: "Splitwise alternatives compared",
+      description: "For when the same people split things every week, and you want a running balance.",
+    },
+  ]}
+>
+  <BillSplit slot="calculator" client:load signup={signupUrl(tools.bill.ref)} />
+
+  <h2>Equal, or by item?</h2>
+  <p>
+    Split equally when everyone had roughly the same. It's quick, and nobody has to study the receipt.
+    Split by item when the gap is big enough to notice: someone didn't drink, or one person had the steak.
+  </p>
+
+  <h2>A worked example</h2>
+  <p>Alex, Mei and Sam share a $36 pizza. Sam has a $32 steak. Alex and Mei share $28 of wine. Tax is $9.60 and they tip 20%.</p>
+  <ul>
+    <li><strong>Food:</strong> Alex and Mei each had $26 (12 + 14). Sam had $44 (12 + 32). That's $96.</li>
+    <li><strong>Tip:</strong> 20% of $96 is $19.20. With tax, the total is $124.80.</li>
+    <li><strong>Shares:</strong> Alex and Mei each had 27.1% of the food, so they each pay $33.80. Sam had 45.8% and pays $57.20.</li>
+  </ul>
+  <p>Split equally, each would pay $41.60. Alex and Mei would be covering $15.60 of Sam's steak.</p>
+
+  <h2>Splitting the tip</h2>
+  <p>
+    The tip should follow the food. If you had a quarter of the bill, you pay a quarter of the tip. The
+    calculator treats tax and discounts the same way. If your receipt already includes a service charge,
+    leave the tip empty and add the charge to the tax box.
+  </p>
+</ToolPage>

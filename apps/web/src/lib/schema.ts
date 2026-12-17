@@ -9,6 +9,20 @@ const person = {
   url: site.creator.website,
 };
 
+interface Faq {
+  question: string;
+  answer: string;
+}
+
+const faqPage = (items: readonly Faq[]) => ({
+  "@type": "FAQPage",
+  mainEntity: items.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
+  })),
+});
+
 /** Structured data for the homepage. */
 export const homeSchema = {
   "@graph": [
@@ -75,51 +89,76 @@ export const homeSchema = {
       programmingLanguage: "TypeScript",
       targetProduct: { "@id": id("app") },
     },
-    {
-      "@type": "FAQPage",
-      mainEntity: faqs.map(({ question, answer }) => ({
-        "@type": "Question",
-        name: question,
-        acceptedAnswer: { "@type": "Answer", text: answer },
-      })),
-    },
+    faqPage(faqs),
   ],
 };
 
-interface PostMeta {
+interface ArticleMeta {
+  type: "BlogPosting" | "Article";
   title: string;
   description: string;
-  url: string;
+  path: string;
   image: string;
   author: string;
   published: Date;
   modified: Date;
+  faqs?: readonly Faq[];
 }
 
-/** Structured data for a blog post. */
-export const postSchema = (post: PostMeta) => ({
+/** Structured data for a blog post or guide. */
+export const articleSchema = (article: ArticleMeta) => {
+  const url = new URL(article.path, site.url).href;
+  return {
+    "@graph": [
+      {
+        "@type": article.type,
+        headline: article.title,
+        description: article.description,
+        url,
+        mainEntityOfPage: url,
+        image: new URL(article.image, site.url).href,
+        datePublished: article.published.toISOString(),
+        dateModified: article.modified.toISOString(),
+        author:
+          article.author === site.creator.name
+            ? person
+            : { "@type": "Person", name: article.author },
+        publisher: {
+          "@type": "Organization",
+          "@id": id("organization"),
+          name: site.name,
+          url: site.url,
+          logo: `${site.url}/icon-192x192.png`,
+        },
+      },
+      ...(article.faqs?.length ? [faqPage(article.faqs)] : []),
+    ],
+  };
+};
+
+interface ToolMeta {
+  name: string;
+  description: string;
+  path: string;
+  faqs: readonly Faq[];
+}
+
+/** Structured data for a calculator. */
+export const toolSchema = ({ name, description, path, faqs }: ToolMeta) => ({
   "@graph": [
     {
-      "@type": "BlogPosting",
-      headline: post.title,
-      description: post.description,
-      url: post.url,
-      mainEntityOfPage: post.url,
-      image: new URL(post.image, site.url).href,
-      datePublished: post.published.toISOString(),
-      dateModified: post.modified.toISOString(),
-      author:
-        post.author === site.creator.name
-          ? person
-          : { "@type": "Person", name: post.author },
-      publisher: {
-        "@type": "Organization",
-        "@id": id("organization"),
-        name: site.name,
-        url: site.url,
-        logo: `${site.url}/icon-192x192.png`,
-      },
+      "@type": "WebApplication",
+      name,
+      description,
+      url: new URL(path, site.url).href,
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      publisher: { "@type": "Organization", "@id": id("organization"), name: site.name, url: site.url },
     },
+    faqPage(faqs),
   ],
 });
 

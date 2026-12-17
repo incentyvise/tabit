@@ -1,6 +1,8 @@
 # SEO plan for tabit.in
 
-Researched 17 December 2026 with DataForSEO (rankings, keyword volumes, live search results, backlinks, Lighthouse), live checks of every public page, and a read of `apps/web` and `apps/pwa`. Done so far: the Tab It name, hiding the app from search (1.2), importing to placeholders, and the Phase 1 website fixes (1.1, 1.5 to 1.12), which came with the move from Next.js to Astro. Those go live when the Astro site is deployed.
+Researched 17 December 2026 with DataForSEO (rankings, keyword volumes, live search results, backlinks, Lighthouse), live checks of every public page, and a read of `apps/web` and `apps/pwa`. Done so far: the Tab It name, importing to placeholders, Phase 1 except `www` (1.4), Phase 2 and Phase 3. Phase 2, Phase 3 and the API header (1.3) go live when they are merged and deployed.
+
+**Next, all for Parth:** Search Console and Bing (0.1, 0.2), the `www` redirect (1.4), then the listings in Phase 5. Phase 4 waits for Search Console data.
 
 Volumes are Google Ads monthly averages. Traffic figures are DataForSEO estimates: use them to compare sites, not as real visit counts.
 
@@ -10,7 +12,7 @@ Volumes are Google Ads monthly averages. Traffic figures are DataForSEO estimate
 - **The cause is missing pages, not a broken site.** Lighthouse SEO is 100 and the homepage is fast, but the sitemap has 4 URLs. The small competitors that get non-brand traffic have a page per question.
 - **The best keywords are winnable now.** `splital.com` ranks #3 for "splitwise alternative" with a page that has no backlinks, on a domain rated 44/1000. Tab It is rated 141.
 - **The niche is small but high intent.** A good outcome is hundreds of search visits a month, not tens of thousands. Comparable sites are estimated at 20 to 300 a month in the US.
-- **Tab It has two strong angles:** it imports real Splitwise expenses, and it has an official MCP server. ChatGPT's answer says no open source alternative offers a full import.
+- **Tab It has two strong angles:** it imports real Splitwise expenses, with people who haven't joined as placeholders, and it has an official MCP server. Don't claim to be the only app with an import: Tricount and Cospend import from Splitwise too, whatever ChatGPT's answer says.
 
 **Order of work:** measure, fix the technical faults, publish the Splitwise alternative pages, build three calculators, then get listed where people and AI assistants look.
 
@@ -116,9 +118,9 @@ Put income-based splitting in the rent calculator and link to it from a section 
 | --- | --- | --- | --- | --- |
 | 1.1 | **Done.** **`/support` tells Google it is the homepage.** `app/layout.tsx` sets `alternates.canonical` and `openGraph.url` for every page, so any page that forgets to override them is dropped as a duplicate. Every new page would inherit this. | `src/layouts/Base.astro` takes `title`, `description`, `path` and `image`, and sets canonical, Open Graph and Twitter tags together. A page without a `path` gets `noindex`. | P0 | S |
 | 1.2 | **Done.** The app competed with the marketing site: every `app.tabit.in` path returned 200 and could be indexed. | `apps/pwa/nginx.conf` sends `X-Robots-Tag: noindex, nofollow`, and `index.html` has the matching meta tag. Don't block in robots.txt, or Google never sees the noindex. Takes effect after deploy and recrawl. | P0 | S |
-| 1.3 | `admin.tabit.in` already sends `noindex`. API responses don't. | Add the header to API responses. | P2 | S |
-| 1.4 | **`www.tabit.in` does not exist in DNS**, so anyone typing it, or linking to it, hits an error. | Add the record and a permanent redirect to `https://tabit.in`. | P0 | S |
-| 1.5 | **Mostly done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't, and covers the MCP server. | Still to add: links to new pages. | P1 | S |
+| 1.3 | **Done.** `admin.tabit.in` already sends `noindex`. API responses don't. | Add the header to API responses. | P2 | S |
+| 1.4 | **`www.tabit.in` shows a Cloudflare 522 error.** The DNS record is there, but nothing answers behind it. | Add a Cloudflare redirect rule: `www.tabit.in/*` to `https://tabit.in/$1`, permanent (301). | P0 | S |
+| 1.5 | **Done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't, and covers the MCP server. | Links to the guides and calculators are in. Add new pages to it by hand. | P1 | S |
 | 1.6 | **Done.** Homepage text is sent with `opacity: 0` (61 elements, including the H1) and only appears after JavaScript runs. This delays the largest paint on slow phones. | Render the hero visible. Keep motion for below-the-fold sections or use CSS. | P1 | M |
 | 1.7 | **Done.** Blog pages lose their share image, and use the homepage's Twitter tags. | Solved by 1.1. Posts use the site image unless their frontmatter sets `image`. | P1 | S |
 | 1.8 | **Done.** Posts have no structured data, author or updated date. | Add `BlogPosting` and `BreadcrumbList` JSON-LD. Show the author and "Last updated". `updated`, `author` and `image` are frontmatter fields in `src/content.config.ts`. | P1 | S |
@@ -131,12 +133,12 @@ Put income-based splitting in the rent calculator and link to it from a section 
 
 ### Phase 2: Splitwise alternative pages
 
-Build the shared parts first, then ship in this order.
+**Done.** How it is built: `apps/web/README.md`.
 
 | # | Deliverable | Priority | Size |
 | --- | --- | --- | --- |
-| 2.1 | Content system: add `guides` and `compare` collections to `src/content.config.ts`, with one template covering table of contents, comparison table, FAQ, author, updated date, related links and a signup link with `ref`. | P0 | M |
-| 2.2 | `src/lib/competitors.ts`: one typed file of competitor facts, each with a source URL and a `checkedAt` date. All tables read from it, so a price change is one edit. Move `comparisonRows` from `src/lib/home-content.ts` into it. | P0 | S |
+| 2.1 | Content system: one `pages` collection in `src/content.config.ts`, where the file path is the URL, with one template covering table of contents, comparison table, FAQ, author, updated date, related links and a signup link with `ref`. | P0 | M |
+| 2.2 | `src/lib/competitors.ts`: one typed file of competitor facts, each with a source URL and a `checkedAt` date. All tables read from it. Prices and limits are also mentioned in page text, so search `src/content/pages` when one changes. | P0 | S |
 | 2.3 | `/splitwise-alternative` | P0 | M |
 | 2.4 | `/guides/import-from-splitwise` | P0 | M |
 | 2.5 | `/guides/splitwise-free-limit` | P1 | S |
@@ -144,7 +146,7 @@ Build the shared parts first, then ship in this order.
 | 2.7 | `/mcp` | P1 | M |
 | 2.8 | `/open-source-splitwise-alternative` | P1 | M |
 | 2.9 | `/compare/tricount-vs-splitwise` | P1 | M |
-| 2.10 | Homepage: real app screenshots with alt text, and links from the comparison and import sections to the new pages. The H1 is done: "The bill splitting app with no daily limit". So is an AI apps section (`/#ai-apps`) with the MCP address; link it to `/mcp` (2.7) once that page exists. | P1 | M |
+| 2.10 | Homepage: real app screenshots with alt text, and links from the comparison, import and AI apps sections to the new pages. H1: "The bill splitting app with no daily limit". | P1 | M |
 | 2.11 | Navbar and footer: add Compare, Guides and Tools, so every page is within two clicks. | P1 | S |
 
 #### Page briefs
@@ -166,7 +168,7 @@ Build the shared parts first, then ship in this order.
 - Then what Pro changes, legitimate ways to cope (combine expenses, spread entries), and alternatives.
 
 **`/guides/splitwise-pro-cost`**
-- The price must be checked in the Splitwise app before publishing. Third parties quote $4.99 a month or $39.99 a year, but Splitwise's public Pro page shows no price. Add India pricing from an Indian account.
+- Splitwise's public Pro page shows no price. The page quotes the in-app purchases on its App Store listings on 17 December 2026: $2.99 to $39.99 in the US, ₹49 to ₹1,399 in India. The listings don't say which plan each price is for, so check in the Splitwise app and make the page exact.
 
 **`/mcp`**
 - Title: "Split Expenses with Claude or ChatGPT: the Tab It MCP Server".
@@ -190,6 +192,8 @@ Build the shared parts first, then ship in this order.
 
 ### Phase 3: calculators
 
+**Done.**
+
 | # | Deliverable | Priority | Size |
 | --- | --- | --- | --- |
 | 3.1 | `/tools/bill-split-calculator`: equal or by item, with tax, tip and discount | P1 | M |
@@ -200,7 +204,7 @@ Build the shared parts first, then ship in this order.
 - Reuse `simplifyDebts` and `currencies` from `packages/shared` for 3.3. It is the app's own tested logic.
 - Server-render the explanation, worked example and FAQ. Only the inputs need JavaScript.
 - No sign-up to use. Put the state in the URL fragment so results can be shared without creating duplicate pages.
-- After a result, offer "Save this in Tab It" with a `ref`.
+- After a result, link to sign-up with a `ref`. The result isn't carried into the app, so the link doesn't promise to save it.
 - Build 3.1 first. Rent has more volume, but it is falling and NYT and Splitwise rank for it.
 
 ### Phase 4: use cases and guides
@@ -221,7 +225,7 @@ AI answers for these searches cite third-party pages, Reddit and GitHub more tha
 
 | # | Task | Priority | Who |
 | --- | --- | --- | --- |
-| 5.1 | GitHub: add "open source Splitwise alternative" to the repo description, add topics (`self-hosted`, `splitwise`, `bill-splitting`, `mcp-server`, `pwa`), put screenshots high in the README, and publish a tagged release. | P0 | Code and Parth |
+| 5.1 | GitHub: add "open source Splitwise alternative" to the repo description, add topics (`self-hosted`, `splitwise`, `bill-splitting`, `mcp-server`, `pwa`), put screenshots high in the README (**done**), and publish a tagged release. | P0 | Code and Parth |
 | 5.2 | Directories: AlternativeTo, SaaSHub, selfhostedworld.com, osshunter.com, opensourcechoice.com, awesomeprivacy.org, opentoolshub.com. Update the opensourcealternatives.to listing. Most of these already link to both Spliit and SplitPro but not Tab It. | P1 | Parth |
 | 5.3 | `awesome-selfhosted`: check its current entry rules first. It is likely to need a release and some project history. | P1 | Parth |
 | 5.4 | MCP directories: Glama, mcpmarket.com and the official MCP registry. Glama and mcpmarket rank on page 1 for "splitwise mcp". | P1 | Parth |

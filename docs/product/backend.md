@@ -139,8 +139,12 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
 
 ## 14. Landing site (`apps/web`)
 - Astro, built to static HTML and served by Cloudflare Workers with no server code. Setup and deployment: `apps/web/README.md`.
-- Pages (`src/pages/`): `/` (copy, FAQ and comparison in `src/lib/home-content.ts`), `/blog` (MDX in `src/content/blog/`, one post), `/support`, `/404`, `/sitemap.xml`.
-- Sign-up links go to `app.tabit.in/signup?ref=landing-{nav,home,import,cta,blog}` (`signupUrl` in `src/lib/config.ts`). "Sign in" goes to `app.tabit.in`.
+- Pages (`src/pages/`): `/` (copy and FAQ in `src/lib/home-content.ts`), `/blog` (MDX in `src/content/blog/`, one post), `/guides`, `/tools`, `/support`, `/404`, `/sitemap.xml`.
+- Guides are MDX in `src/content/pages/`, where the file path is the URL: `/splitwise-alternative`, `/open-source-splitwise-alternative`, `/mcp`, `/guides/{import-from-splitwise,splitwise-free-limit,splitwise-pro-cost}`, `/compare/tricount-vs-splitwise`.
+- Competitor facts for the comparison tables are in `src/lib/competitors.ts`, each app with its sources and the date checked. Recheck every quarter.
+- Calculators: `/tools/{bill-split,rent-split,trip-expense}-calculator`. The maths is in `src/lib/calculators.ts`; the trip calculator uses the app's own `simplifyDebts` from `packages/shared`. Inputs stay in the browser, and a shared link carries them in the URL fragment, which isn't sent to the server or analytics.
+- App screenshots are in `src/assets/app/`, also used by the root README. Retake them when those screens change.
+- Sign-up links go to `app.tabit.in/signup?ref=…` (`signupUrl` in `src/lib/config.ts`): `landing-{nav,home,import,cta,blog}`, `alt-splitwise`, `alt-open-source`, `guide-{import,free-limit,pro-cost}`, `compare-tricount-splitwise`, `mcp`, `calc-{bill,rent,trip}`. "Sign in" goes to `app.tabit.in`.
 
 ## 15. Analytics and observability
 - **Marketing site:** Rybbit script (when env is set).

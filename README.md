@@ -4,11 +4,17 @@
 
 Split expenses with friends. Open source, self-hostable, and built for the long run.
 
-Tab It is a Splitwise alternative that puts you in control. Your data stays on your server. No paywalls, no feature limits, no surprises. Run it yourself or contribute to make it better.
+Tab It is an open source Splitwise alternative that puts you in control. Your data stays on your server. No paywalls, no feature limits, no surprises. Run it yourself or contribute to make it better.
 
 ## Hosted Version
 
 **A fully free**, donations-supported instance is available at [TabIt.in](https://tabit.in). No paywalls, no paid-only features. Free forever, as a way of giving back to the open source community. If it helps you, consider [supporting](https://tabit.in/support).
+
+<p>
+  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense split three ways" width="32%">
+  <img src="apps/web/src/assets/app/tab.png" alt="A tab with balances, a spending chart and recent expenses" width="32%">
+  <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up" width="32%">
+</p>
 
 ## Why Tab It?
 

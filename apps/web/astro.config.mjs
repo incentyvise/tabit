@@ -1,4 +1,5 @@
 import mdx from "@astrojs/mdx";
+import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 
@@ -13,7 +14,7 @@ export default defineConfig({
   build: { format: "file" },
   // Keep the space when a line breaks between text and an inline tag.
   compressHTML: true,
-  integrations: [mdx()],
+  integrations: [mdx(), preact()],
   vite: { plugins: [tailwindcss()] },
   fonts: [
     {
