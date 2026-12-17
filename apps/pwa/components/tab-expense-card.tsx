@@ -112,7 +112,7 @@ export function TabExpenseCard({
                 Paid by{" "}
                 <span className="inline-flex items-center gap-1.5">
                   <UserAvatar userId={item.paidBy.id} size="xs" />
-                  {getDisplayName(item.paidBy, currentUserId)}
+                  {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}
                 </span>
               </p>
               {item.currency !== tabCurrency ? (
@@ -201,7 +201,7 @@ export function TabExpenseCard({
                 Paid by{" "}
                 <span className="inline-flex items-center gap-1.5">
                   <UserAvatar userId={item.paidBy.id} size="xs" />
-                  {getDisplayName(item.paidBy, currentUserId)}
+                  {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}
                 </span>
                 <span>· {formatAppDate(item.createdAt)}</span>
               </p>
@@ -239,9 +239,9 @@ export function TabExpenseCard({
                         className="inline-flex items-center gap-1.5"
                       >
                         <UserAvatar userId={s.user.id} size="xs" />
-                        {getDisplayName(s.user, currentUserId)}{" "}
+                        {getDisplayName(getMemberUser(s.user.id), currentUserId)}{" "}
                         {currentUserOwes ? "owe" : "owes"}{" "}
-                        {getDisplayName(item.paidBy, currentUserId)}{" "}
+                        {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}{" "}
                         <span className={amountClass}>
                           {item.splitType === "percent" && s.weight != null ? (
                             <>

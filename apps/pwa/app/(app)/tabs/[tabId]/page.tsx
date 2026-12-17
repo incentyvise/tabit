@@ -281,9 +281,15 @@ export function TabPage() {
   }, [tab?.members]);
   // Stable references: the expenses chart re-runs (and re-animates) whenever
   // these change identity.
+  /** Looks up a member by user id, or a placeholder by participant id. */
   const getMemberUser = useCallback(
-    (userId: string) => membersByUserId.get(userId) ?? { id: userId },
-    [membersByUserId],
+    (id: string) => {
+      const member = membersByUserId.get(id);
+      if (member) return member;
+      const participant = tab?.participants?.find((p) => p.id === id);
+      return { id, name: participant?.displayName ?? null };
+    },
+    [membersByUserId, tab?.participants],
   );
   const tabParticipants = useMemo(
     () => tab?.participants ?? EMPTY_PARTICIPANTS,
