@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { AddExpenseButton } from "@/app/(app)/components/add-expense-button";
 import type { ConnectionState } from "@/src/lib/realtime-manager";
 import { pendingFriendRequestsQuery, pendingTabInviteRequestsQuery } from "@/lib/queries";
+import { useKeyboardOpen } from "@/lib/use-keyboard-open";
 
 type BottomNavbarProps = {
   connectionState: ConnectionState;
@@ -30,6 +31,7 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
   const tabInviteCount = tabInvitesData?.length ?? 0;
   const needsPushResubscription = useNeedsPushResubscription();
   const { needRefresh } = useUpdateBanner();
+  const keyboardOpen = useKeyboardOpen();
 
   const isReconnecting = connectionState === "reconnecting";
 
@@ -170,7 +172,10 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
     : "w-full max-w-sm overflow-visible rounded-full";
 
   return (
-    <nav className="app-bottom-nav bottom-nav-safe fixed bottom-4 left-0 right-0 z-40 flex justify-center overflow-visible px-4 pt-2">
+    // The keyboard pushes the bar up over the field being typed in.
+    <nav
+      className={`app-bottom-nav bottom-nav-safe fixed bottom-4 left-0 right-0 z-40 justify-center overflow-visible px-4 pt-2 ${keyboardOpen ? "hidden" : "flex"}`}
+    >
       <div className={wrapperClass}>{navbarContent}</div>
     </nav>
   );
