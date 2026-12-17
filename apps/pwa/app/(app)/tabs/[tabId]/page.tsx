@@ -43,9 +43,10 @@ import {
   BalancesRowsSkeleton,
 } from "@/components/page-skeletons";
 import { TabExpensesChart } from "@/components/tab-expenses-chart";
-import { motion } from "framer-motion";
-import { STAGGER_LIMIT, staggerContainer, staggerItem, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
+import { StaggerItem } from "@/components/motion/stagger-item";
+import { StaggerList } from "@/components/motion/stagger-list";
+import { QueryErrorCard, QueryErrorInline } from "@/components/query-error";
 import { formatAmount } from "@/lib/format-amount";
 import { toEntryDate } from "@/lib/format-date";
 import { TabExpenseCard } from "@/components/tab-expense-card";
@@ -107,7 +108,6 @@ export function TabPage() {
   const { data: tab, isPending: tabPending } = useQuery(
     tabQuery(tabIdOrEmpty),
   );
-  const listInitial = useListEntrance(`tab:${tabIdOrEmpty}`);
 
   const expenseListOptions = expenseListQuery(
     tabIdOrEmpty,
@@ -124,6 +124,8 @@ export function TabPage() {
     isPlaceholderData: expensesArePlaceholder,
     isFetching: expensesFetching,
     isError: expensesError,
+    isFetchNextPageError: loadMoreExpensesError,
+    refetch: refetchExpenses,
     fetchNextPage: fetchNextExpenses,
     hasNextPage: hasMoreExpenses,
     isFetchingNextPage: isLoadingMoreExpenses,
@@ -164,9 +166,13 @@ export function TabPage() {
     });
   }, [rawExpenses, expenseFilter, currentUserId, debouncedSearch]);
 
-  const { data: settlements, isLoading: settlementsLoading } = useQuery(
-    settlementsQuery(tabIdOrEmpty),
-  );
+  const {
+    data: settlements,
+    isLoading: settlementsLoading,
+    isFetching: settlementsFetching,
+    isError: settlementsError,
+    refetch: refetchSettlements,
+  } = useQuery(settlementsQuery(tabIdOrEmpty));
 
   const { data: balances, isPending: balancesPending } = useQuery(
     balancesQuery(tabIdOrEmpty),
@@ -262,6 +268,8 @@ export function TabPage() {
         ? false
         : (hasMoreExpenses ?? false),
     onLoadMore: fetchNextExpenses,
+    // Wait for a manual retry, or a visible sentinel would refire forever.
+    disabled: loadMoreExpensesError,
     rootMargin: "0px 0px 200px 0px",
   });
 
@@ -369,6 +377,41 @@ export function TabPage() {
         time(b.date) - time(a.date) || time(b.createdAt) - time(a.createdAt),
     );
   }, [expenses, filteredSettlements]);
+
+  // A failed query only matters while the current filter/search shows its rows.
+  const settlementsFailed =
+    settlementsError &&
+    !debouncedSearch &&
+    expenseFilter !== "owed" &&
+    expenseFilter !== "owe";
+  const expensesMissing = expensesEnabled && expensesError && !expensesData;
+  const expensesStale =
+    expensesEnabled &&
+    expensesError &&
+    !!expensesData &&
+    !loadMoreExpensesError;
+  const listUnavailable =
+    expensesMissing ||
+    (settlementsFailed &&
+      !settlements &&
+      !expensesLoading &&
+      expensesAndSettlements.length === 0);
+  const retryList = () => {
+    if (expensesMissing) {
+      void queryClient.resetQueries({ queryKey: expenseListOptions.queryKey });
+    } else if (expensesStale) {
+      void refetchExpenses();
+    }
+    if (settlementsFailed) void refetchSettlements();
+  };
+  const listErrorMessage =
+    settlementsFailed && !settlements
+      ? "Couldn't load settlements"
+      : settlementsFailed && expensesStale
+        ? "Couldn't refresh this tab"
+        : settlementsFailed
+          ? "Couldn't refresh settlements"
+          : "Couldn't refresh expenses";
 
   useEffect(() => {
     if (!tab) return;
@@ -869,20 +912,18 @@ export function TabPage() {
               </Select>
             </div>
           </div>
-          {expensesError ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center">
-              <p className="text-muted-foreground mb-4">Something went wrong</p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  queryClient.resetQueries({
-                    queryKey: expenseListOptions.queryKey,
-                  });
-                }}
-              >
-                Retry
-              </Button>
-            </div>
+          {!listUnavailable && (expensesStale || settlementsFailed) && (
+            <QueryErrorInline
+              message={listErrorMessage}
+              onRetry={retryList}
+              retrying={
+                (expensesStale && expensesFetching) ||
+                (settlementsFailed && settlementsFetching)
+              }
+            />
+          )}
+          {listUnavailable ? (
+            <QueryErrorCard onRetry={retryList} />
           ) : expensesLoading ||
             (settlementsLoading && !debouncedSearch) ? (
             <ExpenseListSkeleton />
@@ -897,18 +938,15 @@ export function TabPage() {
                     : "No expenses or settlements match this filter"}
             </p>
           ) : (
-            <motion.div
+            <StaggerList
+              listId={`tab:${tabIdOrEmpty}`}
               className="flex flex-col gap-4"
-              variants={staggerContainer}
-              initial={listInitial}
-              animate="animate"
             >
               {expensesAndSettlements.map((item, i) => {
-                const shouldAnimate = i < STAGGER_LIMIT;
                 return item.type === "expense" ? (
-                  <motion.div
+                  <StaggerItem
                     key={`exp-${item.id}`}
-                    variants={shouldAnimate ? staggerItem : undefined}
+                    index={i}
                   >
                     <Link to={`/tabs/${tabIdOrEmpty}/expenses/${item.id}`}>
                       <AnimatedCard>
@@ -923,11 +961,11 @@ export function TabPage() {
                         />
                       </AnimatedCard>
                     </Link>
-                  </motion.div>
+                  </StaggerItem>
                 ) : (
-                  <motion.div
+                  <StaggerItem
                     key={`set-${item.id}`}
-                    variants={shouldAnimate ? staggerItem : undefined}
+                    index={i}
                   >
                     <Link to={`/tabs/${tabIdOrEmpty}/settlements/${item.id}`}>
                       <AnimatedCard>
@@ -938,12 +976,21 @@ export function TabPage() {
                         />
                       </AnimatedCard>
                     </Link>
-                  </motion.div>
+                  </StaggerItem>
                 );
               })}
               {isLoadingMoreExpenses && <ExpenseListSkeleton count={2} />}
+              {expensesEnabled &&
+                loadMoreExpensesError &&
+                !isLoadingMoreExpenses && (
+                  <QueryErrorInline
+                    message="Couldn't load more expenses"
+                    onRetry={() => void fetchNextExpenses()}
+                    retrying={expensesFetching}
+                  />
+                )}
               {hasMoreExpenses && <div ref={infiniteRef} className="h-1" />}
-            </motion.div>
+            </StaggerList>
           )}
         </section>
       </div>
