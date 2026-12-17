@@ -285,6 +285,10 @@ describe("date, currency and description", () => {
     ["d-mei", "US dollars", "USD", "USD"],
     ["goa", "rs", "PKR", "INR"],
     ["goa", "$", "USD", "USD"],
+    ["flat", "R", "ZAR", "ZAR"],
+    ["flat", "R10", null, "ZAR"],
+    ["flat", "R", "R", "ZAR"],
+    ["goa", "₹500", "USD", "INR"],
   ])("in %s, %s is %s: %s", (tabId, currencyText, currency, expected) => {
     const r = run({ currencyText, currency }, { defaultTabId: tabId });
     expect(draftOf(r)).toMatchObject({ currency: expected, warnings: [] });

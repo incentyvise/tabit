@@ -18,7 +18,7 @@ vi.mock("data", () => ({
   admin: { recordAiUsage: mocks.recordAiUsage },
   tab: {
     getPeopleForUserTabs: mocks.getPeopleForUserTabs,
-    getDirectTabsForUser: vi.fn(async () => []),
+    getDirectTabsForUser: vi.fn(async () => [{ id: "d-mei", friend: { id: "u-mei", name: "Mei", username: "mei" } }]),
     getTabsForUser: vi.fn(async () => []),
   },
   user: { getById: vi.fn(async () => ({ timezone: "UTC" })) },
@@ -28,6 +28,7 @@ vi.mock("otel", () => ({
   log: vi.fn(),
   debug: vi.fn(),
   spanEvent: vi.fn(),
+  setSpanAttributes: vi.fn(),
   SLOW_RPC_MS: 1e9,
   withSpan: (_n: string, _a: unknown, fn: (span: unknown) => unknown) => fn({ setAttribute: vi.fn() }),
 }));
@@ -110,6 +111,32 @@ describe("draftExpense", () => {
       code: "BAD_REQUEST",
       message: expect.stringContaining("50 dinner with Sam"),
     });
+  });
+
+  test("only the payer named means everyone, not an error", async () => {
+    mocks.generateText.mockResolvedValue({
+      output: { expenses: [{ ...reading, people: [{ name: "me", refs: ["P1"] }] }] },
+      usage: {},
+    });
+    const r = await draft({ text: "I paid 60 for dinner", tabId: "flat" });
+    expect(r).toMatchObject({ kind: "draft", drafts: [{ participantIds: ["flat:me", "flat:mei", "flat:jordan"] }] });
+  });
+
+  test("the same in older versions of the app", async () => {
+    mocks.generateText.mockResolvedValue({
+      output: { tabId: "d-mei", amount: 60, description: "dinner", paidById: ME, participantIds: [ME], confidence: 1 },
+      usage: {},
+    });
+    mocks.create.mockResolvedValue({ ok: true, data: { expenseId: "e1" } });
+    await call(aiProcedures.addExpense, { text: "I paid 60 for dinner" }, { context }).catch(() => {});
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ participantIds: undefined }), ME);
+  });
+
+  test("the usage log says what was asked, without names", async () => {
+    await draft({ text: "dinner 60 with Sam" });
+    expect(mocks.recordAiUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: "success", errorMessage: "Asked for the people" }),
+    );
   });
 
   test("a failing model is not blamed on the user", async () => {

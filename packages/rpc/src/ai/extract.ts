@@ -1,11 +1,9 @@
-import { google } from "@ai-sdk/google";
 import type { TabPeople } from "data";
 import { generateText, Output } from "ai";
 import type { AiMention, AiParsedExpense } from "models";
 import { z } from "zod";
 import { dateKeyIn, shiftDateKey } from "./dates.js";
-
-export const AI_MODEL = "gemini-2.5-flash-lite";
+import { AI_MODEL, aiModel } from "./model.js";
 
 const mention = z.object({
   name: z.string().describe("The name as the user wrote it."),
@@ -95,11 +93,11 @@ ${tabLines.join("\n")}
 RECENT DATES
 ${calendar}
 
-Return one entry in "expenses" for each separate expense. "taxi 20, lunch 45 and museum 30" is three. Details given once for all of them (people, tab, date, payer) apply to each. Return an empty list if the text has no expense.
+Return one entry in "expenses" for each separate expense. "taxi 20, lunch 45 and museum 30" is three. Details given once for all of them (people, tab, date, payer) apply to each. A few words are enough: "1200" alone is an expense with only an amount, and "taxi" alone is one with only a description. Leave the rest null. Return an empty list if the text has no expense, such as a greeting or a question.
 
-amount: the total of the expense, as a number. "2k" is 2000 and "fifty" is 50. null if it isn't stated. Don't add shares up yourself.
-currencyText: the currency exactly as written, such as "$", "euros" or "yen". null if none is written.
-currency: its ISO 4217 code. null if none is written.
+amount: the total of the expense, as a number. "2k" is 2000 and "fifty" is 50. null if it isn't stated. Don't add shares up yourself, and never convert between currencies: "500 rupees" is 500.
+currencyText: the currency exactly as written, without the number, such as "$", "euros", "yen" or the "R" in "R10". null if none is written.
+currency: its ISO 4217 code, such as ZAR for "R10". null if none is written.
 description: what it was for, in a few words, in the user's language, without the amount, people or date. Keep the user's spelling and capitals. null if it isn't stated.
 date: YYYY-MM-DD. null if no date is written. Take weekdays from RECENT DATES: "last Friday" and "on Friday" mean the most recent one before today. A day of the month means its most recent occurrence.
 futureDate: true only if the text clearly puts the expense in the future, such as "tomorrow".
@@ -164,7 +162,7 @@ export async function extractExpenses(
 ) {
   const { system, personByRef, tabByRef } = buildPrompt(tabs, userId, timeZone, now);
   const { output, usage } = await generateText({
-    model: google(model),
+    model: aiModel(model),
     system,
     prompt: JSON.stringify({ text }),
     temperature: 0,

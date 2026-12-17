@@ -7,7 +7,7 @@ import type {
   ExpenseDraft,
   ExpenseDraftSplit,
 } from "models";
-import { getCurrency } from "shared";
+import { CURRENCY_CODES, getCurrency } from "shared";
 import { dateKeyIn, isDateKey } from "./dates.js";
 import { personKey } from "./extract.js";
 
@@ -402,20 +402,24 @@ const CURRENCY_SLANG: Record<string, string> = { rs: "rupee", bucks: "dollar", b
 
 /** "$" and "dollars" mean the tab's own dollars, when it has some. */
 function resolveCurrency(e: AiParsedExpense, tabCurrency: string, warn: (w: string) => void): string {
-  const written = e.currencyText?.trim().toLowerCase();
+  // The model sometimes keeps the number: "R10" is "R".
+  const written = e.currencyText?.replace(/[\d.,\s]+$|^[\d.,\s]+/g, "").toLowerCase();
   const tab = getCurrency(tabCurrency);
   if (written && tab) {
     const plain = written.replace(/\.$/, "");
     const word = CURRENCY_SLANG[plain] ?? plain.replace(/s$/, "");
     const symbols = [tab.symbol, tab.symbol_native].map((s) => s.toLowerCase());
     if (/^\p{Sc}$/u.test(written) && symbols.some((s) => s.includes(written))) return tabCurrency;
-    if (plain.length >= 2 && symbols.some((s) => s.replace(/\.$/, "") === plain)) return tabCurrency;
+    if (plain && symbols.some((s) => s.replace(/\.$/, "") === plain)) return tabCurrency;
     if (word.length >= 3 && tab.name_plural.toLowerCase().split(" ").some((w) => w.replace(/s$/, "") === word)) {
       return tabCurrency;
     }
   }
   const code = e.currency?.trim().toUpperCase();
   if (code && getCurrency(code)) return code;
+  // No usable code, but only one currency is written this way: "R" is rand.
+  const bySymbol = written ? CURRENCY_CODES.filter((c) => getCurrency(c)!.symbol.toLowerCase() === written) : [];
+  if (bySymbol.length === 1) return bySymbol[0]!;
   if (code || written) warn("Check the currency.");
   return tabCurrency;
 }

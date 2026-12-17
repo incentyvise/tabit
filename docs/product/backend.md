@@ -132,12 +132,12 @@ All require a session unless noted.
 AI in the app is only for recording expenses, because the project pays for each call.
 
 - **`draftExpense`** never saves. It returns drafts for the normal form, or one question. The app saves through `expenses.create`.
-- **Read** (`extract.ts`): Google `gemini-2.5-flash-lite` via the Vercel AI SDK structured output. The prompt lists the user's 100 most recently used tabs and their people, placeholders included, as short refs (`P1`, `T1`). Ids and email addresses aren't sent.
+- **Read** (`extract.ts`): `google/gemini-2.5-flash-lite` through OpenRouter (`model.ts`, key in `OPENROUTER_API_KEY`), with the Vercel AI SDK's structured output. On OpenRouter only Google AI Studio serves this model, and it isn't a zero-retention provider, so turning on "ZDR only" in the OpenRouter account stops AI entry. The prompt lists the user's 100 most recently used tabs and their people, placeholders included, as short refs (`P1`, `T1`). Ids and email addresses aren't sent.
 - **Resolve** (`resolve.ts`): no AI. Checks every tab and person against the user's own, works out shares and rounding, and picks the date and currency. An exact name match beats the model's choice, so two people called Sam always leads to a question. If the shares don't add up it falls back to an equal split with a warning.
 - **Questions:** at most two per expense, plus the tab, which a draft can't do without. The app sends the model's reading back as `parsed` with the `answers`, so answering makes no second AI call. `parsed` is untrusted and is checked again each time.
-- **Limits** (`limits.ts`): 10 requests a minute and 100 a day per person (`AI_RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_DAY`), 2,000 characters, 10 expenses per text. Requests are allowed when Redis is down, so keep a spending cap on the Google account.
+- **Limits** (`limits.ts`): 10 requests a minute and 100 a day per person (`AI_RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_DAY`), 2,000 characters, 10 expenses per text. Requests are allowed when Redis is down, so set a credit limit on the OpenRouter key.
 - **`addExpense`** saves an equal split straight away. Only app versions from before `draftExpense` call it. Remove it once `ai_usage_event` shows no `add_expense` for 30 days.
-- Every AI call logs an `ai_usage_event`, as `draft_expense` or `add_expense`.
+- Every AI call logs an `ai_usage_event`, as `draft_expense` or `add_expense`. For drafts, `errorMessage` says which field had to be asked for, never names.
 - **Examples:** `pnpm --filter rpc eval:ai [model]` runs about 60 sentences against the real model and fails under 95% or on any unflagged wrong amount. It costs money, so it isn't part of `pnpm test`.
 
 ## 13. Admin (`apps/admin`)

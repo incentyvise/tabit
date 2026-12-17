@@ -22,7 +22,7 @@
     "eval:ai": "tsx src/ai/eval/run.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^3.0.0",
+    "@openrouter/ai-sdk-provider": "^2.10.0",
     "@orpc/server": "^1.10.0",
     "ai": "^6.0.116",
     "auth": "workspace:*",

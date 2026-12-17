@@ -15,7 +15,7 @@ In the app, AI is only for recording expenses, because every call is paid for by
 - In `packages/rpc/src/procedures/ai.ts`, call `consumeRateLimit` from `queue` (already a dependency) before loading any data. Start with 10 a minute and 100 a day per user, set by environment variables like `MCP_RATE_LIMIT_PER_MIN`.
 - Return `TOO_MANY_REQUESTS` with a message that points to manual entry.
 - Cap `text` at 2,000 characters. It has no maximum now.
-- The limiter allows requests when Redis is down. Set a spending cap in the Google account as the backstop.
+- The limiter allows requests when Redis is down. Set a credit limit on the OpenRouter key as the backstop.
 
 **Uneven splits with placeholders.** The expense service already accepts them. Only the MCP layer refuses.
 
@@ -81,11 +81,12 @@ Extend the model's output and `ExpenseDraft`:
 
 ## Before release
 
-- **Parth:** set a spending cap in the Google AI account.
+- **Parth:** set a credit limit on the OpenRouter key.
 - Run `pnpm --filter rpc eval:ai` with a real key. It hasn't been run yet, so the 95% target is unproven.
 
 ## Changes from the plan
 
+- The model runs through OpenRouter instead of a Google key.
 - Answering a question makes no second AI call and doesn't count towards the limits.
 - The form converts custom amounts with the helper the split dialog already uses. The MCP and import code keep their own.
 
@@ -94,6 +95,6 @@ Extend the model's output and `ExpenseDraft`:
 | Risk | Response |
 | --- | --- |
 | The model gets an amount wrong | Nothing saves without a check, and the server validates totals |
-| AI costs grow | Limits per person, a spending cap, and a monthly look at `ai_usage_event` |
+| AI costs grow | Limits per person, a credit limit on the key, and a monthly look at `ai_usage_event` |
 | Follow-up questions mean more calls | Answers reuse the first reading, so they cost nothing |
 | Older installed apps break | `ai.addExpense` stays until nobody calls it |

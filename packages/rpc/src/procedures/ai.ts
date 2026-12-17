@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
-import { google } from "@ai-sdk/google";
 import { admin as adminData, tab as tabData, user as userData } from "data";
-import { AI_MAX_EXPENSES, AI_TEXT_MAX, draftExpenseInputSchema, type DraftExpenseResult } from "models";
+import { AI_MAX_EXPENSES, AI_TEXT_MAX, draftExpenseInputSchema, type AiParsedExpense, type DraftExpenseResult } from "models";
 import { log } from "otel";
 import { expenseService } from "services";
 import { authed } from "../auth-middleware.js";
 import { ORPCError } from "@orpc/server";
-import { AI_MODEL, extractExpenses } from "../ai/extract.js";
+import { extractExpenses } from "../ai/extract.js";
 import { requireAiAllowance } from "../ai/limits.js";
+import { AI_MODEL, aiModel } from "../ai/model.js";
 import { resolveDrafts, tidyDescription } from "../ai/resolve.js";
 import { parseValidIanaZone } from "../request-timezone.js";
 import { unwrap } from "../utils.js";
@@ -56,6 +56,16 @@ export const aiProcedures = {
         parseValidIanaZone(input.timeZone) ?? parseValidIanaZone(me?.timezone) ?? "UTC";
       const now = new Date();
 
+      const resolve = (parsed: AiParsedExpense[]) =>
+        resolveDrafts(parsed, {
+          userId,
+          tabs,
+          defaultTabId: input.tabId,
+          timeZone,
+          now,
+          answers: input.answers ?? {},
+        });
+
       let parsed = input.parsed;
       if (!parsed) {
         const startedAt = Date.now();
@@ -84,7 +94,17 @@ export const aiProcedures = {
         try {
           const result = await extractExpenses(input.text, tabs, userId, timeZone, now);
           parsed = result.parsed;
-          record(parsed.length > 0 ? "success" : "parse_error", { usage: result.usage });
+          const usage = result.usage;
+          if (parsed.length === 0) record("parse_error", { usage, errorMessage: "No expense in the text" });
+          else if (parsed.length > AI_MAX_EXPENSES) {
+            record("parse_error", { usage, errorMessage: `${parsed.length} expenses in one text` });
+          } else {
+            const first = resolve(parsed);
+            // Names stay out of the log: only which field was unclear.
+            const note = first.kind === "question" ? `Asked for the ${first.question.field}` : undefined;
+            record("success", { usage, errorMessage: note });
+            return first;
+          }
         } catch (err) {
           const errorMessage = err instanceof Error ? err.message : String(err);
           if (isNoObjectError(err)) {
@@ -104,14 +124,7 @@ export const aiProcedures = {
         }
       }
 
-      return resolveDrafts(parsed, {
-        userId,
-        tabs,
-        defaultTabId: input.tabId,
-        timeZone,
-        now,
-        answers: input.answers ?? {},
-      });
+      return resolve(parsed);
     }),
 
   /**
@@ -248,7 +261,7 @@ CRITICAL - Confidence and ambiguity:
 
       try {
         const { output, usage: callUsage } = await generateText({
-          model: google(AI_MODEL),
+          model: aiModel(),
           system: systemPrompt,
           prompt: userPrompt,
           output: Output.object({
@@ -268,6 +281,8 @@ CRITICAL - Confidence and ambiguity:
           throw new ORPCError("BAD_REQUEST", { message: reason });
         }
 
+        // The model often lists only the payer when nobody else is named. That means everyone.
+        const onlyPayer = output.participantIds?.every((id) => id === output.paidById);
         const data = unwrap(
           await expenseService.create(
             {
@@ -277,7 +292,7 @@ CRITICAL - Confidence and ambiguity:
               description: tidyDescription(output.description),
               splitType: "equal",
               expenseDate: new Date(),
-              participantIds: output.participantIds,
+              participantIds: onlyPayer ? undefined : output.participantIds,
             },
             userId,
           ),

@@ -1,12 +1,13 @@
 import type { DraftExpenseResult, ExpenseDraft } from "models";
-import { AI_MODEL, extractExpenses } from "../extract.js";
+import { extractExpenses } from "../extract.js";
+import { AI_MODEL } from "../model.js";
 import { resolveDrafts } from "../resolve.js";
 import { EXAMPLES, type Example, type ExpectedDraft } from "./examples.js";
 import { ME, NOW, TABS } from "./world.js";
 
 /**
  * pnpm --filter rpc eval:ai [model] [only-texts-containing]
- * Needs GOOGLE_GENERATIVE_AI_API_KEY. Makes one paid call per example.
+ * Needs OPENROUTER_API_KEY. Makes one paid call per example.
  */
 const [model = AI_MODEL, only = ""] = process.argv.slice(2);
 

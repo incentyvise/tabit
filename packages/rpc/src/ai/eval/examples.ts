@@ -48,6 +48,7 @@ export const EXAMPLES: Example[] = [
   one("Priya paid 3000 for the scooters on the Goa trip with me, Sam Lee and Mei", { tab: "goa", amount: 3000, payer: "priya", people: GOA }),
 
   // Who shares
+  one("I paid 30 for pizza", { tab: "flat", amount: 30, people: FLAT }, "flat"),
   one("dinner 90 in the flat, everyone except Mei", { tab: "flat", amount: 90, people: ["me", "jordan"] }),
   one("flat pizza 40 just me and Jordan", { tab: "flat", amount: 40, people: ["me", "jordan"] }),
   one("bought Mei's train ticket, 35", { tab: "d-mei", amount: 35, people: ["mei"] }),
@@ -83,6 +84,7 @@ export const EXAMPLES: Example[] = [
   one("30 US dollars lunch with Mei", { tab: "d-mei", amount: 30, currency: "USD", people: ["me", "mei"] }),
   one("500 rupees chai, Goa Trip", { tab: "goa", amount: 500, people: GOA }),
   one("Goa Trip visa fee $25", { tab: "goa", amount: 25, currency: "USD", people: GOA }),
+  one("R10 coffee with Mei", { tab: "d-mei", amount: 10, currency: "ZAR", people: ["me", "mei"] }),
   one("20 quid for the pub with Mei", { tab: "d-mei", amount: 20, currency: "GBP", people: ["me", "mei"] }),
   one("45 euros for dinner with Sam Lee, I had 15 and Sam had the rest", { tab: "d-samlee", amount: 45, currency: "EUR", people: ["me", "samlee"], split: ["custom", 15, 30] }),
 
@@ -113,6 +115,9 @@ export const EXAMPLES: Example[] = [
   { text: "Sam paid 25 for lunch", asks: "people" },
   { text: "Goa dinner 1200", asks: "tab" },
   { text: "pizza 30", asks: "tab" },
+  { text: "I paid 30 for pizza", asks: "tab" },
+  { text: "1200", asks: "tab" },
+  { text: "taxi", asks: "tab" },
   { text: "dinner with Mei", asks: "amount" },
   { text: "flat dinner 40 with Dan", asks: "people" },
   { text: "Dan paid 40 for dinner in the flat", asks: "payer" },
