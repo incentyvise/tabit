@@ -9,7 +9,7 @@ import type {
 } from "models";
 import { CURRENCY_CODES, getCurrency } from "shared";
 import { dateKeyIn, isDateKey } from "./dates.js";
-import { personKey } from "./extract.js";
+import { normName as norm, personKey, words } from "./extract.js";
 
 /** Questions per expense before the rest is left to the form. Only the tab is always asked: a draft needs one. */
 const MAX_QUESTIONS = 2;
@@ -29,16 +29,8 @@ type Person = TabPeople["people"][number];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function norm(s: string): string {
-  return s
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/^@/, "")
-    .replace(/['’]s$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+/** Words that don't tell one group from another: "Lisbon trip" isn't the Goa Trip. */
+const PLAIN_TAB_WORDS = new Set(["the", "our", "my", "trip", "group", "tab", "in", "for"]);
 
 const SELF_WORDS = new Set(["me", "i", "myself", "mine", "my"]);
 
@@ -128,7 +120,12 @@ class Resolver {
     const groups = this.ctx.tabs.filter((t) => !t.isDirect);
     const exact = groups.filter((t) => norm(t.name) === name);
     if (exact.length > 0) return exact;
-    return groups.filter((t) => m.ids.includes(t.id) || (name.length >= 3 && norm(t.name).includes(name)));
+    const telling = words(m.name).filter((w) => !PLAIN_TAB_WORDS.has(w));
+    return groups.filter(
+      (t) =>
+        (m.ids.includes(t.id) && (telling.length === 0 || telling.some((w) => words(t.name).includes(w)))) ||
+        (name.length >= 3 && norm(t.name).includes(name)),
+    );
   }
 
   private resolveTab(e: AiParsedExpense): TabPeople {
@@ -164,7 +161,9 @@ class Resolver {
     for (const o of others.values()) {
       if (o.keys.length > 1 && this.canAsk) this.askPerson(o.mention, o.keys, "people");
     }
+    const hinted = tabs.filter((t) => e.tabHints?.includes(t.id) && hasAll(t));
     if (unknownName) {
+      if (hinted.length === 1) return hinted[0]!;
       this.askTab(
         current ? [current, ...tabs.filter((t) => t !== current)] : tabs,
         `I couldn't find ${unknownName}. Which tab is this for?`,
@@ -180,6 +179,8 @@ class Resolver {
       if (direct) return direct;
     }
     if (fits.length === 1) return fits[0]!;
+    if (hinted.length === 1) return hinted[0]!;
+    if (hinted.length > 1) return this.askTab(hinted, "Which tab is this for?", e);
     return this.askTab(
       fits.length > 0 ? fits : tabs,
       fits.length > 0 ? "Which tab is this for?" : "Those people don't share a tab. Which one is this for?",
@@ -415,11 +416,12 @@ function resolveCurrency(e: AiParsedExpense, tabCurrency: string, warn: (w: stri
       return tabCurrency;
     }
   }
-  const code = e.currency?.trim().toUpperCase();
-  if (code && getCurrency(code)) return code;
-  // No usable code, but only one currency is written this way: "R" is rand.
+  // Only one currency is written this way: "R" is rand, whatever code the model gave.
   const bySymbol = written ? CURRENCY_CODES.filter((c) => getCurrency(c)!.symbol.toLowerCase() === written) : [];
   if (bySymbol.length === 1) return bySymbol[0]!;
+  if (written === "quid") return "GBP";
+  const code = e.currency?.trim().toUpperCase();
+  if (code && getCurrency(code)) return code;
   if (code || written) warn("Check the currency.");
   return tabCurrency;
 }

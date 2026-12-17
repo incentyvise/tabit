@@ -82,11 +82,10 @@ Extend the model's output and `ExpenseDraft`:
 ## Before release
 
 - **Parth:** set a credit limit on the OpenRouter key.
-- Run `pnpm --filter rpc eval:ai` with a real key. It hasn't been run yet, so the 95% target is unproven.
 
 ## Changes from the plan
 
-- The model runs through OpenRouter instead of a Google key.
+- The model is DeepSeek V4.1 Flash through OpenRouter, instead of Gemini with a Google key. It gets 97% of the examples right: [ai-model-comparison.md](./ai-model-comparison.md).
 - Answering a question makes no second AI call and doesn't count towards the limits.
 - The form converts custom amounts with the helper the split dialog already uses. The MCP and import code keep their own.
 

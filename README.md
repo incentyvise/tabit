@@ -317,7 +317,7 @@ graph TB
 
 **Integrations**
 
-- OpenRouter (Gemini) for AI expense parsing
+- OpenRouter (DeepSeek) for AI expense parsing
 - Sequenzy for transactional emails
 
 ## Open Source Shoutouts

@@ -127,6 +127,15 @@ describe("which tab", () => {
     expect(draftOf(run(e, { answers: { [q.key]: "goa24" } })).tabId).toBe("goa24");
   });
 
+  test("a word from a group's name settles it, or narrows the question", () => {
+    expect(draftOf(run({ tabHints: ["flat"] })).tabId).toBe("flat");
+    expect(questionOf(run({ tabHints: ["goa", "goa24"] })).options.map((o) => o.id)).toEqual(["goa", "goa24"]);
+  });
+
+  test("a shared word like trip isn't a match", () => {
+    expect(questionOf(run({ tab: who("Lisbon trip", "goa") })).field).toBe("tab");
+  });
+
   test("the people settle which tab", () => {
     expect(draftOf(run({ tab: who("Goa", "goa", "goa24"), people: [me, mei] })).tabId).toBe("goa");
   });

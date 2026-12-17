@@ -39,7 +39,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 ## Feature map
 
 - **Splitting:** direct + group tabs; equal/shares/percent/custom splits; multi-currency expenses and settlements with FX preview; recurring expenses; placeholders + merge; simplified debts; spending chart (bar/donut, time ranges); filters (involved/owed/owe/settlements) and server search.
-- **Logging:** `/expense/new` with **AI** (voice via Web Speech API or text, read by Gemini, then checked in the normal form before saving) and **Manual** modes; preference remembered.
+- **Logging:** `/expense/new` with **AI** (voice via Web Speech API or text, read by an AI model, then checked in the normal form before saving) and **Manual** modes; preference remembered.
 - **Social:** friend requests by username, friend QR/link, tab invites by username or link/QR, pokes, payment reminders, emoji reactions.
 - **History:** audit logs on every expense and settlement; global Activity feed.
 - **Import:** Splitwise CSV import into a group tab (map people to members or placeholders, duplicate detection, preview).

@@ -41,7 +41,7 @@ const draft = (input: DraftInput) => call(aiProcedures.draftExpense, input, { co
 
 const reading = {
   amount: 60, currencyText: null, currency: null, description: "dinner", date: null, futureDate: false,
-  tab: null, payer: null, people: [{ name: "me", refs: ["P1"] }, { name: "Sam", refs: [] }], excluded: [],
+  tab: null, userPaid: true, payer: null, payerShares: true, userShares: true, people: [{ name: "me", refs: ["P1"] }, { name: "Sam", refs: [] }], excluded: [],
   splitType: "equal", lines: [], orderUnclear: false,
 };
 

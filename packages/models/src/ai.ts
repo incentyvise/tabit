@@ -27,6 +27,8 @@ export const aiParsedExpenseSchema = z.object({
   date: z.string().max(20).nullable(),
   futureDate: z.boolean(),
   tab: mentionSchema.nullable(),
+  /** Groups sharing a word with the text. Only used where we'd otherwise ask which tab. */
+  tabHints: z.array(z.string().max(100)).max(100).optional(),
   /** Null when nobody is named: the user paid. */
   payer: mentionSchema.nullable(),
   /** Everyone sharing the cost; empty means everyone in the tab. */
