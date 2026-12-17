@@ -7,6 +7,7 @@ import { api } from "@/lib/api-client";
 import {
   buildExpenseCreateBody,
   buildRecurringTemplate,
+  draftFormDefaults,
   isExpenseFormSubmitDisabled,
   parseExpenseAmount,
   validateExpenseFormValues,
@@ -44,7 +45,7 @@ import { getDisplayName } from "@/lib/display-name";
 import { UserAvatar } from "@/components/user-avatar";
 import { cn } from "@/lib/utils";
 import { CURATED_CURRENCIES, getCurrency } from "shared";
-import type { PendingRecurringRuleWithoutTemplate } from "models";
+import type { ExpenseDraft, PendingRecurringRuleWithoutTemplate } from "models";
 import { formatAmount } from "@/lib/format-amount";
 import {
   ExpenseAddedDialog,
@@ -61,6 +62,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SplitDialog,
+  expenseToTabAmounts,
   splitConfigLabel,
   type SplitConfig,
 } from "@/components/split-dialog";
@@ -267,6 +269,9 @@ export function AddExpenseForm({
   currentUserId,
   onSuccess,
   onExpenseCreated,
+  initialDraft,
+  onAddAnother,
+  skipCreatedDialog = false,
 }: {
   tabId: string;
   tabCurrency: string;
@@ -276,7 +281,14 @@ export function AddExpenseForm({
   onSuccess?: () => void;
   /** Called once the expense is saved (before the success dialog). Use to refresh lists outside this tab. */
   onExpenseCreated?: () => void;
+  /** Fills the form in for the user to check. Read once: give each draft its own `key`. */
+  initialDraft?: ExpenseDraft;
+  /** Replaces clearing the form when the user chooses "Add another expense". */
+  onAddAnother?: () => void;
+  /** Go straight to `onSuccess` after saving, when more drafts are waiting. */
+  skipCreatedDialog?: boolean;
 }) {
+
   const tabParticipants = useMemo((): TabParticipant[] => {
     if (participants.length > 0) return participants;
     return members.map((m) => ({
@@ -290,6 +302,10 @@ export function AddExpenseForm({
       user: m.user,
     }));
   }, [participants, members]);
+
+  const [draft] = useState(
+    () => initialDraft && draftFormDefaults(initialDraft, tabParticipants),
+  );
 
   const derivedDefaultPayerParticipantId = useMemo((): string => {
     if (tabParticipants.length === 0) return "";
@@ -305,16 +321,24 @@ export function AddExpenseForm({
 
   const [payerOverrideParticipantId, setPayerOverrideParticipantId] = useState<
     string | null
-  >(null);
+  >(draft?.payerParticipantId ?? null);
 
+  // These effects fill in the tab's defaults, which would wipe a draft.
   useEffect(() => {
+    if (draft) return;
     setPayerOverrideParticipantId(null);
-  }, [tabId, derivedDefaultPayerParticipantId]);
+  }, [tabId, derivedDefaultPayerParticipantId, draft]);
 
   const effectivePayerParticipantId =
     payerOverrideParticipantId ?? derivedDefaultPayerParticipantId;
 
-  const [splitConfig, setSplitConfig] = useState<SplitConfig | null>(null);
+  const [splitConfig, setSplitConfig] = useState<SplitConfig | null>(
+    draft?.splitConfig ?? null,
+  );
+  // Custom amounts from a draft, in its own currency until the rate is known.
+  const [draftCustomSplit, setDraftCustomSplit] = useState(
+    draft?.customSplit ?? null,
+  );
   const splitConfigRef = useRef(splitConfig);
   splitConfigRef.current = splitConfig;
   const effectivePayerRef = useRef(effectivePayerParticipantId);
@@ -350,7 +374,7 @@ export function AddExpenseForm({
   const form = useForm({
     // Otherwise a failed save blocks trying again until a field changes.
     canSubmitWhenInvalid: true,
-    defaultValues: {
+    defaultValues: draft?.values ?? {
       amount: "",
       currency: tabCurrency,
       description: "",
@@ -400,6 +424,11 @@ export function AddExpenseForm({
         result.description &&
         result.tabName
       ) {
+        if (skipCreatedDialog) {
+          onExpenseCreated?.();
+          onSuccess?.();
+          return;
+        }
         form.reset();
         form.setFieldValue("currency", tabCurrency);
         form.setFieldValue("expenseDate", new Date());
@@ -483,24 +512,45 @@ export function AddExpenseForm({
   });
 
   useEffect(() => {
-    if (tabParticipants.length === 0) return;
+    if (!draftCustomSplit || tabTotalForSplit == null) return;
+    const total = draftCustomSplit.reduce((a, s) => a + s.amount, 0);
+    const amounts = expenseToTabAmounts(
+      draftCustomSplit.map((s) => s.amount),
+      total,
+      tabTotalForSplit,
+    );
+    setSplitConfig({
+      splitType: "custom",
+      splits: draftCustomSplit.map((s, i) => ({
+        userId: s.userId,
+        amount: amounts[i]!,
+      })),
+    });
+    setDraftCustomSplit(null);
+  }, [draftCustomSplit, tabTotalForSplit]);
+
+  useEffect(() => {
+    if (draft || tabParticipants.length === 0) return;
     form.setFieldValue(
       "participantIds",
       tabParticipants.map((p) => p.id),
     );
-  }, [tabParticipants, form]);
+  }, [tabParticipants, form, draft]);
 
   useEffect(() => {
+    if (draft) return;
     form.setFieldValue("currency", tabCurrency);
-  }, [tabCurrency, form]);
+  }, [tabCurrency, form, draft]);
 
   useEffect(() => {
+    // A draft is there to be read first; don't cover it with the keyboard.
+    if (draft) return;
     const input = descriptionRef.current;
     if (input) {
       const id = setTimeout(() => input.focus(), 0);
       return () => clearTimeout(id);
     }
-  }, []);
+  }, [draft]);
 
   const selectedParticipants = useMemo(
     () => tabParticipants.filter((p) => participantIdSet.has(p.id)),
@@ -613,8 +663,23 @@ export function AddExpenseForm({
     setRecurringSetupOpen(true);
   }
 
+  /** Someone's part of an uneven split, shown next to their name. */
+  function shareLabel(p: TabParticipant): string | null {
+    if (splitConfig == null || splitConfig.splitType === "equal") return null;
+    const id = p.userId ?? p.id;
+    if (splitConfig.splitType === "custom") {
+      const line = splitConfig.splits.find((s) => s.userId === id);
+      return line ? formatAmount(line.amount, tabCurrency) : null;
+    }
+    const line = splitConfig.splits.find((s) => s.userId === id);
+    if (!line) return null;
+    if (splitConfig.splitType === "percent") return `${line.weight}%`;
+    return line.weight === 1 ? "1 share" : `${line.weight} shares`;
+  }
+
   function toggleParticipant(participantId: string) {
     setSplitConfig(null);
+    setDraftCustomSplit(null);
     const current = form.state.values.participantIds;
     if (current.includes(participantId)) {
       if (current.length <= 1) {
@@ -641,7 +706,9 @@ export function AddExpenseForm({
     if (reason === "dismiss") {
       onSuccess?.();
     }
-    if (reason === "add-another") {
+    if (reason === "add-another" && onAddAnother) {
+      onAddAnother();
+    } else if (reason === "add-another") {
       queueMicrotask(() => descriptionRef.current?.focus());
     }
   }
@@ -825,9 +892,14 @@ export function AddExpenseForm({
                 )}
               >
                 <UserAvatar userId={participantAvatarSeed(p)} size="xs" />
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 flex-1 truncate">
                   {participantLabel(p, currentUserId)}
                 </span>
+                {shareLabel(p) ? (
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {shareLabel(p)}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -865,7 +937,7 @@ export function AddExpenseForm({
                   required
                   disabled={isSubmitting}
                   className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  autoFocus
+                  autoFocus={!draft}
                 />
               </div>
               {field.state.meta.errors[0] ? (

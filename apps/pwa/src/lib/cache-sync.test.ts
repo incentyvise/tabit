@@ -112,11 +112,11 @@ describe("cache sync after API writes", () => {
     expect(stale(queryKeys.friendToken)).toBe(false);
   });
 
-  test("AI-added expenses refresh the tab they landed in", async () => {
-    rpc.handlers.set("ai.addExpense", async () => ({ tabId: "t9" }));
+  test("drafting an expense saves nothing, so it refreshes nothing", async () => {
+    rpc.handlers.set("ai.draftExpense", async () => ({ kind: "draft", drafts: [] }));
     seed(queryKeys.balances("t9"));
-    await api.ai.addExpense({ text: "lunch 20" });
-    expect(stale(queryKeys.balances("t9"))).toBe(true);
+    await api.ai.draftExpense({ text: "lunch 20" });
+    expect(stale(queryKeys.balances("t9"))).toBe(false);
   });
 
   test("a failed write leaves the cache alone", async () => {

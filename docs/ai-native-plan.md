@@ -1,6 +1,6 @@
 # Plan: better AI expense entry
 
-Written 17 December 2026. Not built yet. It ships as one PR, in the order below. The website work that was planned with it is done: see the [SEO plan](./seo/plan.md).
+Written 17 December 2026 and built the same day. [backend.md](./product/backend.md) describes how it works now. The website work that was planned with it is done: see the [SEO plan](./seo/plan.md).
 
 ## Scope
 
@@ -82,7 +82,12 @@ Extend the model's output and `ExpenseDraft`:
 ## Before release
 
 - **Parth:** set a spending cap in the Google AI account.
-- Confirm the starting limits: 10 a minute and 100 a day for each person.
+- Run `pnpm --filter rpc eval:ai` with a real key. It hasn't been run yet, so the 95% target is unproven.
+
+## Changes from the plan
+
+- Answering a question makes no second AI call and doesn't count towards the limits.
+- The form converts custom amounts with the helper the split dialog already uses. The MCP and import code keep their own.
 
 ## Risks
 
@@ -90,5 +95,5 @@ Extend the model's output and `ExpenseDraft`:
 | --- | --- |
 | The model gets an amount wrong | Nothing saves without a check, and the server validates totals |
 | AI costs grow | Limits per person, a spending cap, and a monthly look at `ai_usage_event` |
-| Follow-up questions mean more calls | At most two per expense, and they count towards the limits |
+| Follow-up questions mean more calls | Answers reuse the first reading, so they cost nothing |
 | Older installed apps break | `ai.addExpense` stays until nobody calls it |

@@ -46,7 +46,7 @@ Commercial expense-splitting apps can change the rules overnight. Free tiers get
 ### Modern Experience
 
 - [x] Progressive Web App (install on iOS, Android, desktop)
-- [x] AI-powered voice expense entry
+- [x] AI expense entry by text or voice, with uneven splits, dates and currencies, checked by you before it saves
 - [x] Real-time notifications via Socket.IO and web push
 - [ ] Offline-first with IndexedDB persistence
 - [x] Emoji reactions on expenses
@@ -154,7 +154,7 @@ Edit `.env` with your values. Required variables:
 
 The PWA and admin are static Vite bundles, so their `VITE_*` values are baked in at build time (via Doppler build args `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN`, or build args in the compose file). The api and workers read their env at runtime.
 
-Optional: `MCP_ENABLED=false` to disable the MCP server (on by default), `MCP_RATE_LIMIT_PER_MIN` (default 120); `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` for web push; `DISCORD_WEBHOOK_URL` for ops alerts; `GOOGLE_GENERATIVE_AI_API_KEY` for AI expense parsing; `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` (PWA build args, both required) for [Rybbit](https://rybbit.io) analytics in the app; `TIMEZONE_IP_LOOKUP=0` on the API to skip optional IP-based timezone suggestion for profile preferences (proxy headers such as `CF-Timezone` are still honored when present).
+Optional: `MCP_ENABLED=false` to disable the MCP server (on by default), `MCP_RATE_LIMIT_PER_MIN` (default 120); `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` for web push; `DISCORD_WEBHOOK_URL` for ops alerts; `GOOGLE_GENERATIVE_AI_API_KEY` for AI expense parsing, limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100); `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` (PWA build args, both required) for [Rybbit](https://rybbit.io) analytics in the app; `TIMEZONE_IP_LOOKUP=0` on the API to skip optional IP-based timezone suggestion for profile preferences (proxy headers such as `CF-Timezone` are still honored when present).
 
 ### Step 3: Start the Stack
 

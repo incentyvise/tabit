@@ -125,14 +125,20 @@ All require a session unless noted.
 | `username` | `check`, `update` |
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
 | `notifications` | `listMissed({since})` |
-| `ai` | `addExpense({text})` |
+| `ai` | `draftExpense({text, tabId?, timeZone?, parsed?, answers?})`, `addExpense({text})` (older app versions only) |
 | `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
 
-## 12. AI expense parsing (`packages/rpc/src/procedures/ai.ts`)
-- Google `gemini-2.5-flash-lite` via the Vercel AI SDK structured output.
-- Context: all the user's direct and group tabs with member ids/names/usernames. Errors with "Add a friend or create a tab first" when there are none.
-- Output `{tabId, amount, description, paidById, participantIds?, confidence, ambiguityReason?}`; <0.8 confidence is rejected. Creates an equal split, today, tab currency (currency in text ignored). Title-cases the description.
-- Every call logs an `ai_usage_event`. No rate limit or quota.
+## 12. AI expense parsing (`packages/rpc/src/ai`, `packages/rpc/src/procedures/ai.ts`)
+AI in the app is only for recording expenses, because the project pays for each call.
+
+- **`draftExpense`** never saves. It returns drafts for the normal form, or one question. The app saves through `expenses.create`.
+- **Read** (`extract.ts`): Google `gemini-2.5-flash-lite` via the Vercel AI SDK structured output. The prompt lists the user's 100 most recently used tabs and their people, placeholders included, as short refs (`P1`, `T1`). Ids and email addresses aren't sent.
+- **Resolve** (`resolve.ts`): no AI. Checks every tab and person against the user's own, works out shares and rounding, and picks the date and currency. An exact name match beats the model's choice, so two people called Sam always leads to a question. If the shares don't add up it falls back to an equal split with a warning.
+- **Questions:** at most two per expense, plus the tab, which a draft can't do without. The app sends the model's reading back as `parsed` with the `answers`, so answering makes no second AI call. `parsed` is untrusted and is checked again each time.
+- **Limits** (`limits.ts`): 10 requests a minute and 100 a day per person (`AI_RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_DAY`), 2,000 characters, 10 expenses per text. Requests are allowed when Redis is down, so keep a spending cap on the Google account.
+- **`addExpense`** saves an equal split straight away. Only app versions from before `draftExpense` call it. Remove it once `ai_usage_event` shows no `add_expense` for 30 days.
+- Every AI call logs an `ai_usage_event`, as `draft_expense` or `add_expense`.
+- **Examples:** `pnpm --filter rpc eval:ai [model]` runs about 60 sentences against the real model and fails under 95% or on any unflagged wrong amount. It costs money, so it isn't part of `pnpm test`.
 
 ## 13. Admin (`apps/admin`)
 Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), AI usage, system health.

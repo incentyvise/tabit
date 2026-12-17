@@ -40,7 +40,7 @@ Found while documenting the app (November 2026), updated when onboarding v2 was 
 
 21. **Log Out** has no confirmation.
 22. **Bust cache** wipes all localStorage (voice settings, AI/Manual preference, theme) without warning.
-23. `ai.addExpense` has no rate limit or quota.
+23. Fixed: AI expense entry is limited to 10 requests a minute and 100 a day per person.
 24. `tabs.addMember` adds any existing user by email with no consent or notification (not exposed in the UI).
 
 ## Accessibility (found while testing the onboarding on 12 screen setups)

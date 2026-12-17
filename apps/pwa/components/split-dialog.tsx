@@ -59,7 +59,7 @@ function defaultPercents(n: number): number[] {
   return out;
 }
 
-function expenseToTabAmounts(
+export function expenseToTabAmounts(
   expenseParts: number[],
   expenseTotal: number,
   tabTotal: number,
