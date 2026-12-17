@@ -157,7 +157,18 @@ describe("create_expense", () => {
     expect(expenseService.create).not.toHaveBeenCalled();
   });
 
-  it("rejects placeholders in percent splits", async () => {
+  it.each([
+    ["percent", { percent: 30 }, { percent: 70 }, { weight: 30 }, { weight: 70 }],
+    ["shares", { shares: 1 }, { shares: 2 }, { weight: 1 }, { weight: 2 }],
+    ["custom", { amount: 2700 }, { amount: 6300 }, { amount: 2700 }, { amount: 6300 }],
+  ])("splits by %s with a placeholder", async (splitType, mine, priyas, myLine, priyasLine) => {
+    vi.mocked(expenseService.create).mockResolvedValue({
+      success: true,
+      data: {
+        expenseId: "e12", tabId: "t-goa", amount: 9000, description: "Villa", tabName: "Goa Trip",
+        currency: "INR", expenseCurrency: "INR", originalAmount: 9000, participants: [],
+      },
+    } as never);
     const client = await connect();
     const result = await client.callTool({
       name: "create_expense",
@@ -165,16 +176,22 @@ describe("create_expense", () => {
         tab: "t-goa",
         description: "Villa",
         amount: 9000,
-        splitType: "percent",
+        splitType,
         splits: [
-          { person: "me", percent: 50 },
-          { person: "Priya", percent: 50 },
+          { person: "me", ...mine },
+          { person: "Priya", ...priyas },
         ],
       },
     });
-    expect(result.isError).toBe(true);
-    expect(text(result)).toContain("placeholder");
-    expect(expenseService.create).not.toHaveBeenCalled();
+    expect(result.isError).toBeFalsy();
+    expect(vi.mocked(expenseService.create).mock.calls[0]![0]).toMatchObject({
+      splitType,
+      participantIds: ["p-me", "p-priya"],
+      splits: [
+        { userId: ME, ...myLine },
+        { userId: "p-priya", ...priyasLine },
+      ],
+    });
   });
 
   it("surfaces service errors to the model", async () => {
@@ -498,6 +515,26 @@ describe("existing splits with a placeholder", () => {
     expect(body).toMatchObject({ description: "Villa deposit", participantIds: ["p-me", "p-priya"], splits });
   });
 
+  it("update_expense changes an uneven split", async () => {
+    vi.mocked(expenseService.getById).mockResolvedValue(stored("percent", [40, 60]) as never);
+    vi.mocked(expenseService.update).mockResolvedValue({ success: true, data: undefined } as never);
+    const client = await connect();
+    const result = await client.callTool({
+      name: "update_expense",
+      arguments: {
+        tab: "t-goa",
+        expenseId: "e-ph",
+        splitType: "percent",
+        splits: [{ person: "me", percent: 30 }, { person: "Priya", percent: 70 }],
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(vi.mocked(expenseService.update).mock.calls[0]![2]).toMatchObject({
+      participantIds: ["p-me", "p-priya"],
+      splits: [{ userId: ME, weight: 30 }, { userId: "p-priya", weight: 70 }],
+    });
+  });
+
   it("splitLike copies the placeholder's share", async () => {
     vi.mocked(expenseService.getById).mockResolvedValue(stored("custom", null) as never);
     vi.mocked(expenseService.create).mockResolvedValue({
@@ -526,7 +563,7 @@ describe("create_expenses", () => {
         tab: "t-goa",
         expenses: [
           { description: "Milk", amount: 120 },
-          { description: "Villa", amount: 9000, splitType: "percent", splits: [{ person: "Priya", percent: 100 }] },
+          { description: "Villa", amount: 9000, splitType: "percent", splits: [{ person: "me", percent: 30 }, { person: "Priya", percent: 60 }] },
         ],
       },
     });
@@ -561,6 +598,27 @@ describe("create_expenses", () => {
     expect(by).toBe(ME);
     expect(opts).toEqual({ atomic: true });
     expect(rows[1]).toMatchObject({ description: "Taxi", amount: 450, paidById: SAM });
+  });
+
+  it("takes an uneven split with a placeholder", async () => {
+    vi.mocked(expenseService.createBulk).mockResolvedValue({
+      success: true,
+      data: { imported: 1, failed: 0, expenseIds: ["n1"] },
+    } as never);
+    const client = await connect();
+    const result = await client.callTool({
+      name: "create_expenses",
+      arguments: {
+        tab: "t-goa",
+        expenses: [
+          { description: "Villa", amount: 9000, splitType: "percent", splits: [{ person: "me", percent: 30 }, { person: "Priya", percent: 70 }] },
+        ],
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(vi.mocked(expenseService.createBulk).mock.calls[0]![1][0]).toMatchObject({
+      splits: [{ userId: ME, weight: 30 }, { userId: "p-priya", weight: 70 }],
+    });
   });
 
   it("flags repeated lines inside one batch", async () => {
