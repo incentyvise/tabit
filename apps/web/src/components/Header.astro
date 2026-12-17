@@ -1,6 +1,7 @@
 ---
 import { Menu } from "@lucide/astro";
 import Button from "@/components/Button.astro";
+import Wordmark from "@/components/Wordmark.astro";
 import { signupUrl, site } from "@/lib/config";
 
 const links = [
@@ -16,8 +17,8 @@ const links = [
 
 <header class="sticky top-0 z-20 border-b border-line bg-ink">
   <div class="wrap flex h-16 items-center gap-6">
-    <a href="/" class="shrink-0" aria-label="Tab It home">
-      <img src="/icon-192x192.png" alt="" width="48" height="48" class="-ml-1.5 size-12" />
+    <a href="/" class="inline-flex min-h-11 shrink-0 items-center text-text" aria-label="Tab It home">
+      <Wordmark class="h-6 w-auto" />
     </a>
 
     <nav aria-label="Main" class="hidden lg:block">

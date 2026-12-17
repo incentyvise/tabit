@@ -1,4 +1,5 @@
 ---
+import Wordmark from "@/components/Wordmark.astro";
 import { site } from "@/lib/config";
 
 const { creator } = site;
@@ -37,10 +38,10 @@ const groups = [
 <footer class="border-t border-line">
   <div class="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[2fr_1fr_1fr_1fr]">
     <div class="col-span-2 max-w-xs md:col-span-1">
-      <a href="/" aria-label="Tab It home">
-        <img src="/icon-192x192.png" alt="" width="72" height="72" loading="lazy" class="-ml-2 size-18" />
+      <a href="/" class="inline-flex text-text" aria-label="Tab It home">
+        <Wordmark class="h-9 w-auto" />
       </a>
-      <p class="mt-2 text-sm leading-relaxed text-muted">
+      <p class="mt-5 text-sm leading-relaxed text-muted">
         Free, open source bill splitting. Not affiliated with Splitwise.
       </p>
     </div>

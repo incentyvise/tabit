@@ -7,7 +7,7 @@ import {
   Settings,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { appConfig } from "@/src/config";
+import { Wordmark } from "@/components/wordmark";
 import { useNavTitleConfig } from "../context/nav-title-context";
 import { useNavStore } from "@/lib/stores/nav-store";
 import { SignOutButton } from "./sign-out-button";
@@ -116,12 +116,7 @@ export function TopNavbar() {
         ) : (
           <>
             <Link to="/tabs" className="flex items-center gap-2">
-              <img
-                src={appConfig.icons.sm.src}
-                alt="Tab Logo"
-                width={52}
-                height={52}
-              />
+              <Wordmark className="h-6 w-auto" />
             </Link>
             {isMePage ? (
               <div className="relative z-10 flex shrink-0 justify-end">
