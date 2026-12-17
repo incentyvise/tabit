@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { parse, isValid, format } from "date-fns";
+import { isDateOnly, localNoon, toEntryDate } from "./format-date";
 
 /**
  * Splitwise CSV export format. Columns (order may vary, matched by name):
@@ -54,11 +55,6 @@ function parseDate(value: string): Date | null {
     if (isValid(d)) return d;
   }
   return null;
-}
-
-/** Midday, so the expense stays on the same calendar day in nearby timezones. */
-function localNoon(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
 }
 
 /**
@@ -382,4 +378,69 @@ export function buildExpensePayload(
     participantIds: splits.map((s) => s.userId),
     expenseDate: localNoon(row.date ?? new Date()).toISOString(),
   };
+}
+
+type ExistingExpense = {
+  description?: string | null;
+  amount: number | string;
+  originalAmount?: number | string | null;
+  currency?: string | null;
+  splitType?: string;
+  expenseDate: Date | string;
+  deletedAt?: Date | string | null;
+};
+
+function duplicateKey(
+  date: Date,
+  description: string,
+  amount: number,
+  currency: string,
+): string {
+  return [
+    formatDateLocal(date),
+    description.trim(),
+    (Math.round(amount * 100) / 100).toFixed(2),
+    currency.toUpperCase(),
+  ].join("|");
+}
+
+const ANY_CURRENCY = "*";
+
+/** Keys of what's already in the tab, for {@link isDuplicateRow}. */
+export function existingExpenseKeys(
+  expenses: ExistingExpense[],
+  tabCurrency: string,
+): Set<string> {
+  const keys = new Set<string>();
+  for (const e of expenses) {
+    if (e.deletedAt) continue;
+    const currency = e.currency || tabCurrency;
+    // Old imports dropped the row's currency, so they can match any of them.
+    const isOldImport =
+      e.splitType === "custom" &&
+      isDateOnly(e.expenseDate) &&
+      currency.toUpperCase() === tabCurrency.toUpperCase();
+    keys.add(
+      duplicateKey(
+        toEntryDate(e.expenseDate),
+        e.description ?? "",
+        // What was typed in, like the CSV's Cost, before any conversion.
+        Number(e.originalAmount ?? e.amount),
+        isOldImport ? ANY_CURRENCY : currency,
+      ),
+    );
+  }
+  return keys;
+}
+
+export function isDuplicateRow(
+  row: ParsedCsvRow,
+  existingKeys: ReadonlySet<string>,
+  tabCurrency: string,
+): boolean {
+  const { date } = row;
+  if (!date) return false;
+  return [row.currency || tabCurrency, ANY_CURRENCY].some((currency) =>
+    existingKeys.has(duplicateKey(date, row.description ?? "", row.cost, currency)),
+  );
 }

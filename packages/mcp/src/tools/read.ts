@@ -410,14 +410,15 @@ export const readTools = [
             amount: number;
             currency: string;
             description: string;
-            paidById: string;
+            paidById?: string;
+            paidByParticipantId?: string;
           };
           return {
             ruleId: r.id,
             description: tpl.description,
             amount: tpl.amount,
             currency: tpl.currency,
-            paidBy: names.get(tpl.paidById) ?? "Unknown",
+            paidBy: names.get(tpl.paidByParticipantId ?? tpl.paidById ?? "") ?? "Unknown",
             schedule: r.schedule,
             status: r.status,
             nextDue: r.status === "active" ? r.nextDueKey : null,

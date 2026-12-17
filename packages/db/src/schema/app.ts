@@ -152,7 +152,7 @@ export const recurringExpenseRule = pgTable(
     status: text("status").notNull().default("active"),
     /** Discriminated schedule JSON (interval_days | monthly_nth | weekly). */
     schedule: jsonb("schedule").notNull(),
-    /** Frozen expense fields: amount, currency, description, paidById, splitType, splits?, participantIds?. */
+    /** Frozen expense fields: amount, currency, description, paidById or paidByParticipantId, splitType, splits?, participantIds?. */
     template: jsonb("template").notNull(),
     startsOn: date("startsOn", { mode: "string" }).notNull(),
     endsOn: date("endsOn", { mode: "string" }),

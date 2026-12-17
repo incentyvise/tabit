@@ -6,7 +6,7 @@ import {
   formatAmount,
   formatAmountWithCurrencyCode,
 } from "@/lib/format-amount";
-import { formatRelativeCalendarDate } from "@/lib/format-date";
+import { formatEntryDate } from "@/lib/format-date";
 import type { Settlement } from "@/lib/domain-types";
 
 type TabSettlementCardProps = {
@@ -52,7 +52,7 @@ export function TabSettlementCard({
               {getDisplayName(item.toUser, currentUserId)}
             </span>
             <span>
-              · {formatRelativeCalendarDate(item.settlementDate)}
+              · {formatEntryDate(item.settlementDate)}
             </span>
           </p>
           {foreign ? (

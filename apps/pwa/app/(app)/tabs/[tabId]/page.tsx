@@ -47,6 +47,7 @@ import { motion } from "framer-motion";
 import { STAGGER_LIMIT, staggerContainer, staggerItem, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
 import { formatAmount } from "@/lib/format-amount";
+import { toEntryDate } from "@/lib/format-date";
 import { TabExpenseCard } from "@/components/tab-expense-card";
 import type { Balance, Expense } from "@/lib/domain-types";
 import { TabSettlementCard } from "@/components/tab-settlement-card";
@@ -351,7 +352,7 @@ export function TabPage() {
   ]);
 
   const expensesAndSettlements = useMemo(() => {
-    const time = (d: Date | string) => new Date(d).getTime();
+    const time = (d: Date | string) => toEntryDate(d).getTime();
     return [
       ...(expenses ?? []).map((e) => ({
         ...e,

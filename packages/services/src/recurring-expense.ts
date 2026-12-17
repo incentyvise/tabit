@@ -231,6 +231,7 @@ export const recurringExpenseService = {
         const input: CreateExpenseInput = {
           tabId: rule.tabId,
           paidById: tpl.paidById,
+          paidByParticipantId: tpl.paidByParticipantId,
           amount: tpl.amount,
           currency: tpl.currency,
           description: tpl.description,

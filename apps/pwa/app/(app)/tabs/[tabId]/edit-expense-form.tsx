@@ -41,7 +41,7 @@ import {
   Calendar,
   CALENDAR_POPOVER_CONTENT_CLASSNAME,
 } from "@/components/ui/calendar";
-import { formatAbsoluteDate } from "@/lib/format-date";
+import { formatAbsoluteDate, toEntryDate } from "@/lib/format-date";
 import { Calendar as CalendarIcon, CornerDownLeft, Trash2 } from "lucide-react";
 import { getDisplayName } from "@/lib/display-name";
 import { UserAvatar } from "@/components/user-avatar";
@@ -211,7 +211,7 @@ export function EditExpenseForm({
       amount: (expense.originalAmount ?? expense.amount).toFixed(2),
       currency: expense.currency ?? tabCurrency,
       description: expense.description,
-      expenseDate: new Date(expense.expenseDate),
+      expenseDate: toEntryDate(expense.expenseDate),
       paidByParticipantId: resolveExpensePayerParticipantId(
         expense,
         tabParticipants,

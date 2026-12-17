@@ -33,7 +33,9 @@ export type RecurringTemplatePayload = {
   amount: number;
   currency: string;
   description: string;
-  paidById: string;
+  paidById?: string;
+  /** Set instead of `paidById` when a placeholder pays. */
+  paidByParticipantId?: string;
   splitType: "equal" | "custom" | "percent" | "shares";
   participantIds: string[];
   splits?: { userId: string; amount?: number; weight?: number }[];

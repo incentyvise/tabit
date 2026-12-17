@@ -26,7 +26,8 @@ import {
 } from "@/lib/format-amount";
 import {
   formatAbsoluteDate,
-  formatRelativeCalendarDate,
+  formatEntryDate,
+  toEntryDate,
   formatAppDateTime,
 } from "@/lib/format-date";
 import { settlementAuditLogQuery, settlementQuery, tabQuery } from "@/lib/queries";
@@ -101,8 +102,8 @@ export function SettlementPage() {
     };
     const parts: string[] = [];
     if (changes.settlementDate) {
-      const from = new Date(changes.settlementDate.from as Date);
-      const to = new Date(changes.settlementDate.to as Date);
+      const from = toEntryDate(changes.settlementDate.from as Date);
+      const to = toEntryDate(changes.settlementDate.to as Date);
       parts.push(
         `Date ${formatAbsoluteDate(from)} to ${formatAbsoluteDate(to)}`,
       );
@@ -179,7 +180,7 @@ export function SettlementPage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                {formatRelativeCalendarDate(settlement.settlementDate)}
+                {formatEntryDate(settlement.settlementDate)}
               </p>
               {settlement.currency &&
               settlement.currency !== tabCurrency &&

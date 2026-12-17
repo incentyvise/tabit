@@ -171,7 +171,8 @@ function buildSplitInputMap(
 
 /**
  * Restate custom amounts entered in the expense's currency as tab-currency
- * amounts that add up to `amountTab`. Rounding goes to the largest share.
+ * amounts that add up to `amountTab`. Rounding goes to the largest share, and
+ * a share too small to convert becomes 0.01 rather than nothing.
  */
 function convertCustomSplits<T extends { amount?: number }>(
   lines: T[],
@@ -180,7 +181,10 @@ function convertCustomSplits<T extends { amount?: number }>(
 ): T[] {
   const converted = lines.map((l) => ({
     ...l,
-    amount: roundTo2(((l.amount ?? 0) * amountTab) / originalAmount),
+    amount:
+      (l.amount ?? 0) > 0
+        ? Math.max(0.01, roundTo2((l.amount! * amountTab) / originalAmount))
+        : 0,
   }));
   const largest = converted.reduce((a, b) => (b.amount > a.amount ? b : a));
   const sum = converted.reduce((acc, l) => acc + l.amount, 0);

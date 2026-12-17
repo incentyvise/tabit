@@ -36,12 +36,21 @@ export const recurringExpenseTemplateSchema = z
     amount: z.number().positive(),
     currency: z.string().min(1).max(10),
     description: z.string().min(1).max(500),
-    paidById: z.string(),
+    paidById: z.string().optional(),
+    /** Set instead of `paidById` when a placeholder pays. */
+    paidByParticipantId: z.string().optional(),
     splitType: splitTypeSchema.default("equal"),
     splits: z.array(expenseSplitLineInputSchema).optional(),
     participantIds: z.array(z.string()).min(1),
   })
   .superRefine((data, ctx) => {
+    if (!data.paidById && !data.paidByParticipantId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "paidById or paidByParticipantId is required",
+        path: [],
+      });
+    }
     if (data.splitType === "equal") return;
     if (!data.splits || data.splits.length === 0) {
       ctx.addIssue({

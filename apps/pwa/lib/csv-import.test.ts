@@ -3,7 +3,9 @@ import {
   autoMatchMemberColumns,
   buildExpensePayload,
   defaultColumnMapping,
+  existingExpenseKeys,
   formatDateLocal,
+  isDuplicateRow,
   getMemberColumnDisplayName,
   newPlaceholderKey,
   parseCsvFile,
@@ -181,5 +183,50 @@ describe("buildExpensePayload", () => {
       splitsInExpenseCurrency: true,
     });
     expect(payload.paidById).toBeUndefined();
+  });
+});
+
+describe("isDuplicateRow", () => {
+  const lunch = (over: Partial<ParsedCsvRow> = {}) =>
+    row({ description: "Lunch", cost: 10, date: new Date(2024, 3, 15), currency: "USD", ...over });
+  const saved = {
+    description: "Lunch",
+    amount: 10,
+    originalAmount: 10,
+    currency: "USD",
+    splitType: "equal",
+    expenseDate: new Date(2024, 3, 15, 12),
+    deletedAt: null,
+  };
+  const isDup = (r: ParsedCsvRow, existing: object) =>
+    isDuplicateRow(r, existingExpenseKeys([{ ...saved, ...existing }], "USD"), "USD");
+
+  test("matches the same day, description, amount and currency", () => {
+    expect(isDup(lunch(), {})).toBe(true);
+    expect(isDup(lunch({ currency: undefined }), {})).toBe(true);
+  });
+
+  test("the same number in another currency is a different expense", () => {
+    expect(isDup(lunch({ currency: "EUR" }), {})).toBe(false);
+  });
+
+  test("compares the amount entered, not the converted one", () => {
+    expect(isDup(lunch({ currency: "EUR" }), { currency: "EUR", amount: 11.2 })).toBe(true);
+  });
+
+  test("deleted expenses don't block a new import", () => {
+    expect(isDup(lunch(), { deletedAt: new Date() })).toBe(false);
+  });
+
+  test("a repeat on the next day is not a duplicate", () => {
+    const nextDay = lunch({ date: new Date(2024, 3, 16) });
+    expect(isDup(nextDay, {})).toBe(false);
+    expect(isDup(nextDay, { expenseDate: "2024-04-15T00:00:00.000Z" })).toBe(false);
+  });
+
+  test("old imports match on their calendar day, in any currency", () => {
+    const old = { splitType: "custom", expenseDate: "2024-04-15T00:00:00.000Z" };
+    expect(isDup(lunch(), old)).toBe(true);
+    expect(isDup(lunch({ currency: "EUR" }), old)).toBe(true);
   });
 });

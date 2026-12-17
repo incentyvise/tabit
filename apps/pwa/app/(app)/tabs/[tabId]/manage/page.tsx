@@ -36,7 +36,8 @@ import {
   validateRow,
   buildExpensePayload,
   getMemberColumnDisplayName,
-  formatDateLocal,
+  existingExpenseKeys,
+  isDuplicateRow,
   defaultColumnMapping,
   isNewPlaceholderKey,
   newPlaceholderKey,
@@ -310,7 +311,7 @@ function ImportCsvForm({
   tabIdOrEmpty,
   tabCurrency = "USD",
   members,
-  placeholders,
+  placeholders: tabPlaceholders,
   currentUserId,
   onSuccess,
 }: {
@@ -334,6 +335,18 @@ function ImportCsvForm({
   const [previewFilter, setPreviewFilter] = useState<
     "all" | "duplicate" | "error"
   >("all");
+
+  // The tab may not have refetched yet (or the refetch failed) when the import
+  // is tried again, so remember the placeholders made here.
+  const [createdPlaceholders, setCreatedPlaceholders] = useState<
+    { id: string; displayName: string }[]
+  >([]);
+  const placeholders = [
+    ...tabPlaceholders,
+    ...createdPlaceholders.filter(
+      (c) => !tabPlaceholders.some((p) => p.id === c.id),
+    ),
+  ];
 
   const { data: expensesResult, isFetching: expensesFetching } = useQuery({
     ...expensesAllQuery(tabIdOrEmpty),
@@ -435,29 +448,9 @@ function ImportCsvForm({
       }))
     : [];
 
-  const existingKeys = (() => {
-    const set = new Set<string>();
-    for (const e of existingExpenses ?? []) {
-      const d = new Date(e.expenseDate);
-      // What was typed in, like the CSV's Cost, before any conversion.
-      const amt =
-        Math.round(Number(e.originalAmount ?? e.amount) * 100) / 100;
-      const base = `${(e.description ?? "").trim()}|${amt.toFixed(2)}`;
-      set.add(`${formatDateLocal(d)}|${base}`);
-      const nextDay = new Date(d);
-      nextDay.setDate(nextDay.getDate() + 1);
-      set.add(`${formatDateLocal(nextDay)}|${base}`);
-    }
-    return set;
-  })();
-
-  function isDuplicate(row: ParsedCsvRow): boolean {
-    const dateStr = row.date ? formatDateLocal(row.date) : "";
-    const amt = Math.round(row.cost * 100) / 100;
-    return existingKeys.has(
-      `${dateStr}|${(row.description ?? "").trim()}|${amt.toFixed(2)}`,
-    );
-  }
+  const existingKeys = existingExpenseKeys(existingExpenses, tabCurrency);
+  const isDuplicate = (row: ParsedCsvRow) =>
+    isDuplicateRow(row, existingKeys, tabCurrency);
 
   const sortedRows = [...validRows].sort((a, b) => {
     const da = a.row.date?.getTime() ?? 0;
@@ -532,9 +525,10 @@ function ImportCsvForm({
     const placeholderIds = new Set(placeholders.map((p) => p.id));
     for (const col of newPlaceholderColumns) {
       if (!usedKeys.has(newPlaceholderKey(col))) continue;
+      const displayName = getMemberColumnDisplayName(col).slice(0, 80);
       const created = await api.tabs.createPlaceholder(
         tabIdOrEmpty,
-        getMemberColumnDisplayName(col).slice(0, 80),
+        displayName,
       );
       if (!created.success) {
         setLoading(false);
@@ -546,6 +540,10 @@ function ImportCsvForm({
       mapping[col] = created.participantId;
       placeholderIds.add(created.participantId);
       setColumnToUserId({ ...mapping });
+      setCreatedPlaceholders((prev) => [
+        ...prev,
+        { id: created.participantId, displayName },
+      ]);
     }
 
     const expenses = rowsToImport.map(({ row }) =>

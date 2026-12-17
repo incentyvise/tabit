@@ -911,6 +911,36 @@ describe("expenseService", () => {
       expect(sum).toBeCloseTo(11, 5);
     });
 
+    test("a share too small for the tab's currency becomes one cent", async () => {
+      const vnd: typeof convertToTabCurrency = async (input) => ({
+        success: true,
+        data: { amountTab: Math.round((input.originalAmount / 25000) * 100) / 100, rateDate: "2024-04-15" },
+      });
+      vi.mocked(convertToTabCurrency).mockImplementationOnce(vnd).mockImplementationOnce(vnd);
+
+      const result = await expenseService.createBulk(
+        "tab1",
+        [
+          {
+            ...row,
+            amount: 200000,
+            currency: "VND",
+            splitsInExpenseCurrency: true,
+            paidById: "user1",
+            participantIds: ["user1", "pid-sam"],
+            splits: [
+              { userId: "user1", amount: 199900 },
+              { userId: "pid-sam", amount: 100 },
+            ],
+          },
+        ],
+        "user1",
+      );
+
+      expect(result).toMatchObject({ success: true, data: { imported: 1, failed: 0 } });
+      expect(written().splits.map((s) => s.amount)).toEqual(["7.99", "0.01"]);
+    });
+
     test("rejects a split naming the same person twice", async () => {
       const result = await expenseService.createBulk(
         "tab1",
