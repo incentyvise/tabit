@@ -156,7 +156,7 @@ export function InvitePage() {
               className="h-12 w-full text-base"
             >
               <Link to={signedIn ? "/tabs" : "/welcome"}>
-                {signedIn ? "Go to your tabs" : "Continue to Tab"}
+                {signedIn ? "Go to your tabs" : "Continue to Tab It"}
               </Link>
             </Button>
           </>

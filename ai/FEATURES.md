@@ -54,7 +54,7 @@ A running list of features in the app.
 - New-expense notifications (push and real-time) name the **payer** (who paid), not only whoever logged the expense
 - Notifications when someone reacts to an expense you're part of
 - Expense audit logs
-- Import from Splitwise (CSV)
+- Import from Splitwise (CSV): map people to members, existing placeholders, or new placeholders; rows keep their own currency
 
 ## Invites
 

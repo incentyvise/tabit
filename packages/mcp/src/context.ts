@@ -1,6 +1,6 @@
 import type { Result } from "services";
 
-/** Who is calling: the Tab user behind the access token and the MCP client acting for them. */
+/** Who is calling: the Tab It user behind the access token and the MCP client acting for them. */
 export type McpUserContext = {
   userId: string;
   /** OAuth client_id of the MCP client. */

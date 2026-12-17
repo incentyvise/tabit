@@ -107,7 +107,7 @@ export function registerTools(
             error: err instanceof Error ? err.message : String(err),
           });
           if (expected) return errorResult(err.message, err.details);
-          return errorResult("Something went wrong on Tab's side. Try again in a moment.");
+          return errorResult("Something went wrong on our side. Try again in a moment.");
         }
       },
     );

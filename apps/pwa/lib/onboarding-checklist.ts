@@ -64,7 +64,7 @@ export function buildChecklist({
   if (deviceSteps.includes("install")) {
     items.push({
       id: "install",
-      label: "Install Tab on this device",
+      label: "Install Tab It on this device",
       done: false,
       href: "/onboarding?step=install&returnTo=/tabs",
     });

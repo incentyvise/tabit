@@ -116,7 +116,7 @@ describe("expense added for someone else", () => {
         description: "Rent",
         recipientOweAmount: "300",
       }),
-    ).toBe("Tab created Rent based on Rent rule by Parth. Alice paid. You owe $300.");
+    ).toBe("Tab It created Rent based on Rent rule by Parth. Alice paid. You owe $300.");
   });
 
   test("bulk import: title has the total, body the recipient's count", () => {

@@ -9,7 +9,7 @@ import { settlementTools } from "./tools/settlements.js";
 import { socialTools } from "./tools/social.js";
 import { insightTools } from "./tools/insights.js";
 
-export const SERVER_INFO = { name: "tab", title: "Tab", version: "1.0.0" } as const;
+export const SERVER_INFO = { name: "tab", title: "Tab It", version: "1.0.0" } as const;
 
 export const ALL_TOOLS: ToolSpec[] = [
   ...readTools,
@@ -19,7 +19,7 @@ export const ALL_TOOLS: ToolSpec[] = [
   ...socialTools,
 ] as ToolSpec[];
 
-const INSTRUCTIONS = `Tab is the user's shared-expense ledger (like Splitwise): friends (1:1 tabs), group tabs, expenses, settlements and recurring expenses.
+const INSTRUCTIONS = `Tab It is the user's shared-expense ledger (like Splitwise): friends (1:1 tabs), group tabs, expenses, settlements and recurring expenses.
 - Start with get_overview or list_tabs/list_friends; get_tab shows people and balances in a tab.
 - Tools accept names (tab names, friend usernames or names, "me"). If a tool says a name is ambiguous or not found, ask the user; never guess between people.
 - Amounts are in the tab's currency unless a currency is given. Positive balances mean the user is owed.

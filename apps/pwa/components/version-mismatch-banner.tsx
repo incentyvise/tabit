@@ -20,7 +20,7 @@ export function VersionMismatchBanner() {
         <DialogHeader>
           <DialogTitle>Update available</DialogTitle>
           <p className="text-sm text-muted-foreground">
-            A new version of Tab is ready.
+            A new version of Tab It is ready.
           </p>
         </DialogHeader>
         <button

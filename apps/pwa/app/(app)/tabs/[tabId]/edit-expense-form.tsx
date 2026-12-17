@@ -105,6 +105,11 @@ function splitRowKey(s: Expense["splits"][0]): string {
   return s.participantId ?? s.userId ?? "";
 }
 
+/** Same key the split dialog uses for a person. */
+function splitPersonKey(s: Expense["splits"][0]): string {
+  return s.userId || s.participantId || "";
+}
+
 function participantLabel(p: TabParticipant, currentUserId: string): string {
   const base = p.user
     ? getDisplayName(p.user, currentUserId)
@@ -121,7 +126,7 @@ function inferSplitConfig(expense: Expense): SplitConfig | null {
     return {
       splitType: "percent",
       splits: expense.splits.map((s) => ({
-        userId: splitRowKey(s),
+        userId: splitPersonKey(s),
         weight: s.weight as number,
       })),
     };
@@ -133,7 +138,7 @@ function inferSplitConfig(expense: Expense): SplitConfig | null {
     return {
       splitType: "shares",
       splits: expense.splits.map((s) => ({
-        userId: splitRowKey(s),
+        userId: splitPersonKey(s),
         weight: s.weight as number,
       })),
     };
@@ -145,7 +150,7 @@ function inferSplitConfig(expense: Expense): SplitConfig | null {
   return {
     splitType: "custom",
     splits: expense.splits.map((s) => ({
-      userId: splitRowKey(s),
+      userId: splitPersonKey(s),
       amount: s.amount,
     })),
   };
@@ -311,11 +316,6 @@ export function EditExpenseForm({
   const selectedParticipants = useMemo(
     () => tabParticipants.filter((p) => participantIdSet.has(p.id)),
     [tabParticipants, participantIdSet],
-  );
-
-  const hasPlaceholderInSplit = useMemo(
-    () => selectedParticipants.some((p) => p.kind === "placeholder"),
-    [selectedParticipants],
   );
 
   const splitDialogParticipants = useMemo(
@@ -546,7 +546,7 @@ export function EditExpenseForm({
             type="button"
             variant="outline"
             className="w-full"
-            disabled={busy || splitButtonDisabled || hasPlaceholderInSplit}
+            disabled={busy || splitButtonDisabled}
             onClick={() => setSplitDialogOpen(true)}
           >
             {splitConfigLabel(splitConfig)}

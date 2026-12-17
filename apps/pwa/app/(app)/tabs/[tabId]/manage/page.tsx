@@ -37,7 +37,10 @@ import {
   buildExpensePayload,
   getMemberColumnDisplayName,
   formatDateLocal,
-  autoMatchMemberColumns,
+  defaultColumnMapping,
+  isNewPlaceholderKey,
+  newPlaceholderKey,
+  type ImportPerson,
   type ParsedCsv,
   type ParsedCsvRow,
 } from "@/lib/csv-import";
@@ -127,6 +130,9 @@ export function TabManagePage() {
               tabIdOrEmpty={tabIdOrEmpty}
               tabCurrency={tabCurrency}
               members={tab.members}
+              placeholders={tab.participants.filter(
+                (p) => p.kind === "placeholder",
+              )}
               currentUserId={currentUserId}
                 />
           </>
@@ -304,12 +310,14 @@ function ImportCsvForm({
   tabIdOrEmpty,
   tabCurrency = "USD",
   members,
+  placeholders,
   currentUserId,
   onSuccess,
 }: {
   tabIdOrEmpty: string;
   tabCurrency?: string;
   members: TabMember[];
+  placeholders: { id: string; displayName: string }[];
   currentUserId: string;
   onSuccess?: () => void;
 }) {
@@ -333,6 +341,29 @@ function ImportCsvForm({
   });
   const existingExpenses = expensesResult?.expenses ?? [];
 
+  const people: ImportPerson[] = [
+    ...members.map((m) => ({
+      key: m.userId,
+      label: getDisplayName(m.user, currentUserId),
+      isPlaceholder: false,
+    })),
+    ...placeholders.map((p) => ({
+      key: p.id,
+      label: `${p.displayName} (placeholder)`,
+      isPlaceholder: true,
+    })),
+    ...(parsed?.memberColumns ?? []).map((col) => ({
+      key: newPlaceholderKey(col),
+      label: getMemberColumnDisplayName(col),
+      isPlaceholder: true,
+    })),
+  ];
+  const personByKey = new Map(people.map((p) => [p.key, p]));
+  const newPlaceholderColumns = (parsed?.memberColumns ?? []).filter((col) =>
+    isNewPlaceholderKey(columnToUserId[col] ?? ""),
+  );
+  const youAreMapped = Object.values(columnToUserId).includes(currentUserId);
+
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -345,7 +376,15 @@ function ImportCsvForm({
     } else if (result.rows.length === 0) {
       setError("No data rows found in CSV");
     } else {
-      setColumnToUserId(autoMatchMemberColumns(result.memberColumns, members));
+      setColumnToUserId(
+        defaultColumnMapping(result.memberColumns, [
+          ...members,
+          ...placeholders.map((p) => ({
+            userId: p.id,
+            user: { name: p.displayName },
+          })),
+        ]),
+      );
       setStep("map");
     }
     e.target.value = "";
@@ -400,7 +439,9 @@ function ImportCsvForm({
     const set = new Set<string>();
     for (const e of existingExpenses ?? []) {
       const d = new Date(e.expenseDate);
-      const amt = Math.round(Number(e.amount) * 100) / 100;
+      // What was typed in, like the CSV's Cost, before any conversion.
+      const amt =
+        Math.round(Number(e.originalAmount ?? e.amount) * 100) / 100;
       const base = `${(e.description ?? "").trim()}|${amt.toFixed(2)}`;
       set.add(`${formatDateLocal(d)}|${base}`);
       const nextDay = new Date(d);
@@ -439,8 +480,17 @@ function ImportCsvForm({
   ).length;
   const errorCount = validRows.filter((r) => !r.validation.valid).length;
 
+  const rowCurrency = (row: ParsedCsvRow) =>
+    (row.currency ?? tabCurrency).toUpperCase();
+
+  /** person -> currency -> net. Splitwise keeps each currency separate. */
   const balanceByUser = (() => {
-    const map: Record<string, number> = {};
+    const map: Record<string, Record<string, number>> = {};
+    const add = (row: ParsedCsvRow, key: string, delta: number) => {
+      const byCurrency = (map[key] ??= {});
+      const currency = rowCurrency(row);
+      byCurrency[currency] = (byCurrency[currency] ?? 0) + delta;
+    };
     for (const { row, validation } of validRows) {
       if (
         !validation.valid ||
@@ -449,41 +499,58 @@ function ImportCsvForm({
         isDuplicate(row)
       )
         continue;
-      const payerShare =
-        validation.splits.find((s) => s.userId === validation.payerUserId)
-          ?.amount ?? 0;
       for (const s of validation.splits) {
-        const delta =
-          s.userId === validation.payerUserId
-            ? row.cost - payerShare
-            : -s.amount;
-        map[s.userId] = (map[s.userId] ?? 0) + delta;
+        add(row, s.userId, -s.amount);
       }
+      add(row, validation.payerUserId, row.cost);
     }
     return map;
   })();
+  const hasOtherCurrencies = validRows.some(
+    ({ row, validation }) =>
+      validation.valid && rowCurrency(row) !== tabCurrency,
+  );
 
   async function handleImport() {
     if (!parsed || importableCount === 0) return;
     setLoading(true);
     setError(null);
 
-    const expenses = validRows
-      .filter((r) => r.validation.valid && !isDuplicate(r.row))
-      .map(({ row, validation }) => {
-        const payload = buildExpensePayload(row, validation, currentUserId);
-        return {
-          amount: payload.amount,
-          description: payload.description,
-          paidById: payload.paidById,
-          splitType: "custom" as const,
-          splits: payload.splits,
-          expenseDate: payload.expenseDate,
-          participantIds: Array.from(
-            new Set(payload.splits.map((s) => s.userId)),
-          ),
-        };
-      });
+    const rowsToImport = validRows.filter(
+      (r) => r.validation.valid && !isDuplicate(r.row),
+    );
+    const usedKeys = new Set(
+      rowsToImport.flatMap(({ validation }) => [
+        validation.payerUserId,
+        ...(validation.splits ?? []).map((s) => s.userId),
+      ]),
+    );
+
+    // Placeholders have to exist before expenses can point at them. Each one is
+    // saved to the mapping as it's made, so trying again doesn't add it twice.
+    const mapping = { ...columnToUserId };
+    const placeholderIds = new Set(placeholders.map((p) => p.id));
+    for (const col of newPlaceholderColumns) {
+      if (!usedKeys.has(newPlaceholderKey(col))) continue;
+      const created = await api.tabs.createPlaceholder(
+        tabIdOrEmpty,
+        getMemberColumnDisplayName(col).slice(0, 80),
+      );
+      if (!created.success) {
+        setLoading(false);
+        setError(
+          `Couldn't add ${getMemberColumnDisplayName(col)} to the tab: ${created.error}`,
+        );
+        return;
+      }
+      mapping[col] = created.participantId;
+      placeholderIds.add(created.participantId);
+      setColumnToUserId({ ...mapping });
+    }
+
+    const expenses = rowsToImport.map(({ row }) =>
+      buildExpensePayload(row, validateRow(row, mapping), placeholderIds),
+    );
 
     const result = await api.expenses.createBulk(tabIdOrEmpty, expenses);
 
@@ -561,7 +628,11 @@ function ImportCsvForm({
               found
             </div>
             <div className="space-y-2">
-              <Label>Map member columns to tab members</Label>
+              <Label>Who is who?</Label>
+              <p className="text-xs text-muted-foreground">
+                People who haven't joined yet are added as placeholders. Once
+                they join, the tab owner can merge each one into their account.
+              </p>
               {parsed.memberColumns.map((col) => (
                 <div key={col} className="flex items-center gap-2">
                   <span className="min-w-[100px] truncate text-sm" title={col}>
@@ -575,20 +646,33 @@ function ImportCsvForm({
                       <SelectValue placeholder="Skip" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={newPlaceholderKey(col)}>
+                        Add as placeholder
+                      </SelectItem>
                       <SelectItem value="__skip__">Skip</SelectItem>
-                      {members.map((m) => (
-                        <SelectItem key={m.userId} value={m.userId}>
-                          <span className="flex items-center gap-2">
-                            <UserAvatar userId={m.userId} size="xs" />
-                            {getDisplayName(m.user, currentUserId)}
-                          </span>
-                        </SelectItem>
-                      ))}
+                      {people
+                        .filter((p) => !isNewPlaceholderKey(p.key))
+                        .map((p) => (
+                          <SelectItem key={p.key} value={p.key}>
+                            <span className="flex items-center gap-2">
+                              <UserAvatar userId={p.key} size="xs" />
+                              {p.label}
+                            </span>
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                 </div>
               ))}
             </div>
+            {!youAreMapped && (
+              <Alert>
+                <AlertDescription>
+                  We couldn't tell which person is you. If you're in this file,
+                  pick yourself next to your name.
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="flex gap-2">
               <Button variant="outline" onClick={handleBackToUpload}>
                 Back
@@ -691,7 +775,7 @@ function ImportCsvForm({
                             {row.description || "-"}
                           </td>
                           <td className="w-16 shrink-0 px-2 py-1.5 text-right">
-                            {formatAmount(row.cost, tabCurrency)}
+                            {formatAmount(row.cost, rowCurrency(row))}
                           </td>
                           <td className="min-w-0 wrap-break-word px-2 py-1.5">
                             {validation.valid && validation.splits
@@ -702,15 +786,12 @@ function ImportCsvForm({
                                       s.userId !== validation.payerUserId,
                                   )
                                   .map((s) => {
-                                    const owee = members.find(
-                                      (m) => m.userId === s.userId,
-                                    );
-                                    const payer = members.find(
-                                      (m) =>
-                                        m.userId === validation.payerUserId,
+                                    const owee = personByKey.get(s.userId);
+                                    const payer = personByKey.get(
+                                      validation.payerUserId ?? "",
                                     );
                                     return owee && payer
-                                      ? `${getDisplayName(owee.user, currentUserId)} ${owee.userId === currentUserId ? "owe" : "owes"} ${getDisplayName(payer.user, currentUserId)} ${formatAmount(s.amount, tabCurrency)}`
+                                      ? `${owee.label} ${owee.key === currentUserId ? "owe" : "owes"} ${payer.label} ${formatAmount(s.amount, rowCurrency(row))}`
                                       : null;
                                   })
                                   .filter(Boolean)
@@ -738,38 +819,49 @@ function ImportCsvForm({
                     Balance per person
                   </p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {members
-                      .filter((m) => balanceByUser[m.userId] !== undefined)
-                      .map((m) => {
-                        const bal = balanceByUser[m.userId] ?? 0;
-                        return (
-                          <div
-                            key={m.userId}
-                            className="flex items-center gap-1.5"
-                          >
-                            <UserAvatar userId={m.userId} size="xs" />
-                            <span>
-                              {getDisplayName(m.user, currentUserId)}:{" "}
-                              <span
-                                className={
-                                  bal > 0
-                                    ? "text-positive"
-                                    : bal < 0
-                                      ? "text-destructive"
-                                      : ""
-                                }
-                              >
-                                {`${bal > 0 ? "+" : bal < 0 ? "-" : ""}${formatAmount(Math.abs(bal), tabCurrency)}`}
-                              </span>
-                            </span>
-                          </div>
-                        );
-                      })}
+                    {people
+                      .filter((p) => balanceByUser[p.key] !== undefined)
+                      .map((p) => (
+                        <div key={p.key} className="flex items-center gap-1.5">
+                          <UserAvatar userId={p.key} size="xs" />
+                          <span>
+                            {p.label}:{" "}
+                            {Object.entries(balanceByUser[p.key] ?? {}).map(
+                              ([currency, net], i) => {
+                                // Avoid "-0.00" from adding up cents.
+                                const bal = Math.round(net * 100) / 100;
+                                return (
+                                  <span
+                                    key={currency}
+                                    className={
+                                      bal > 0
+                                        ? "text-positive"
+                                        : bal < 0
+                                          ? "text-destructive"
+                                          : ""
+                                    }
+                                  >
+                                    {i > 0 ? ", " : ""}
+                                    {`${bal > 0 ? "+" : bal < 0 ? "-" : ""}${formatAmount(Math.abs(bal), currency)}`}
+                                  </span>
+                                );
+                              },
+                            )}
+                          </span>
+                        </div>
+                      ))}
                     {Object.keys(balanceByUser).length === 0 && (
                       <span className="text-muted-foreground">-</span>
                     )}
                   </div>
                 </div>
+                {hasOtherCurrencies && (
+                  <p className="shrink-0 text-xs text-muted-foreground">
+                    Other currencies are converted to {tabCurrency} at each
+                    expense's date, so totals can differ slightly from
+                    Splitwise.
+                  </p>
+                )}
                 {(errorCount > 0 || duplicateCount > 0) && (
                   <p className="shrink-0 text-xs text-muted-foreground">
                     {errorCount > 0 && (

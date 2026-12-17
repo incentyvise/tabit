@@ -19,7 +19,7 @@ export default async function BlogPage() {
             Blog
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Updates, tips, and stories from the Tab team.
+            Updates, tips, and stories from the Tab It team.
           </p>
         </div>
       </section>

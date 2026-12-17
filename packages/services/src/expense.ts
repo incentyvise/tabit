@@ -149,17 +149,43 @@ function resolveLedgerMembers(
   return out;
 }
 
+/**
+ * Split lines keyed by participant id. A line's `userId` holds either a user id
+ * or a participant id: placeholders have no account, so only the latter.
+ */
 function buildSplitInputMap(
-  members: Array<{ userId: string; participantId: string }>,
+  members: LedgerMember[],
   inputSplits: Array<{ userId: string; amount?: number; weight?: number }> | undefined,
 ): Map<string, { amount?: number; weight?: number }> | null {
   if (!inputSplits || inputSplits.length !== members.length) return null;
-  const map = new Map(inputSplits.map((s) => [s.userId, s]));
-  if (map.size !== inputSplits.length) return null;
-  for (const m of members) {
-    if (!map.has(m.userId)) return null;
+  const map = new Map<string, { amount?: number; weight?: number }>();
+  for (const line of inputSplits) {
+    const member = members.find(
+      (m) => m.participantId === line.userId || m.userId === line.userId,
+    );
+    if (!member || map.has(member.participantId)) return null;
+    map.set(member.participantId, line);
   }
   return map;
+}
+
+/**
+ * Restate custom amounts entered in the expense's currency as tab-currency
+ * amounts that add up to `amountTab`. Rounding goes to the largest share.
+ */
+function convertCustomSplits<T extends { amount?: number }>(
+  lines: T[],
+  originalAmount: number,
+  amountTab: number,
+): T[] {
+  const converted = lines.map((l) => ({
+    ...l,
+    amount: roundTo2(((l.amount ?? 0) * amountTab) / originalAmount),
+  }));
+  const largest = converted.reduce((a, b) => (b.amount > a.amount ? b : a));
+  const sum = converted.reduce((acc, l) => acc + l.amount, 0);
+  largest.amount = roundTo2(largest.amount + amountTab - sum);
+  return converted;
 }
 
 function calculateSplits(
@@ -169,17 +195,6 @@ function calculateSplits(
   inputSplits?: Array<{ userId: string; amount?: number; weight?: number }>,
 ): { splits: ResolvedSplitRow[] } | { error: string } {
   if (members.length < 1) return { error: "Invalid split" };
-
-  if (splitType !== "equal") {
-    for (const m of members) {
-      if (m.userId == null) {
-        return {
-          error:
-            "Percent, shares, and custom splits require every participant to be a registered member",
-        };
-      }
-    }
-  }
 
   if (splitType === "equal") {
     if (members.length === 1) {
@@ -206,10 +221,7 @@ function calculateSplits(
     };
   }
 
-  const splitMap = buildSplitInputMap(
-    members as Array<{ userId: string; participantId: string }>,
-    inputSplits,
-  );
+  const splitMap = buildSplitInputMap(members, inputSplits);
   if (!splitMap) {
     return {
       error:
@@ -227,8 +239,7 @@ function calculateSplits(
     let sum = 0;
     const rows: ResolvedSplitRow[] = [];
     for (const m of members) {
-      const uid = m.userId as string;
-      const line = splitMap.get(uid)!;
+      const line = splitMap.get(m.participantId)!;
       if (line.amount === undefined) {
         return { error: "Custom split requires an amount for each participant" };
       }
@@ -253,8 +264,7 @@ function calculateSplits(
     let weightSum = 0;
     const weights: number[] = [];
     for (const m of members) {
-      const uid = m.userId as string;
-      const w = splitMap.get(uid)!.weight;
+      const w = splitMap.get(m.participantId)!.weight;
       if (w === undefined) {
         return { error: "Percent split requires a weight for each participant" };
       }
@@ -299,8 +309,7 @@ function calculateSplits(
     let totalShares = 0;
     const weights: number[] = [];
     for (const m of members) {
-      const uid = m.userId as string;
-      const w = splitMap.get(uid)!.weight;
+      const w = splitMap.get(m.participantId)!.weight;
       if (w === undefined) {
         return { error: "Shares split requires a weight for each participant" };
       }
@@ -379,6 +388,35 @@ export type CreateExpenseSuccess = {
     owes?: number;
   }>;
 };
+
+/**
+ * Cache the exchange rates a bulk import needs a few at a time, so a long trip
+ * abroad doesn't fetch one day after another. Failures surface per row later.
+ */
+async function warmFxRates(
+  rows: Array<Record<string, unknown>>,
+  tabCurrency: string,
+): Promise<void> {
+  const needed = new Map<string, { from: string; asOfDate: Date }>();
+  for (const row of rows) {
+    const from =
+      typeof row.currency === "string" ? row.currency.trim().toUpperCase() : "";
+    if (!from || from === tabCurrency) continue;
+    if (!(CURRENCY_CODES as readonly string[]).includes(from)) continue;
+    const asOfDate = new Date(row.expenseDate as string | Date);
+    if (Number.isNaN(asOfDate.getTime())) continue;
+    needed.set(`${from}|${asOfDate.toISOString().slice(0, 10)}`, { from, asOfDate });
+  }
+  const pending = [...needed.values()];
+  const CONCURRENCY = 8;
+  for (let i = 0; i < pending.length; i += CONCURRENCY) {
+    await Promise.all(
+      pending
+        .slice(i, i + CONCURRENCY)
+        .map((p) => convertToTabCurrency({ ...p, originalAmount: 1, tabCurrency })),
+    );
+  }
+}
 
 export const expenseService = {
   getForTab: async (
@@ -1205,6 +1243,10 @@ export const expenseService = {
     return ok(undefined);
   },
 
+  /**
+   * Rows take the same fields as `create`, plus `splitsInExpenseCurrency: true`
+   * when custom split amounts are in the row's currency, not the tab's.
+   */
   createBulk: async (
     tabId: string,
     rawExpenses: Array<Record<string, unknown>>,
@@ -1259,6 +1301,8 @@ export const expenseService = {
       }>;
     }> = [];
     const errors: string[] = [];
+
+    await warmFxRates(rawExpenses, tabCurrency);
 
     for (let i = 0; i < rawExpenses.length; i++) {
       const item = rawExpenses[i] as Record<string, unknown>;
@@ -1323,11 +1367,26 @@ export const expenseService = {
       }
       const amountTab = conv.data.amountTab;
 
+      let inputSplits = parsed.data.splits;
+      if (
+        item.splitsInExpenseCurrency === true &&
+        parsed.data.splitType === "custom" &&
+        expenseCurrency !== tabCurrency &&
+        inputSplits
+      ) {
+        const sum = inputSplits.reduce((acc, l) => acc + (l.amount ?? 0), 0);
+        if (Math.abs(sum - parsed.data.amount) > 0.015) {
+          errors.push(`Row ${i + 1}: Custom split amounts must sum to the expense total`);
+          continue;
+        }
+        inputSplits = convertCustomSplits(inputSplits, parsed.data.amount, amountTab);
+      }
+
       const splitResult = calculateSplits(
         amountTab,
         members,
         parsed.data.splitType,
-        parsed.data.splits,
+        inputSplits,
       );
       if ("error" in splitResult) {
         errors.push(`Row ${i + 1}: ${splitResult.error}`);

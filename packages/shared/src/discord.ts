@@ -6,7 +6,7 @@ export function sendDiscordWebhook(content: string): void {
 
   const body = {
     content,
-    username: "Tab",
+    username: "Tab It",
     avatar_url: AVATAR_URL,
   };
 

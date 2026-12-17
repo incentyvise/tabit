@@ -33,7 +33,7 @@ const splitLine = z.object({
 const SPLIT_HELP =
   "Split rules: equal (default) divides among `participants` (default: everyone in the tab). " +
   "custom/percent/shares need `splits` with one line per person (custom amounts are in the expense's `currency` and must add up to `amount`; percents to 100). " +
-  "Placeholders (people not on Tab yet) can only be in equal splits.";
+  "Placeholders (people not on Tab It yet) can only be in equal splits.";
 
 type SplitLine = z.infer<typeof splitLine>;
 
@@ -44,7 +44,7 @@ function badInput(e: unknown): never {
 function requireMemberUser(p: Participant, splitType: string): string {
   if (!p.userId || p.kind === "placeholder") {
     throw new ToolError(
-      `${participantName(p)} is a placeholder; ${splitType} splits only work with people who have a Tab account. Use an equal split or ask the user.`,
+      `${participantName(p)} is a placeholder; ${splitType} splits only work with people who have a Tab It account. Use an equal split or ask the user.`,
     );
   }
   return p.userId;
@@ -374,7 +374,7 @@ export const expenseTools = [
     description:
       "Adds up to 50 expenses to one tab in a single call. Every line is checked first and nothing is written unless all of them are valid (all-or-nothing). " +
       "Each other person the batch involves (as payer or in a split) gets one notification for the whole batch instead of one per expense. " +
-      "Before writing, show the user one summary of every line (description, amount, payer, split) and get a single confirmation; call with dryRun: true to get that summary from Tab without writing. " +
+      "Before writing, show the user one summary of every line (description, amount, payer, split) and get a single confirmation; call with dryRun: true to get that summary from Tab It without writing. " +
       "Each line takes the same fields as create_expense (description, amount, currency, date, paidBy, splitType, participants, splits, splitLike). " +
       "Lines that look like an existing expense (or another line in the batch) block the write and come back as possibleDuplicates; pass allowDuplicates: true only after the user confirms. " +
       'Example: {tab: "Pauri", expenses: [{description: "Blinkit", amount: 640}, {description: "Milk", amount: 120, date: "2026-11-25"}]}.',

@@ -91,7 +91,7 @@ export function getPushTitle(payload: {
   ) {
     const desc = payload.description || "an expense";
     const rule = payload.recurringRuleTitle || "a recurring rule";
-    return `Tab created ${desc} based on ${rule} by ${payload.ruleOwnerName}`;
+    return `Tab It created ${desc} based on ${rule} by ${payload.ruleOwnerName}`;
   }
   if (payload.type === "expense_added" && payload.fromUserName) {
     const desc = payload.description || "expense";
@@ -286,7 +286,7 @@ function getBasePushBody(payload: {
           ? ` ${payload.payerName} paid.`
           : "";
       const share = expenseShareSentence(payload);
-      return `Tab created ${desc} based on ${rule} by ${payload.ruleOwnerName}.${paid}${share ? ` ${share}.` : ""}`;
+      return `Tab It created ${desc} based on ${rule} by ${payload.ruleOwnerName}.${paid}${share ? ` ${share}.` : ""}`;
     }
     const share = expenseShareSentence(payload);
     if (payload.recipientIsPayer) return share ? `You paid. ${share}` : "You paid";

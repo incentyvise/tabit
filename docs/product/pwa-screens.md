@@ -94,7 +94,7 @@ Rendered without navbars. New accounts go through:
 | Device | Install step | Notifications step |
 | --- | --- | --- |
 | iPhone/iPad browser | Illustrated Add to Home Screen steps | On first launch of the installed app |
-| Android browser | **Install Tab** (native prompt), or menu steps | Yes |
+| Android browser | **Install Tab It** (native prompt), or menu steps | Yes |
 | In-app browser (Instagram, Gmail, …) | Copy the link and open it in a real browser | No |
 | Computer | Not in the flow; in the checklist if the browser offers it | Yes |
 | Installed app | No | Yes |
@@ -140,7 +140,7 @@ Empty states: **"No tabs yet"** with **Create a tab** / **Add a friend** · "Eve
 `app/(app)/tabs/[tabId]/manage/page.tsx`
 1. **Expense currency** (all tabs) — saves on change; any member can change it.
 2. **Rename tab** (group only), max 100.
-3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member (auto-match by name/username; placeholders not mappable) → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same description + amount on the same or next day.
+3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member, an existing placeholder, **Add as placeholder** (default when nobody matches) or **Skip**; rows that include a skipped person are errors, and rows keep their own currency → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same description + amount on the same or next day.
 
 No leave/delete/archive tab, no recurring rules list.
 
@@ -168,7 +168,7 @@ No leave/delete/archive tab, no recurring rules list.
 - Segmented **✨ AI / 🧾 Manual**. Initial mode: localStorage → server `addExpensePreference` → **"ai"**, or **Manual** when you split with nobody yet (AI mode then shows a notice instead of failing after submit). Finishing always returns to `/tabs`.
 - **AI mode:** 112px mic (Web Speech API, continuous, language from settings; disabled if unsupported), textarea "50 dinner with Sam at Olive Garden", **Add expense** ("Understanding..."). Backend (Gemini) picks tab + payer + participants from all your tabs; always equal split, today, tab currency; rejects below 0.8 confidence with the model's reason. Errors: "Add a friend or create a tab first to add expenses.", "Please include amount and description…", "Failed to parse expense. Please try again." Ignores `?tabId=`.
 - **Manual mode step 1 — tab picker** (skipped with `?tabId=`): search, combined friends + group tabs. Empty: **"No tabs yet. Create a tab or add a friend first."** + **Create tab** / **Add friend**. Group tab with <2 participants: "Add another member or a placeholder so you can split expenses." + **Members and placeholders**.
-- **Manual step 2 — form:** payer, date (relative labels), "Split with" grid (all selected), "For" description, amount + currency dialog with FX preview, **Split** button (dialog with Equal / Shares / % / Custom; disabled when a placeholder is in the split, so placeholder splits are equal only), **Make recurring** (dialog: Monthly day / Every X days / Weekly days; start, optional end, repeat count — saved with the expense), **Add expense**.
+- **Manual step 2 — form:** payer, date (relative labels), "Split with" grid (all selected), "For" description, amount + currency dialog with FX preview, **Split** button (dialog with Equal / Shares / % / Custom), **Make recurring** (dialog: Monthly day / Every X days / Weekly days; start, optional end, repeat count — saved with the expense), **Add expense**.
 - **Expense added dialog** (`components/expense-added-dialog.tsx`): "{amount} for {desc} to {tab}", per-person paid/owes, **Add another expense** / **Edit expense**.
 
 ## 10. `/expense/recurring/:ruleId`
@@ -200,7 +200,7 @@ Landing for scanned friend codes: "Adding friend…" → `addByToken` once → d
 4. **Voice input** (this device, localStorage): language (20 options), **Auto-start microphone**.
 5. **Push notifications** (when VAPID configured): Enable / enabled + **Test friend request** / **Test tab invite** / **Re-enable push**. No disable, no per-type settings.
    **Connected apps** (MCP clients) is also on this page: `connected-apps-section.tsx`.
-6. **Like Tab?** — Star on GitHub, donate.
+6. **Like Tab It?** — Star on GitHub, donate.
 7. **Add friends** — friend QR + Copy/Share (duplicate of `/friends/addFriend`).
 8. **Bust cache** — clears query cache, IndexedDB, offline queue, Cache Storage, all localStorage, reloads.
 9. Footer "Built {date}".

@@ -183,7 +183,7 @@ export function TabStep({
     >
       <FlowHeading title={copy.title}>
         {intent === "splitwise"
-          ? "One Splitwise group becomes one tab. Once your friends have joined, you'll import the group's CSV file."
+          ? "One Splitwise group becomes one tab. You'll import the group's CSV file next. Nobody has to join first."
           : "Everyone you add to the tab sees its expenses and balances."}
       </FlowHeading>
       <form
@@ -349,7 +349,7 @@ export function PeopleStep({
         title={<span className="line-clamp-3">Who's in {tab.name}?</span>}
       >
         {intent === "splitwise"
-          ? "Share the link with the group. Importing matches each person to someone who has joined, so get them in first."
+          ? "Share the link with the group, or invite them later. Anyone who hasn't joined is imported as a placeholder."
           : "Share one link with the whole group. It works for everyone you send it to."}
       </FlowHeading>
       {/* Above the code, so people are seen joining. Wider screens list them beside the form. */}

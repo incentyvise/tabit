@@ -49,7 +49,7 @@ function ExpensesPage() {
     <>
       <PageHeader
         title="Expenses"
-        description={query.data ? `${fmtNumber(query.data.total)} matching` : "Every expense across Tab"}
+        description={query.data ? `${fmtNumber(query.data.total)} matching` : "Every expense across Tab It"}
       />
       {query.isError && <ErrorState error={query.error} />}
       <Section

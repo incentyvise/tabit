@@ -98,7 +98,7 @@ function Shell({ email }: { email: string }) {
         <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
           <div className="flex items-center gap-2 font-semibold">
             <img src="/icon-192x192.png" alt="" className="size-6 rounded-md" />
-            Tab Admin
+            Tab It Admin
           </div>
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(false)}>
             <X />
@@ -129,7 +129,7 @@ function Shell({ email }: { email: string }) {
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)}>
             <Menu />
           </Button>
-          <span className="font-semibold">Tab Admin</span>
+          <span className="font-semibold">Tab It Admin</span>
         </header>
         <main
           data-scroll-restoration-id="admin-main"

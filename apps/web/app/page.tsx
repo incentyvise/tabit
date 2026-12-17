@@ -9,6 +9,7 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": `${appConfig.appUrl}/#website`,
       name: appConfig.name,
+      alternateName: ["Tabit", "tabit.in"],
       url: appConfig.appUrl,
       description: appConfig.description,
       publisher: { "@id": `${appConfig.appUrl}/#organization` },

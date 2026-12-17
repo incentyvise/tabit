@@ -49,7 +49,7 @@ export const readTools = [
     name: "get_me",
     title: "Who am I",
     description:
-      "Returns the signed-in Tab user's profile: name, username, default currency and timezone. Use it to know who 'me' is and which currency to assume.",
+      "Returns the signed-in Tab It user's profile: name, username, default currency and timezone. Use it to know who 'me' is and which currency to assume.",
     scope: "read",
     input: z.object({}),
     async handler(_args, ctx) {
@@ -528,7 +528,7 @@ export const readTools = [
     name: "preview_currency_conversion",
     title: "Preview currency conversion",
     description:
-      "Shows what an amount in another currency becomes in a tab's currency, using the same exchange rate Tab will apply when the expense is saved (ECB rates for the expense date).",
+      "Shows what an amount in another currency becomes in a tab's currency, using the same exchange rate Tab It will apply when the expense is saved (ECB rates for the expense date).",
     scope: "read",
     input: z.object({
       tab: tabRef,

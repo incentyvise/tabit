@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Github, ExternalLink, Heart, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Support Tab",
+  title: "Support Tab It",
   description:
-    "Tab is free forever. If it's saved you from a paywall, a $5 donation helps keep the servers running.",
+    "Tab It is free forever. If it's saved you from a paywall, a $5 donation helps keep the servers running.",
 };
 
 const donateLinks = [
@@ -34,21 +34,21 @@ export default function SupportPage() {
           </Link>
 
           <h1 className="mt-8 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Tab is free. It'll stay that way.
+            Tab It is free. It'll stay that way.
           </h1>
           <div className="mt-6 space-y-4 text-base leading-relaxed text-muted-foreground">
             <p>
-              No limits, no upgrade prompts, no paywall. I built Tab because
+              No limits, no upgrade prompts, no paywall. I built Tab It because
               Splitwise got greedy and I got tired of it. The whole point is
               that logging an expense should cost you nothing. In money, in
               friction, in guilt.
             </p>
             <p>
               I cover the infrastructure costs myself. I have other projects
-              that pay the bills, so Tab doesn't need to make money.
+              that pay the bills, so Tab It doesn't need to make money.
             </p>
             <p>
-              But if Tab has saved you from a paywall or just made splitting
+              But if Tab It has saved you from a paywall or just made splitting
               bills with your friends a little less annoying, a small donation
               means a lot. It helps cover hosting and keeps me motivated to keep
               building.
@@ -89,7 +89,7 @@ export default function SupportPage() {
                     Not a money person? That's fine too.
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    A GitHub star, a bug report, or a PR helps just as much. Tab
+                    A GitHub star, a bug report, or a PR helps just as much. Tab It
                     is open source. Contributions are always welcome.
                   </p>
                   <Button variant="outline" size="sm" className="mt-3" asChild>
@@ -114,7 +114,7 @@ export default function SupportPage() {
         <div className="mx-auto max-w-xl">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Heart className="h-4 w-4 shrink-0 fill-current text-primary/60" />
-            Thanks for using Tab. It genuinely means a lot.
+            Thanks for using Tab It. It genuinely means a lot.
           </p>
         </div>
       </section>

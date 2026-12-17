@@ -186,7 +186,7 @@ export function PaymentReminderDialog({
                             </span>
                           </div>
                           <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-                            from Tab
+                            from Tab It
                           </p>
                           <p className="mt-0.5 text-xs leading-snug text-foreground/68 line-clamp-3">
                             {body}

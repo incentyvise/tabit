@@ -110,11 +110,11 @@ export const socialTools = [
     name: "invite_to_tab",
     title: "Invite someone to a tab",
     description:
-      "Invites a Tab user (by username) to a group tab. They join once they accept. For someone without a Tab account, use add_placeholder.",
+      "Invites a Tab It user (by username) to a group tab. They join once they accept. For someone without a Tab It account, use add_placeholder.",
     scope: "write",
     input: z.object({
       tab: tabRef,
-      username: z.string().min(1).describe("Their Tab username, with or without @."),
+      username: z.string().min(1).describe("Their Tab It username, with or without @."),
     }),
     async handler(args, ctx) {
       const target = await ctx.dir.resolveTarget(args.tab, ctx.strict);
@@ -127,9 +127,9 @@ export const socialTools = [
 
   defineTool({
     name: "add_placeholder",
-    title: "Add someone without a Tab account",
+    title: "Add someone without a Tab It account",
     description:
-      "Adds a named placeholder to a group tab for someone who isn't on Tab yet. They can be included in equal splits and settlements, and merged into their real account later from the app.",
+      "Adds a named placeholder to a group tab for someone who isn't on Tab It yet. They can be included in equal splits and settlements, and merged into their real account later from the app.",
     scope: "write",
     input: z.object({
       tab: tabRef,
@@ -151,7 +151,7 @@ export const socialTools = [
     name: "create_recurring_expense",
     title: "Set up a recurring expense",
     description:
-      "Creates a recurring expense (rent, subscriptions…) that Tab posts automatically on schedule, split equally among `participants` (default: everyone in the tab).",
+      "Creates a recurring expense (rent, subscriptions…) that Tab It posts automatically on schedule, split equally among `participants` (default: everyone in the tab).",
     scope: "write",
     input: z.object({
       tab: tabRef,
@@ -169,7 +169,7 @@ export const socialTools = [
       const target = await ctx.dir.resolveTarget(args.tab, ctx.strict);
       const t = await ctx.dir.requireTab(target.tabId);
       const payer = resolveParticipant(t, args.paidBy ?? "me", ctx.userId, ctx.strict);
-      if (!payer.userId) throw new ToolError("Recurring expenses must be paid by someone with a Tab account.");
+      if (!payer.userId) throw new ToolError("Recurring expenses must be paid by someone with a Tab It account.");
       const participantIds = args.participants?.length
         ? [...new Set(args.participants.map((p) => resolveParticipant(t, p, ctx.userId, ctx.strict).id))]
         : t.participants.map((p) => p.id);
@@ -252,9 +252,9 @@ export const socialTools = [
   defineTool({
     name: "send_friend_request",
     title: "Send a friend request",
-    description: "Sends a friend request to a Tab user by username.",
+    description: "Sends a friend request to a Tab It user by username.",
     scope: "write",
-    input: z.object({ username: z.string().min(1).describe("Their Tab username, with or without @.") }),
+    input: z.object({ username: z.string().min(1).describe("Their Tab It username, with or without @.") }),
     async handler(args, ctx) {
       const username = args.username.trim().replace(/^@/, "");
       unwrap(await friendService.sendRequest(ctx.userId, username));

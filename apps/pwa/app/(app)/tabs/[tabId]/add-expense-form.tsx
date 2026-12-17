@@ -539,11 +539,6 @@ export function AddExpenseForm({
     [tabParticipants, participantIdSet],
   );
 
-  const hasPlaceholderInSplit = useMemo(
-    () => selectedParticipants.some((p) => p.kind === "placeholder"),
-    [selectedParticipants],
-  );
-
   const splitDialogParticipants = useMemo(
     () =>
       selectedParticipants.map((p) => ({
@@ -1028,8 +1023,7 @@ export function AddExpenseForm({
             className="min-w-0"
             disabled={
               isSubmitting ||
-              splitButtonDisabled ||
-              hasPlaceholderInSplit
+              splitButtonDisabled
             }
             onClick={() => setSplitDialogOpen(true)}
           >

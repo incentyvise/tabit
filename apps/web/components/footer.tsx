@@ -95,9 +95,9 @@ export function Footer() {
 
           <FooterSection title="Product">
             <FooterLink href="/#features">Features</FooterLink>
-            <FooterLink href="/#compare">Tab vs Splitwise</FooterLink>
+            <FooterLink href="/#compare">Tab It vs Splitwise</FooterLink>
             <FooterLink href="/#faq">FAQ</FooterLink>
-            <FooterLink href="/blog/why-tab">Why Tab?</FooterLink>
+            <FooterLink href="/blog/why-tab">Why Tab It?</FooterLink>
             <FooterLink href="/blog">Blog</FooterLink>
             <FooterLink href="/support">Donate $5</FooterLink>
           </FooterSection>

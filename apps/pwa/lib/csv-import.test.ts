@@ -2,8 +2,10 @@ import { describe, expect, test } from "vitest";
 import {
   autoMatchMemberColumns,
   buildExpensePayload,
+  defaultColumnMapping,
   formatDateLocal,
   getMemberColumnDisplayName,
+  newPlaceholderKey,
   parseCsvFile,
   validateRow,
   type ParsedCsvRow,
@@ -62,8 +64,48 @@ describe("autoMatchMemberColumns", () => {
   });
 });
 
+describe("defaultColumnMapping", () => {
+  test("uses members and placeholders, and adds everyone else as a placeholder", () => {
+    expect(
+      defaultColumnMapping(
+        ["Alice", "Sam", "Net balance (Dana)"],
+        [
+          { userId: "u1", user: { name: "Alice" } },
+          { userId: "pid-sam", user: { name: "Sam" } },
+        ],
+      ),
+    ).toEqual({
+      Alice: "u1",
+      Sam: "pid-sam",
+      "Net balance (Dana)": newPlaceholderKey("Net balance (Dana)"),
+    });
+  });
+});
+
 describe("validateRow", () => {
   const cols = { Alice: "u1", Bob: "u2" };
+
+  test("a payment leaves the payer out of the split", () => {
+    const v = validateRow(
+      row({ description: "Alice paid Bob", cost: 50, memberAmounts: { Alice: 50, Bob: -50 } }),
+      cols,
+    );
+    expect(v).toEqual({
+      valid: true,
+      payerUserId: "u1",
+      splits: [{ userId: "u2", amount: 50 }],
+    });
+  });
+
+  test("rejects rows that involve a skipped person, by name", () => {
+    expect(validateRow(row({}), { Alice: "u1" }).error).toBe(
+      "Includes Bob, who is set to Skip",
+    );
+  });
+
+  test("rejects rows without a readable date instead of using today", () => {
+    expect(validateRow(row({ date: null }), cols).valid).toBe(false);
+  });
 
   test("valid single-payer row produces payer and splits", () => {
     const v = validateRow(row({}), cols);
@@ -114,7 +156,7 @@ describe("validateRow", () => {
 describe("buildExpensePayload", () => {
   test("builds a custom-split payload with local date", () => {
     const r = row({});
-    const payload = buildExpensePayload(r, validateRow(r, { Alice: "u1", Bob: "u2" }), "fallback");
+    const payload = buildExpensePayload(r, validateRow(r, { Alice: "u1", Bob: "u2" }));
     expect(payload).toMatchObject({
       amount: 30,
       currency: "USD",
@@ -123,5 +165,21 @@ describe("buildExpensePayload", () => {
       splitType: "custom",
       expenseDate: "2024-04-15",
     });
+  });
+
+  test("keeps the row's currency and sends a placeholder payer as a participant", () => {
+    const r = row({ currency: "eur" });
+    const payload = buildExpensePayload(
+      r,
+      validateRow(r, { Alice: "pid-alice", Bob: "u2" }),
+      new Set(["pid-alice"]),
+    );
+    expect(payload).toMatchObject({
+      currency: "EUR",
+      paidByParticipantId: "pid-alice",
+      participantIds: ["pid-alice", "u2"],
+      splitsInExpenseCurrency: true,
+    });
+    expect(payload.paidById).toBeUndefined();
   });
 });

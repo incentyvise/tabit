@@ -64,7 +64,7 @@ const features = [
     icon: Mic,
     title: "Log expenses by voice",
     description:
-      'Say "Alex paid 30 for pizza in Roomies" and it\'s logged. Tab works out who paid, how much, and which tab it belongs to.',
+      'Say "Alex paid 30 for pizza in Roomies" and it\'s logged. Tab It works out who paid, how much, and which tab it belongs to.',
   },
   {
     icon: PieChart,
@@ -76,7 +76,7 @@ const features = [
     icon: BanknoteArrowUp,
     title: "Any currency",
     description:
-      "Record expenses and settlements in whatever currency you paid in. Tab converts at the rate for that day.",
+      "Record expenses and settlements in whatever currency you paid in. Tab It converts at the rate for that day.",
   },
   {
     icon: CalendarClock,
@@ -130,7 +130,7 @@ const features = [
     icon: Shuffle,
     title: "Simplified debts",
     description:
-      "Tab works out the fewest payments needed to settle a group, so nobody pays three people when one transfer will do.",
+      "Tab It works out the fewest payments needed to settle a group, so nobody pays three people when one transfer will do.",
   },
   {
     icon: Search,
@@ -169,7 +169,7 @@ const useCases = [
     icon: Plane,
     title: "Trips and travel",
     description:
-      "Log costs in local currency as you go. Tab converts everything so the group settles up in one currency.",
+      "Log costs in local currency as you go. Tab It converts everything so the group settles up in one currency.",
   },
   {
     icon: Heart,
@@ -202,7 +202,7 @@ const steps = [
     icon: Wallet,
     title: "Settle up",
     description:
-      "Tab keeps a live balance of who owes whom. Record a payment when you settle and everyone sees it instantly.",
+      "Tab It keeps a live balance of who owes whom. Record a payment when you settle and everyone sees it instantly.",
   },
 ] as const;
 
@@ -214,7 +214,7 @@ const switchSteps = [
   },
   {
     icon: Upload,
-    title: "Import into Tab",
+    title: "Import into Tab It",
     description: "Upload the file. Your expense history comes along.",
   },
   {
@@ -235,7 +235,7 @@ const openSourcePoints = [
     icon: Server,
     title: "Host it yourself",
     description:
-      "Run Tab on your own server and your financial data never leaves your infrastructure.",
+      "Run Tab It on your own server and your financial data never leaves your infrastructure.",
   },
   {
     icon: ShieldCheck,
@@ -247,7 +247,7 @@ const openSourcePoints = [
     icon: GitFork,
     title: "Shape what's next",
     description:
-      "Open an issue, suggest a feature, or send a pull request. Tab is built in public.",
+      "Open an issue, suggest a feature, or send a pull request. Tab It is built in public.",
   },
 ] as const;
 
@@ -630,7 +630,7 @@ function Hero() {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground sm:text-xl"
         >
-          Tab tracks shared bills for roommates, trips, couples, and friend
+          Tab It tracks shared bills for roommates, trips, couples, and friend
           groups, so everyone knows who owes whom. Every feature is{" "}
           <span className="font-semibold text-foreground">free forever</span>:
           no daily expense cap, no ads, no paid tier.
@@ -680,20 +680,20 @@ function WhatIsTab() {
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <AnimatedSection>
           <p className="text-xs font-medium uppercase tracking-widest text-primary">
-            What is Tab?
+            What is Tab It?
           </p>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
             A bill splitting app that stays out of your way
           </h2>
           <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            <strong className="font-semibold text-foreground">Tab</strong> is a
+            <strong className="font-semibold text-foreground">Tab It</strong> is a
             free, open source expense splitting app and a drop-in alternative to
-            Splitwise. Add a shared expense, choose how to split it, and Tab
+            Splitwise. Add a shared expense, choose how to split it, and Tab It
             keeps a running balance for everyone in the group. When you're
             ready, settle up and start fresh.
           </p>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Unlike apps that cap free users at a few expenses a day, Tab has no
+            Unlike apps that cap free users at a few expenses a day, Tab It has no
             limits and no premium tier. The hosted version at{" "}
             <Link
               href={appConfig.appUrl}
@@ -739,7 +739,7 @@ function UseCases() {
         <SectionHeading
           eyebrow="Who it's for"
           title="For every kind of shared spending"
-          description="Whether it's rent with roommates or a week in Lisbon with six friends, Tab keeps the math honest so the friendship doesn't have to."
+          description="Whether it's rent with roommates or a week in Lisbon with six friends, Tab It keeps the math honest so the friendship doesn't have to."
         />
         <motion.div
           className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -889,14 +889,14 @@ function Comparison() {
     <Section id="compare" className="bg-muted/5">
       <div className="mx-auto max-w-4xl">
         <SectionHeading
-          eyebrow="Tab vs Splitwise"
+          eyebrow="Tab It vs Splitwise"
           title="The Splitwise alternative without the paywall"
-          description="Splitwise's free plan caps how many expenses you can add each day, shows ads, and keeps search and currency conversion for Pro. Tab gives everyone the full app, free."
+          description="Splitwise's free plan caps how many expenses you can add each day, shows ads, and keeps search and currency conversion for Pro. Tab It gives everyone the full app, free."
         />
         <AnimatedSection className="mt-12 overflow-x-auto rounded-2xl border border-border/30 bg-card/50 dark:bg-card/30">
           <table className="w-full min-w-[520px] text-left">
             <caption className="sr-only">
-              Feature comparison of Tab, Splitwise free, and Splitwise Pro
+              Feature comparison of Tab It, Splitwise free, and Splitwise Pro
             </caption>
             <thead>
               <tr className="border-b border-border/30">
@@ -910,7 +910,7 @@ function Comparison() {
                   scope="col"
                   className="bg-primary/5 px-5 py-4 text-center text-sm font-semibold text-primary"
                 >
-                  Tab
+                  Tab It
                 </th>
                 <th
                   scope="col"
@@ -970,7 +970,7 @@ function OpenSource() {
             align="left"
             eyebrow="Open source"
             title="Your expenses. Your server. Your rules."
-            description="Commercial apps can change the rules overnight: free tiers shrink, features move behind paywalls, and years of history become leverage. Tab's source code is public, so that can't happen here."
+            description="Commercial apps can change the rules overnight: free tiers shrink, features move behind paywalls, and years of history become leverage. The source code for Tab It is public, so that can't happen here."
           />
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <GithubCta>View the source</GithubCta>
@@ -1055,7 +1055,7 @@ function WhyFree() {
             and had no idea who owed what.
           </p>
           <p>
-            So I built Tab.{" "}
+            So I built Tab It.{" "}
             <span className="font-medium text-foreground">
               I'd rather pay for a server than for a Splitwise subscription.
             </span>{" "}
@@ -1072,7 +1072,7 @@ function WhyFree() {
             >
               Parth Koshti
             </Link>
-            , creator of Tab
+            , creator of Tab It
           </p>
         </div>
         <div className="mt-8 flex flex-wrap gap-3">

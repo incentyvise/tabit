@@ -35,7 +35,7 @@ export { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { debug, log } from "otel";
 import { sendDiscordWebhook } from "shared";
 
-const appName = process.env.APP_NAME ?? "Tab";
+const appName = process.env.APP_NAME ?? "Tab It";
 const sequenzyApiKey = process.env.SEQUENZY_API_KEY;
 const sequenzy = sequenzyApiKey ? new SequenzyClient({ apiKey: sequenzyApiKey }) : null;
 

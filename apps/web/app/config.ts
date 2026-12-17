@@ -1,12 +1,12 @@
 export const appConfig = {
-  name: "Tab",
-  fullName: "Tab - Split expenses with friends",
+  name: "Tab It",
+  fullName: "Tab It - Split expenses with friends",
   description:
-    "Tab is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friends with no expense limits, no ads, and no paid tier.",
+    "Tab It is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friends with no expense limits, no ads, and no paid tier.",
   seo: {
-    title: "Tab: Free, Open Source Splitwise Alternative",
+    title: "Tab It: Free, Open Source Splitwise Alternative",
     description:
-      "Tab is the free, open source Splitwise alternative. Split bills with roommates, trips, and friends: unlimited expenses, no ads, multi-currency, recurring bills, and Splitwise import. Self-host or use it free.",
+      "Tab It is the free, open source Splitwise alternative. Split bills with roommates, trips, and friends: unlimited expenses, no ads, multi-currency, recurring bills, and Splitwise import. Self-host or use it free.",
   },
   appUrl: process.env.NEXT_PUBLIC_WEB_URL ?? "https://tabit.in",
   githubUrl: "https://github.com/incentyvise/tabit",

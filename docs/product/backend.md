@@ -1,6 +1,6 @@
 # Backend, data model, and platform
 
-How Tab works behind the PWA, read from source (November 2026). For screens see [pwa-screens.md](pwa-screens.md); for problems see [gaps.md](gaps.md).
+How Tab It works behind the PWA, read from source (November 2026). For screens see [pwa-screens.md](pwa-screens.md); for problems see [gaps.md](gaps.md).
 
 ## 1. Topology
 
@@ -61,7 +61,7 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 - Extra user fields: `username`, `defaultCurrency`.
 - Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
-- **Email (Sequenzy transactional):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without `SEQUENZY_API_KEY` the OTP is logged. No welcome, invite, digest, or reminder emails.
+- **Email (Sequenzy transactional):** only OTP emails — "Sign in to Tab It: {otp}", "Verify your email for Tab It: {otp}", and an unused password-reset email. Without `SEQUENZY_API_KEY` the OTP is logged. No welcome, invite, digest, or reminder emails.
 
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.

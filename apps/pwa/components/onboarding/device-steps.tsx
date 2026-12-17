@@ -125,8 +125,8 @@ export function InstallStep({ onDone }: DeviceStepProps) {
           </>
         }
       >
-        <FlowHeading title={`Open Tab in ${browser}`}>
-          You're inside another app's browser, which can't install Tab or send
+        <FlowHeading title={`Open Tab It in ${browser}`}>
+          You're inside another app's browser, which can't install Tab It or send
           you notifications. Copy the address, open it in {browser} and sign in
           with the same email.
         </FlowHeading>
@@ -148,16 +148,16 @@ export function InstallStep({ onDone }: DeviceStepProps) {
                 void promptInstall().then(finish)
               }
             >
-              Install Tab
+              Install Tab It
             </Button>
             {later}
           </>
         }
       >
-        <FlowHeading title="Keep Tab one tap away">
+        <FlowHeading title="Keep Tab It one tap away">
           {platform.os === "desktop"
-            ? "Install Tab on this computer. It opens in its own window."
-            : "Install Tab on your home screen. It opens full screen, like any other app."}
+            ? "Install Tab It on this computer. It opens in its own window."
+            : "Install Tab It on your home screen. It opens full screen, like any other app."}
         </FlowHeading>
         <div className="flex justify-center py-6 md:hidden">
           <AppIcon />
@@ -187,7 +187,7 @@ export function InstallStep({ onDone }: DeviceStepProps) {
       }
     >
       <FlowHeading
-        title={`Add Tab to your ${isIos ? "Home Screen" : "home screen"}`}
+        title={`Add Tab It to your ${isIos ? "Home Screen" : "home screen"}`}
       >
         {isIos
           ? "It opens full screen and can notify you when something changes. You'll stay signed in."
@@ -214,7 +214,7 @@ export function InstallStep({ onDone }: DeviceStepProps) {
               Scroll down and tap <b>Add to Home Screen</b>
             </Instruction>
             <Instruction step={3} icon={<Check />}>
-              Tap <b>Add</b>, then open Tab from your Home Screen
+              Tap <b>Add</b>, then open Tab It from your Home Screen
             </Instruction>
           </>
         ) : (
@@ -293,7 +293,7 @@ export function NotificationsStep({
     >
       <FlowHeading title="Know when you're added to an expense">
         {blocked
-          ? "Notifications are blocked for Tab. You can allow them later in your browser or phone settings."
+          ? "Notifications are blocked for Tab It. You can allow them later in your browser or phone settings."
           : "Get a notification when someone adds an expense with you, pays you back or joins your tab."}
       </FlowHeading>
       <div className="md:hidden">{preview}</div>

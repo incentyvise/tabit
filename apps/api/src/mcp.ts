@@ -140,12 +140,12 @@ export function mountMcp(app: Hono): void {
         userData.getAccessStatus(userId),
       ]);
       if (!hasConsent || account === "missing") {
-        return jsonRpcError(401, "This app was disconnected from Tab. Reconnect to continue.", {
+        return jsonRpcError(401, "This app was disconnected from Tab It. Reconnect to continue.", {
           "WWW-Authenticate": `Bearer error="invalid_token", error_description="access revoked", resource_metadata="${resourceMetadataUrl}"`,
         });
       }
       if (account === "banned") {
-        return jsonRpcError(403, "This Tab account is suspended.");
+        return jsonRpcError(403, "This Tab It account is suspended.");
       }
 
       const limit = await consumeRateLimit(`mcp:${userId}`, MCP_RATE_LIMIT_PER_MIN, 60);

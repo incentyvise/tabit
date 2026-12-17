@@ -290,7 +290,7 @@ function UserDetailPage() {
                       variant="ghost"
                       size="sm"
                       title="Disconnect app?"
-                      description={`${a.label} will lose access to this user's Tab account immediately.`}
+                      description={`${a.label} will lose access to this user's Tab It account immediately.`}
                       confirmLabel="Disconnect"
                       destructive
                       onConfirm={async () => {

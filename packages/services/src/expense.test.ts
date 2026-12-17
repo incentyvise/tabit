@@ -2,6 +2,7 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
 import { expenseService } from "./expense.js";
 import { expense, tab, user as userData } from "data";
 import { notificationService } from "./notification.js";
+import { convertToTabCurrency } from "./fx-rate.js";
 
 vi.mock("./fx-rate.js", () => ({
   convertToTabCurrency: vi.fn(async (input: { originalAmount: number }) => ({
@@ -810,6 +811,125 @@ describe("expenseService", () => {
       if (!result.success) {
         expect(result.error).toBe("No expenses to import");
       }
+    });
+  });
+
+  describe("createBulk with placeholders and other currencies", () => {
+    const withPlaceholder = {
+      ...baseTabDetail,
+      participants: [
+        ...baseTabDetail.participants,
+        { id: "pid-sam", kind: "placeholder", userId: null, displayName: "Sam", user: null },
+      ],
+    };
+    const row = { description: "Dinner", splitType: "custom", expenseDate: "2024-04-15" };
+
+    beforeEach(() => {
+      vi.mocked(tab.isMember).mockResolvedValue(true);
+      vi.mocked(tab.getCurrency).mockResolvedValue("USD");
+      vi.mocked(tab.getWithMembers).mockResolvedValue(withPlaceholder as never);
+      vi.mocked(expense.createBulk).mockResolvedValue(["e1"]);
+    });
+
+    const written = () => vi.mocked(expense.createBulk).mock.calls[0]![0][0]!;
+
+    test("custom split can include a placeholder", async () => {
+      const result = await expenseService.createBulk(
+        "tab1",
+        [
+          {
+            ...row,
+            amount: 30,
+            paidById: "user1",
+            participantIds: ["user1", "pid-sam"],
+            splits: [
+              { userId: "user1", amount: 10 },
+              { userId: "pid-sam", amount: 20 },
+            ],
+          },
+        ],
+        "user1",
+      );
+
+      expect(result).toMatchObject({ success: true, data: { imported: 1, failed: 0 } });
+      expect(written().splits).toEqual([
+        expect.objectContaining({ userId: "user1", participantId: "pid-user1", amount: "10" }),
+        expect.objectContaining({ userId: null, participantId: "pid-sam", amount: "20" }),
+      ]);
+    });
+
+    test("a placeholder can pay, and someone else can owe it all", async () => {
+      const result = await expenseService.createBulk(
+        "tab1",
+        [
+          {
+            ...row,
+            amount: 30,
+            paidByParticipantId: "pid-sam",
+            participantIds: ["user1"],
+            splits: [{ userId: "user1", amount: 30 }],
+          },
+        ],
+        "user1",
+      );
+
+      expect(result).toMatchObject({ success: true, data: { imported: 1 } });
+      expect(written()).toMatchObject({ paidById: null, paidByParticipantId: "pid-sam" });
+    });
+
+    test("splits in the expense's currency are converted and still add up", async () => {
+      const at110: typeof convertToTabCurrency = async (input) => ({
+        success: true,
+        data: { amountTab: Math.round(input.originalAmount * 110) / 100, rateDate: "2024-04-15" },
+      });
+      // Once to cache the day's rate, once for the row.
+      vi.mocked(convertToTabCurrency).mockImplementationOnce(at110).mockImplementationOnce(at110);
+
+      const result = await expenseService.createBulk(
+        "tab1",
+        [
+          {
+            ...row,
+            amount: 10,
+            currency: "EUR",
+            splitsInExpenseCurrency: true,
+            paidById: "user1",
+            participantIds: ["user1", "user2", "pid-sam"],
+            splits: [
+              { userId: "user1", amount: 3.34 },
+              { userId: "user2", amount: 3.33 },
+              { userId: "pid-sam", amount: 3.33 },
+            ],
+          },
+        ],
+        "user1",
+      );
+
+      expect(result).toMatchObject({ success: true, data: { imported: 1 } });
+      expect(written()).toMatchObject({ amount: "11", currency: "EUR", originalAmount: "10" });
+      const sum = written().splits.reduce((a, s) => a + Number(s.amount), 0);
+      expect(sum).toBeCloseTo(11, 5);
+    });
+
+    test("rejects a split naming the same person twice", async () => {
+      const result = await expenseService.createBulk(
+        "tab1",
+        [
+          {
+            ...row,
+            amount: 30,
+            paidById: "user1",
+            participantIds: ["user1", "user2"],
+            splits: [
+              { userId: "user2", amount: 10 },
+              { userId: "pid-user2", amount: 20 },
+            ],
+          },
+        ],
+        "user1",
+      );
+
+      expect(result).toMatchObject({ success: true, data: { imported: 0, failed: 1 } });
     });
   });
 
