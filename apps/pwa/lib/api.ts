@@ -552,13 +552,8 @@ export const api = {
   },
 
   ai: {
-    addExpense: (body: { text: string }) =>
-      mutate(
-        () => orpcClient.ai.addExpense(body),
-        (data): ApiChange | null => {
-          const tabId = (data as { tabId?: unknown }).tabId;
-          return typeof tabId === "string" ? { kind: "tab", tabId } : null;
-        },
-      ),
+    /** Reads expenses out of text for the user to check. Saves nothing. */
+    draftExpense: (body: Parameters<typeof orpcClient.ai.draftExpense>[0]) =>
+      call(async () => ({ result: await orpcClient.ai.draftExpense(body) })),
   },
 };

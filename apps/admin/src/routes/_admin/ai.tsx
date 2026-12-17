@@ -41,7 +41,7 @@ function AiPage() {
     <>
       <PageHeader
         title="AI usage"
-        description="Voice / text expense entry (Gemini). Recorded per call since this console shipped."
+        description="Voice / text expense entry (OpenRouter). Recorded per call since this console shipped."
         actions={
           <Segmented
             value={days}
@@ -57,7 +57,7 @@ function AiPage() {
       <div className="space-y-6">
         <StatGrid>
           <StatCard label="Calls" value={fmtNumber(t.calls)} hint={`${t.users} users`} />
-          <StatCard label="Success rate" value={fmtPercent(t.success, t.calls)} tone="positive" hint={`${t.success} created expenses`} />
+          <StatCard label="Success rate" value={fmtPercent(t.success, t.calls)} tone="positive" hint={`${t.success} understood`} />
           <StatCard label="Ambiguous" value={fmtNumber(t.lowConfidence + t.parseError)} tone="warning" hint="Low confidence or unparseable" />
           <StatCard label="Errors" value={fmtNumber(t.error)} tone={t.error ? "negative" : "default"} />
           <StatCard
@@ -78,7 +78,7 @@ function AiPage() {
               data={daily}
               series={[
                 { key: "success", label: "Success", color: "var(--chart-3)" },
-                { key: "failed", label: "Not created", color: "var(--chart-4)" },
+                { key: "failed", label: "Failed", color: "var(--chart-4)" },
               ]}
             />
           </Section>

@@ -13,7 +13,7 @@ export default mergeConfig(
     },
     test: {
       name: "pwa",
-      include: ["lib/**/*.test.ts", "src/**/*.test.ts"],
+      include: ["{app,lib,src}/**/*.test.{ts,tsx}"],
     },
   }),
 );

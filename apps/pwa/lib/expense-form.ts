@@ -1,4 +1,4 @@
-import { createExpenseSchema } from "models";
+import { createExpenseSchema, type ExpenseDraft } from "models";
 import {
   fieldError,
   formError,
@@ -21,6 +21,48 @@ type ExpenseFormValues = {
   expenseDate: Date;
   participantIds: string[];
 };
+
+/** What the form starts with when it opens on a draft read from text. */
+export function draftFormDefaults(
+  draft: ExpenseDraft,
+  tabParticipants: TabParticipant[],
+): {
+  values: ExpenseFormValues;
+  payerParticipantId: string;
+  splitConfig: SplitConfig | null;
+  /** In the draft's currency; the form stores the tab's. */
+  customSplit: Array<{ userId: string; amount: number }> | null;
+} {
+  const [year, month, day] = draft.date.split("-").map(Number);
+  const picked = new Date(year!, month! - 1, day!);
+  const now = new Date();
+  const isToday = picked.toDateString() === now.toDateString();
+  const { split } = draft;
+  // Split lines go by user id, or participant id for placeholders.
+  const lineId = (participantId: string) =>
+    tabParticipants.find((p) => p.id === participantId)?.userId ?? participantId;
+  return {
+    values: {
+      amount: draft.amount == null ? "" : draft.amount.toFixed(2),
+      currency: draft.currency,
+      description: draft.description,
+      expenseDate: isToday ? now : picked,
+      participantIds: draft.participantIds,
+    },
+    payerParticipantId: draft.payerParticipantId,
+    splitConfig:
+      split.splitType === "percent" || split.splitType === "shares"
+        ? {
+            splitType: split.splitType,
+            splits: split.splits.map((s) => ({ userId: lineId(s.participantId), weight: s.weight })),
+          }
+        : null,
+    customSplit:
+      split.splitType === "custom"
+        ? split.splits.map((s) => ({ userId: lineId(s.participantId), amount: s.amount }))
+        : null,
+  };
+}
 
 type TabParticipant = {
   id: string;

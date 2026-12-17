@@ -1,6 +1,6 @@
 # Plan: better AI expense entry
 
-Written 17 December 2026. Not built yet. It ships as one PR, in the order below. The website work that was planned with it is done: see the [SEO plan](./seo/plan.md).
+Written 17 December 2026 and built the same day. [backend.md](./product/backend.md) describes how it works now. The website work that was planned with it is done: see the [SEO plan](./seo/plan.md).
 
 ## Scope
 
@@ -15,7 +15,7 @@ In the app, AI is only for recording expenses, because every call is paid for by
 - In `packages/rpc/src/procedures/ai.ts`, call `consumeRateLimit` from `queue` (already a dependency) before loading any data. Start with 10 a minute and 100 a day per user, set by environment variables like `MCP_RATE_LIMIT_PER_MIN`.
 - Return `TOO_MANY_REQUESTS` with a message that points to manual entry.
 - Cap `text` at 2,000 characters. It has no maximum now.
-- The limiter allows requests when Redis is down. Set a spending cap in the Google account as the backstop.
+- The limiter allows requests when Redis is down. Set a credit limit on the OpenRouter key as the backstop.
 
 **Uneven splits with placeholders.** The expense service already accepts them. Only the MCP layer refuses.
 
@@ -81,14 +81,19 @@ Extend the model's output and `ExpenseDraft`:
 
 ## Before release
 
-- **Parth:** set a spending cap in the Google AI account.
-- Confirm the starting limits: 10 a minute and 100 a day for each person.
+- **Parth:** set a credit limit on the OpenRouter key.
+
+## Changes from the plan
+
+- The model is DeepSeek V4.1 Flash through OpenRouter, instead of Gemini with a Google key. It gets 97% of the examples right: [ai-model-comparison.md](./ai-model-comparison.md).
+- Answering a question makes no second AI call and doesn't count towards the limits.
+- The form converts custom amounts with the helper the split dialog already uses. The MCP and import code keep their own.
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
 | The model gets an amount wrong | Nothing saves without a check, and the server validates totals |
-| AI costs grow | Limits per person, a spending cap, and a monthly look at `ai_usage_event` |
-| Follow-up questions mean more calls | At most two per expense, and they count towards the limits |
+| AI costs grow | Limits per person, a credit limit on the key, and a monthly look at `ai_usage_event` |
+| Follow-up questions mean more calls | Answers reuse the first reading, so they cost nothing |
 | Older installed apps break | `ai.addExpense` stays until nobody calls it |

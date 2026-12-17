@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useSearchParams } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,10 +15,20 @@ import { useSpeechRecognition } from "@/lib/use-speech-recognition";
 import { useSpeechRecognitionSettings } from "@/lib/use-speech-recognition-settings";
 import { vibrate } from "@/lib/vibrate";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  ExpenseAddedDialog,
-  type ExpenseCreatedCloseReason,
-} from "@/components/expense-added-dialog";
+import { AiQuestion } from "./ai-question";
+import { AiDraftReview } from "./ai-draft-review";
+import { AI_TEXT_MAX, type AiParsedExpense, type DraftQuestion, type ExpenseDraft } from "models";
+
+/** Where the user is: typing, answering a question, or checking drafts. */
+type Step =
+  | { kind: "input" }
+  | {
+      kind: "question";
+      question: DraftQuestion;
+      parsed: AiParsedExpense[];
+      answers: Record<string, string>;
+    }
+  | { kind: "review"; drafts: ExpenseDraft[] };
 
 type LogExpenseAIProps = {
   onSuccess: () => void;
@@ -36,20 +47,9 @@ export function LogExpenseAI({
   const [aiInputText, setAiInputText] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [aiSuccessResult, setAiSuccessResult] = useState<{
-    expenseId: string;
-    tabId: string;
-    amount: number;
-    description: string;
-    tabName: string;
-    currency?: string;
-    participants: Array<{
-      userId: string;
-      name: string | null;
-      paid?: number;
-      owes?: number;
-    }>;
-  } | null>(null);
+  const [step, setStep] = useState<Step>({ kind: "input" });
+  const [searchParams] = useSearchParams();
+  const tabId = searchParams.get("tabId") ?? undefined;
   const aiFormRef = useRef<HTMLFormElement>(null);
   const aiTextareaRef = useRef<HTMLTextAreaElement>(null);
   const voiceInputBaseRef = useRef("");
@@ -71,11 +71,11 @@ export function LogExpenseAI({
   });
 
   useEffect(() => {
-    if (isSupported && !aiLoading && voiceSettings.autoStart) {
+    if (isSupported && voiceSettings.autoStart) {
       voiceInputBaseRef.current = "";
       startVoice();
     }
-  }, [isSupported, aiLoading, startVoice, voiceSettings.autoStart]);
+  }, [isSupported, startVoice, voiceSettings.autoStart]);
 
   const handleToggleVoice = () => {
     if (!isSupported) {
@@ -89,76 +89,92 @@ export function LogExpenseAI({
     toggleVoice();
   };
 
-  function handleCreatedClose(reason: ExpenseCreatedCloseReason) {
-    setAiSuccessResult(null);
-    // "edit" navigates in ExpenseAddedDialog; calling onSuccess would navigate("/tabs") and override that.
-    if (reason === "dismiss") {
-      onSuccess();
+  /** Without an answer this is an AI call; with one it only continues the last. */
+  async function readText(answered?: {
+    parsed: AiParsedExpense[];
+    answers: Record<string, string>;
+  }) {
+    const text = aiInputText.trim();
+    if (!text || aiLoading) return;
+    if (isListening) toggleVoice();
+    setAiLoading(true);
+    setAiError(null);
+    const response = await api.ai.draftExpense({
+      text,
+      tabId,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...answered,
+    });
+    setAiLoading(false);
+    if (!response.success) {
+      setAiError(response.error);
+      return;
     }
-    if (reason === "add-another") {
-      setAiInputText("");
-      setAiError(null);
-      voiceInputBaseRef.current = "";
-      vibrate(50);
-      queueMicrotask(() => aiTextareaRef.current?.focus());
-      if (isSupported && voiceSettings.autoStart) {
-        startVoice();
-      }
-    }
+    vibrate(50);
+    const { result } = response;
+    setStep(
+      result.kind === "draft"
+        ? { kind: "review", drafts: result.drafts }
+        : {
+            kind: "question",
+            question: result.question,
+            parsed: result.parsed,
+            answers: answered?.answers ?? {},
+          },
+    );
+  }
+
+  /** Back to the text, which is still there. */
+  function backToText() {
+    setStep({ kind: "input" });
+    setAiError(null);
+  }
+
+  function startOver() {
+    backToText();
+    setAiInputText("");
+    voiceInputBaseRef.current = "";
+    if (isSupported && voiceSettings.autoStart) startVoice();
+  }
+
+  if (step.kind === "review") {
+    return (
+      <AiDraftReview
+        drafts={step.drafts}
+        currentUserId={currentUserId}
+        onBack={backToText}
+        onAddAnother={startOver}
+        onDone={onSuccess}
+      />
+    );
+  }
+
+  if (step.kind === "question") {
+    return (
+      <AiQuestion
+        key={step.question.key}
+        text={aiInputText.trim()}
+        question={step.question}
+        loading={aiLoading}
+        error={aiError}
+        onBack={backToText}
+        onAnswer={(answer) =>
+          void readText({
+            parsed: step.parsed,
+            answers: { ...step.answers, [step.question.key]: answer },
+          })
+        }
+      />
+    );
   }
 
   return (
-    <>
-      <ExpenseAddedDialog
-        open={!!aiSuccessResult}
-        onOpenChange={(open) => {
-          if (!open) setAiSuccessResult(null);
-        }}
-        expenseId={aiSuccessResult?.expenseId ?? ""}
-        tabId={aiSuccessResult?.tabId ?? ""}
-        amount={aiSuccessResult?.amount ?? 0}
-        description={aiSuccessResult?.description ?? ""}
-        tabName={aiSuccessResult?.tabName ?? ""}
-        currency={aiSuccessResult?.currency}
-        participants={aiSuccessResult?.participants ?? []}
-        currentUserId={currentUserId}
-        onCloseReason={handleCreatedClose}
-      />
-      <form
+    <form
       ref={aiFormRef}
       className="space-y-4"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        const text = aiInputText.trim();
-        if (!text || aiLoading) return;
-        setAiLoading(true);
-        setAiError(null);
-        const result = await api.ai.addExpense({ text });
-        setAiLoading(false);
-        if (
-          result.success &&
-          result.expenseId &&
-          result.tabId &&
-          result.amount != null &&
-          result.description &&
-          result.tabName
-        ) {
-          vibrate(100);
-          setAiSuccessResult({
-            expenseId: result.expenseId,
-            tabId: result.tabId,
-            amount: result.amount,
-            description: result.description,
-            tabName: result.tabName,
-            currency: result.currency,
-            participants: result.participants ?? [],
-          });
-          setAiInputText("");
-        } else if (!result.success) {
-          setAiError(result.error);
-        } else {
-          setAiError("Failed to add expense");
-        }
+        void readText();
       }}
     >
       <div className="flex flex-col gap-3">
@@ -197,10 +213,12 @@ export function LogExpenseAI({
                 }
               }
             }}
+            maxLength={AI_TEXT_MAX}
+            aria-label="Describe the expense"
             placeholder={
               isListening
                 ? "Speak your expense..."
-                : "50 dinner with Sam at Olive Garden"
+                : "50 dinner with Sam yesterday, I had 20"
             }
             className="flex min-h-[100px] w-full rounded-md border border-input bg-input-bg px-3 py-2 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-ring-offset disabled:cursor-not-allowed disabled:opacity-50 md:text-sm resize-none"
             disabled={aiLoading}
@@ -250,17 +268,16 @@ export function LogExpenseAI({
           {aiLoading ? (
             <>
               <Loader2 className="h-4 w-4 text-foreground animate-spin" />
-              Understanding...
+              Reading...
             </>
           ) : (
             <>
               <CornerDownLeft className="h-4 w-4" />
-              Add expense
+              Continue
             </>
           )}
         </Button>
       </div>
     </form>
-    </>
   );
 }

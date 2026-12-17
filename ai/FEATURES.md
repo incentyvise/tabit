@@ -49,7 +49,8 @@ A running list of features in the app.
 - Search tab expenses by description (collapsible search next to the filter; server-side, debounced; results are expenses only)
 - Log Expense page (/expense/new) with AI/Manual pill slider; bottom nav plus opens page
 - Unified add-expense flow with AI/Manual tabs; preference persisted in user preferences
-- AI-powered voice expense creation
+- AI expense entry by text or voice: reads uneven splits, dates, currencies and several expenses at once, asks when something is unclear, then opens the filled-in form. Nothing is saved until you tap Add expense
+- AI entry is limited to 10 requests a minute and 100 a day per person
 - Emoji reactions on expenses (add, remove, full emoji picker)
 - New-expense notifications (push and real-time) name the **payer** (who paid), not only whoever logged the expense
 - Notifications when someone reacts to an expense you're part of

@@ -15,11 +15,14 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc",
-    "check": "tsc --noEmit"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "eval:ai": "tsx src/ai/eval/run.ts"
   },
   "dependencies": {
-    "@ai-sdk/google": "^3.0.0",
+    "@openrouter/ai-sdk-provider": "^2.10.0",
     "@orpc/server": "^1.10.0",
     "ai": "^6.0.116",
     "auth": "workspace:*",
@@ -33,6 +36,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.0.0"
+    "tsx": "^4.19.0",
+    "typescript": "^5.0.0",
+    "vitest": "^3.2.4"
   }
 }

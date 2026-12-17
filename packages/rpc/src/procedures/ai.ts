@@ -1,29 +1,24 @@
 import { z } from "zod";
-import { generateText, Output } from "ai";
-import { google } from "@ai-sdk/google";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { admin as adminData, tab as tabData, user as userData } from "data";
+import { AI_MAX_EXPENSES, AI_TEXT_MAX, draftExpenseInputSchema, type AiParsedExpense, type DraftExpenseResult } from "models";
 import { log } from "otel";
 import { expenseService } from "services";
 import { authed } from "../auth-middleware.js";
 import { ORPCError } from "@orpc/server";
+import { extractExpenses } from "../ai/extract.js";
+import { requireAiAllowance } from "../ai/limits.js";
+import { AI_MODEL, aiModel } from "../ai/model.js";
+import { resolveDrafts, tidyDescription } from "../ai/resolve.js";
+import { parseValidIanaZone } from "../request-timezone.js";
 import { unwrap } from "../utils.js";
 
-function formatDescription(description: string): string {
-  return description
-    .trim()
-    .replace(/\s+/g, " ")
-    .split(" ")
-    .map((word) =>
-      word.length > 0
-        ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-        : word,
-    )
-    .join(" ");
-}
-
-const AI_MODEL = "gemini-2.5-flash-lite";
-
 type AiOutcome = "success" | "low_confidence" | "parse_error" | "error";
+
+function isNoObjectError(err: unknown): boolean {
+  if (NoObjectGeneratedError.isInstance(err)) return true;
+  return err instanceof Error && err.message.includes("No object generated");
+}
 
 const parsedExpenseSchema = z.object({
   tabId: z.string(),
@@ -36,10 +31,112 @@ const parsedExpenseSchema = z.object({
 });
 
 export const aiProcedures = {
+  /**
+   * Reads expenses out of text for the user to check. Never saves one: the app
+   * opens the draft in the normal form. Answering a question sends `parsed`
+   * back, so only the first request pays for an AI call.
+   */
+  draftExpense: authed
+    .input(draftExpenseInputSchema)
+    .handler(async ({ context, input }): Promise<DraftExpenseResult> => {
+      const userId = context.userId!;
+      if (!input.parsed) await requireAiAllowance(userId);
+
+      const [allTabs, me] = await Promise.all([
+        tabData.getPeopleForUserTabs(userId),
+        userData.getById(userId),
+      ]);
+      const tabs = allTabs.filter((t) => t.people.length > 1 && t.people.some((p) => p.userId === userId));
+      if (tabs.length === 0) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Add a friend or create a tab first to add expenses.",
+        });
+      }
+      const timeZone =
+        parseValidIanaZone(input.timeZone) ?? parseValidIanaZone(me?.timezone) ?? "UTC";
+      const now = new Date();
+
+      const resolve = (parsed: AiParsedExpense[]) =>
+        resolveDrafts(parsed, {
+          userId,
+          tabs,
+          defaultTabId: input.tabId,
+          timeZone,
+          now,
+          answers: input.answers ?? {},
+        });
+
+      let parsed = input.parsed;
+      if (!parsed) {
+        const startedAt = Date.now();
+        const record = (
+          outcome: AiOutcome,
+          extra?: { usage?: { inputTokens?: number; outputTokens?: number }; errorMessage?: string },
+        ) => {
+          void adminData
+            .recordAiUsage({
+              userId,
+              feature: "draft_expense",
+              outcome,
+              model: AI_MODEL,
+              inputChars: input.text.length,
+              inputTokens: extra?.usage?.inputTokens ?? null,
+              outputTokens: extra?.usage?.outputTokens ?? null,
+              latencyMs: Date.now() - startedAt,
+              errorMessage: extra?.errorMessage?.slice(0, 500) ?? null,
+            })
+            .catch((err) => log("warn", "Failed to record AI usage", { error: String(err) }));
+        };
+        const notUnderstood = () =>
+          new ORPCError("BAD_REQUEST", {
+            message: "I couldn't find an expense in that. Try something like: 50 dinner with Sam.",
+          });
+        try {
+          const result = await extractExpenses(input.text, tabs, userId, timeZone, now);
+          parsed = result.parsed;
+          const usage = result.usage;
+          if (parsed.length === 0) record("parse_error", { usage, errorMessage: "No expense in the text" });
+          else if (parsed.length > AI_MAX_EXPENSES) {
+            record("parse_error", { usage, errorMessage: `${parsed.length} expenses in one text` });
+          } else {
+            const first = resolve(parsed);
+            // Names stay out of the log: only which field was unclear.
+            const note = first.kind === "question" ? `Asked for the ${first.question.field}` : undefined;
+            record("success", { usage, errorMessage: note });
+            return first;
+          }
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          if (isNoObjectError(err)) {
+            record("parse_error", { errorMessage });
+            throw notUnderstood();
+          }
+          record("error", { errorMessage });
+          throw new ORPCError("INTERNAL_SERVER_ERROR", {
+            message: "Something went wrong reading that. Try again, or add it in Manual.",
+          });
+        }
+        if (parsed.length === 0) throw notUnderstood();
+        if (parsed.length > AI_MAX_EXPENSES) {
+          throw new ORPCError("BAD_REQUEST", {
+            message: `That's ${parsed.length} expenses. Add up to ${AI_MAX_EXPENSES} at a time.`,
+          });
+        }
+      }
+
+      return resolve(parsed);
+    }),
+
+  /**
+   * Saves straight away, with an equal split. Only installed versions from
+   * before `draftExpense` call it. Remove once `ai_usage_event` shows no
+   * `add_expense` for 30 days.
+   */
   addExpense: authed
-    .input(z.object({ text: z.string().min(1) }))
+    .input(z.object({ text: z.string().min(1).max(AI_TEXT_MAX) }))
     .handler(async ({ context, input }) => {
       const userId = context.userId!;
+      await requireAiAllowance(userId);
 
       const [friends, tabs, currentUserRow] = await Promise.all([
         tabData.getDirectTabsForUser(userId),
@@ -164,7 +261,7 @@ CRITICAL - Confidence and ambiguity:
 
       try {
         const { output, usage: callUsage } = await generateText({
-          model: google(AI_MODEL),
+          model: aiModel(),
           system: systemPrompt,
           prompt: userPrompt,
           output: Output.object({
@@ -184,16 +281,18 @@ CRITICAL - Confidence and ambiguity:
           throw new ORPCError("BAD_REQUEST", { message: reason });
         }
 
+        // The model often lists only the payer when nobody else is named. That means everyone.
+        const onlyPayer = output.participantIds?.every((id) => id === output.paidById);
         const data = unwrap(
           await expenseService.create(
             {
               tabId: output.tabId,
               paidById: output.paidById,
               amount: output.amount,
-              description: formatDescription(output.description),
+              description: tidyDescription(output.description),
               splitType: "equal",
               expenseDate: new Date(),
-              participantIds: output.participantIds,
+              participantIds: onlyPayer ? undefined : output.participantIds,
             },
             userId,
           ),
@@ -218,10 +317,7 @@ CRITICAL - Confidence and ambiguity:
           throw err;
         }
         const errMsg = err instanceof Error ? err.message : String(err);
-        if (
-          errMsg.includes("NoObjectGeneratedError") ||
-          errMsg.includes("No object generated")
-        ) {
+        if (isNoObjectError(err)) {
           recordUsage("parse_error", { errorMessage: errMsg });
           throw new ORPCError("BAD_REQUEST", {
             message:

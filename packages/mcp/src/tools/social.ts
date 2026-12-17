@@ -129,7 +129,7 @@ export const socialTools = [
     name: "add_placeholder",
     title: "Add someone without a Tab account",
     description:
-      "Adds a named placeholder to a group tab for someone who isn't on Tab yet. They can be included in equal splits and settlements, and merged into their real account later from the app.",
+      "Adds a named placeholder to a group tab for someone who isn't on Tab yet. They can be included in any split and in settlements, and merged into their real account later from the app.",
     scope: "write",
     input: z.object({
       tab: tabRef,

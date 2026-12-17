@@ -113,8 +113,8 @@ export function LogExpensePage() {
         <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center">
           <p className="font-medium">Add someone to split with first</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-            Then you can type or say things like "50 dinner with Sam" and it's
-            added to the right tab.
+            Then you can type or say things like "50 dinner with Sam", and check
+            the details before saving.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button asChild size="lg">

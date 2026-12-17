@@ -33,21 +33,12 @@ const splitLine = z.object({
 const SPLIT_HELP =
   "Split rules: equal (default) divides among `participants` (default: everyone in the tab). " +
   "custom/percent/shares need `splits` with one line per person (custom amounts are in the expense's `currency` and must add up to `amount`; percents to 100). " +
-  "Placeholders (people not on Tab yet) can only be in equal splits.";
+  "Placeholders (people not on Tab yet) work in every kind of split.";
 
 type SplitLine = z.infer<typeof splitLine>;
 
 function badInput(e: unknown): never {
   throw new ToolError(e instanceof Error ? e.message : String(e));
-}
-
-function requireMemberUser(p: Participant, splitType: string): string {
-  if (!p.userId || p.kind === "placeholder") {
-    throw new ToolError(
-      `${participantName(p)} is a placeholder; ${splitType} splits only work with people who have a Tab account. Use an equal split or ask the user.`,
-    );
-  }
-  return p.userId;
 }
 
 /** Turns friendly split arguments into the service's `splits`/`participantIds`. */
@@ -71,7 +62,8 @@ function buildSplit(
   }
   const lines = splits.map((line) => {
     const p = resolveParticipant(t, line.person, userId, true);
-    const uid = requireMemberUser(p, splitType);
+    // Placeholders have no account, so their line carries the participant id.
+    const uid = p.userId ?? p.id;
     if (splitType === "custom") {
       if (line.amount === undefined) throw new ToolError(`Missing amount for ${participantName(p)}.`);
       return { participantId: p.id, userId: uid, amount: line.amount };
