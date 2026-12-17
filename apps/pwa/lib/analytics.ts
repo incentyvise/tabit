@@ -7,8 +7,8 @@ import { getPlatform, platformLabel } from "@/lib/platform";
  * ("/tabs/$tabId") and allowlisted query params ever leave the device. No user
  * id, name or email is sent. Does nothing unless both env vars are set.
  */
-const SCRIPT_URL = import.meta.env.NEXT_PUBLIC_RYBBIT_SCRIPT_URL;
-const SITE_ID = import.meta.env.NEXT_PUBLIC_PWA_RYBBIT_SITE_ID;
+const SCRIPT_URL = import.meta.env.VITE_RYBBIT_SCRIPT_URL;
+const SITE_ID = import.meta.env.VITE_RYBBIT_SITE_ID;
 
 const ALLOWED_PARAMS = new Set([
   "ref",
