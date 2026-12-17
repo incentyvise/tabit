@@ -10,8 +10,10 @@ import { ArrowLeft, Search } from "lucide-react";
 import { TabListSkeleton, FormPageSkeleton } from "@/components/page-skeletons";
 import { Input } from "@/components/ui/input";
 import { TabListItem, type TabListItemData } from "@/components/tab-list-item";
-import { staggerContainer, staggerItemAt, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
+import { StaggerItem } from "@/components/motion/stagger-item";
+import { StaggerList } from "@/components/motion/stagger-list";
+import { QueryErrorCard, QueryErrorInline } from "@/components/query-error";
 import { friendsQuery, tabQuery, tabsQuery } from "@/lib/queries";
 
 type LogExpenseManualProps = {
@@ -40,9 +42,25 @@ export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
     }
   }, [tabIdFromParams]);
 
-  const { data: friends, isLoading: friendsLoading } = useQuery(friendsQuery());
+  const {
+    data: friends,
+    isLoading: friendsLoading,
+    isError: friendsError,
+    refetch: refetchFriends,
+  } = useQuery(friendsQuery());
 
-  const { data: tabs, isLoading: tabsLoading } = useQuery(tabsQuery());
+  const {
+    data: tabs,
+    isLoading: tabsLoading,
+    isError: tabsError,
+    refetch: refetchTabs,
+  } = useQuery(tabsQuery());
+  const friendsFailed = friendsError && !friends;
+  const tabsFailed = tabsError && !tabs;
+  const retryFailed = () => {
+    if (friendsFailed) void refetchFriends();
+    if (tabsFailed) void refetchTabs();
+  };
 
   const effectiveTabId =
     selectedTabId ??
@@ -109,7 +127,6 @@ export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
   );
 
   const isLoading = tabsLoading || friendsLoading;
-  const listInitial = useListEntrance("log-expense-tabs");
   const hasAnyTabs = (tabs?.length ?? 0) > 0 || (friends?.length ?? 0) > 0;
 
   return (
@@ -128,6 +145,17 @@ export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
               className="py-2"
             >
               <TabListSkeleton count={5} />
+            </motion.div>
+          ) : !hasAnyTabs && (friendsFailed || tabsFailed) ? (
+            <motion.div
+              key="error"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="py-4"
+            >
+              <QueryErrorCard onRetry={retryFailed} />
             </motion.div>
           ) : !hasAnyTabs ? (
             <motion.div
@@ -169,22 +197,30 @@ export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
                   className="pl-9"
                 />
               </div>
+              {(friendsFailed || tabsFailed) && (
+                <QueryErrorInline
+                  message={
+                    friendsFailed
+                      ? "Couldn't load your friends"
+                      : "Couldn't load your group tabs"
+                  }
+                  onRetry={retryFailed}
+                />
+              )}
               <div className="flex flex-col gap-3 overflow-y-auto">
                 {filteredTabs.length === 0 ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     No tabs match your search
                   </p>
                 ) : (
-                  <motion.div
+                  <StaggerList
+                    listId="log-expense-tabs"
                     className="flex w-full flex-col gap-3"
-                    variants={staggerContainer}
-                    initial={listInitial}
-                    animate="animate"
                   >
                     {filteredTabs.map((item, i) => (
-                      <motion.div
+                      <StaggerItem
                         key={item.id}
-                        variants={staggerItemAt(i)}
+                        index={i}
                         className="w-full"
                       >
                         <AnimatedCard className="w-full">
@@ -194,9 +230,9 @@ export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
                             onClick={() => setSelectedTabId(item.id)}
                           />
                         </AnimatedCard>
-                      </motion.div>
+                      </StaggerItem>
                     ))}
-                  </motion.div>
+                  </StaggerList>
                 )}
               </div>
             </motion.div>

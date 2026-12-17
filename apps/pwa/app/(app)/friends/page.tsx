@@ -24,9 +24,10 @@ import { UserAvatar } from "@/components/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabListSkeleton } from "@/components/page-skeletons";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
-import { staggerContainer, staggerItemAt, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
+import { StaggerItem } from "@/components/motion/stagger-item";
+import { StaggerList } from "@/components/motion/stagger-list";
+import { QueryErrorCard } from "@/components/query-error";
 import { PokeIcon } from "@/components/icons/poke-icon";
 import { TabListItem } from "@/components/tab-list-item";
 import { authClient } from "@/lib/auth-client";
@@ -54,12 +55,14 @@ export function FriendsPage() {
   const [rejectRequestId, setRejectRequestId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<FriendSort>("recent");
   const navigate = useNavigate();
-  const listInitial = useListEntrance("friends");
   const { data: session } = authClient.useSession();
   const currentUserId = session?.user?.id ?? "";
-  const { data: friendsData, isPending: friendsPending } = useQuery(
-    friendsQuery(),
-  );
+  const {
+    data: friendsData,
+    isPending: friendsPending,
+    isError: friendsError,
+    refetch: refetchFriends,
+  } = useQuery(friendsQuery());
   const friends = useMemo(
     () =>
       (friendsData ?? []) as Array<{
@@ -105,13 +108,21 @@ export function FriendsPage() {
 
   async function handleAccept(requestId: string) {
     const result = await api.friends.acceptRequest(requestId);
-    if (result.success && result.friendTabId) {
+    if (!result.success) {
+      toast.error(result.error ?? "Failed to accept request");
+      return;
+    }
+    if (result.friendTabId) {
       navigate(`/tabs/${result.friendTabId}`);
     }
   }
 
   async function handleReject(requestId: string) {
-    await api.friends.rejectRequest(requestId);
+    const result = await api.friends.rejectRequest(requestId);
+    if (!result.success) {
+      toast.error(result.error ?? "Failed to reject request");
+      return;
+    }
     setRejectRequestId(null);
   }
 
@@ -293,19 +304,19 @@ export function FriendsPage() {
           </div>
           {friendsPending ? (
             <TabListSkeleton />
+          ) : friendsError && !friendsData ? (
+            <QueryErrorCard onRetry={() => void refetchFriends()} />
           ) : !friends || friends.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">
               No friends yet. Use the add button above to add one.
             </p>
           ) : (
-            <motion.div
+            <StaggerList
+              listId="friends"
               className="flex flex-col gap-3"
-              variants={staggerContainer}
-              initial={listInitial}
-              animate="animate"
             >
               {sortedFriends.map((f, i) => (
-                <motion.div key={f.id} variants={staggerItemAt(i)}>
+                <StaggerItem key={f.id} index={i}>
                   <AnimatedCard>
                     <TabListItem
                       item={{
@@ -345,9 +356,9 @@ export function FriendsPage() {
                       }}
                     />
                   </AnimatedCard>
-                </motion.div>
+                </StaggerItem>
               ))}
-            </motion.div>
+            </StaggerList>
           )}
         </section>
       </div>
