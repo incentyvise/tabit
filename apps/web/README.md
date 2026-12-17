@@ -12,7 +12,7 @@ pnpm start:web    # serves dist in Cloudflare's local runtime, with the real hea
 
 - `src/pages`: one file per page. `src/layouts/Base.astro` sets the title, canonical URL, and share tags.
 - `src/lib/config.ts`: names and links. `src/lib/home-content.ts`: homepage copy, comparison table, FAQ.
-- `src/content/pages`: guides and comparisons as MDX. The file path is the URL. Frontmatter holds the title, answer, FAQ, related pages, signup `ref`, and the `group` and `order` that place it on `/guides` and in the footer. Set `updated` when you change one. `src/lib/links.test.ts` fails on broken links and on guides that few others link to.
+- `src/content/pages`: guides and comparisons as MDX. The file path is the URL. Frontmatter holds the title, answer, `short` (the answer in a few words, shown on `/guides`), FAQ, related pages, signup `ref`, and the `group` and `order` that place it on `/guides` and in the footer. Set `updated` when you change one. `src/lib/links.test.ts` fails on broken links and on guides that few others link to.
 - `src/lib/competitors.ts`: what other apps offer. Every comparison table reads from it. Recheck the sources every quarter and move `checkedAt`.
 - `src/lib/tools.ts`, `src/components/tools`, `src/lib/calculators.ts`: the calculators' copy, forms (Preact) and maths. The trip calculator imports `simplifyDebts` from `packages/shared/src`, so no package build is needed first.
 - `src/content/blog`: posts as MDX. Set `updated` when you change one; it feeds the page, structured data, and sitemap.

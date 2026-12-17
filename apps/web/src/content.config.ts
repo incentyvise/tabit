@@ -35,6 +35,8 @@ const pages = defineCollection({
     heading: z.string(),
     /** Short name for breadcrumbs, links, and lists. */
     name: z.string(),
+    /** The answer in a few words, shown beside the name on /guides. */
+    short: z.string().max(36),
     /** Answers the search in two or three sentences, right under the heading. */
     answer: z.string(),
     date: z.coerce.date(),

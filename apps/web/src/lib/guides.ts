@@ -25,6 +25,7 @@ export async function getGuideGroups() {
 export const guideLink = ({ id, data }: Guide) => ({
   path: `/${id}`,
   name: data.name,
+  short: data.short,
   description: data.description,
 });
 
