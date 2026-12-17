@@ -1,4 +1,5 @@
 ---
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import Button from "@/components/Button.astro";
 import Base from "@/layouts/Base.astro";
 import { site } from "@/lib/config";
@@ -9,8 +10,9 @@ import { site } from "@/lib/config";
   description="Tab It is free forever. If it's saved you from a paywall, a $5 donation helps keep the servers running."
   path="/support"
 >
-  <div class="wrap py-16 sm:py-24">
-    <h1 class="display max-w-3xl text-5xl sm:text-7xl">Tab It is free. It'll stay that way.</h1>
+  <div class="wrap pt-6 pb-16 sm:pt-8 sm:pb-24">
+    <Breadcrumbs items={[{ name: "Support the project", path: "/support" }]} />
+    <h1 class="display mt-8 max-w-3xl sm:mt-12 text-5xl sm:text-7xl">Tab It is free. It'll stay that way.</h1>
     <div class="prose mt-8 max-w-2xl">
       <p>
         No limits, no upgrade prompts, no paywall. I built Tab It because Splitwise got greedy and I

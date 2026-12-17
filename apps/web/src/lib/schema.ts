@@ -120,13 +120,22 @@ export const postSchema = (post: PostMeta) => ({
         logo: `${site.url}/icon-192x192.png`,
       },
     },
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: site.name, item: site.url },
-        { "@type": "ListItem", position: 2, name: "Blog", item: `${site.url}/blog` },
-        { "@type": "ListItem", position: 3, name: post.title, item: post.url },
-      ],
-    },
   ],
+});
+
+export interface Crumb {
+  name: string;
+  path: string;
+}
+
+/** Structured data for a breadcrumb trail. */
+export const breadcrumbSchema = (trail: Crumb[]) => ({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: trail.map(({ name, path }, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name,
+    item: new URL(path, site.url).href,
+  })),
 });

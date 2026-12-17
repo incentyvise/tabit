@@ -5,6 +5,7 @@ import Button from "@/components/Button.astro";
 import Comparison from "@/components/Comparison.astro";
 import HeroTab from "@/components/HeroTab.astro";
 import ImportPreview from "@/components/ImportPreview.astro";
+import SpendingChart from "@/components/SpendingChart.astro";
 import Base from "@/layouts/Base.astro";
 import { signupUrl, site } from "@/lib/config";
 import { faqs, featureGroups, importSteps } from "@/lib/home-content";
@@ -85,7 +86,18 @@ import { homeSchema } from "@/lib/schema";
       languages, or type it if you're somewhere quiet.
     </p>
 
-    <div class="mt-20 grid gap-x-10 gap-y-14 md:grid-cols-3">
+    <div class="mt-24 grid gap-10 sm:mt-32 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
+      <div>
+        <h2 class="display text-4xl sm:text-6xl">See who's been paying</h2>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed">
+          Every tab has a spending chart, split by who paid. Look at this week, this month, the year or
+          all time, as bars or a donut. Splitwise keeps its charts in Pro.
+        </p>
+      </div>
+      <SpendingChart />
+    </div>
+
+    <div class="mt-24 grid gap-x-10 gap-y-14 sm:mt-32 md:grid-cols-3">
       {featureGroups.map(({ title, features }) => (
         <div>
           <h3 class="display text-3xl">{title}</h3>

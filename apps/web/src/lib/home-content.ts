@@ -176,10 +176,6 @@ export const featureGroups = [
         description: "Nudge a friend who owes you. You pick the tone.",
       },
       {
-        title: "Spending charts",
-        description: "See how much a tab has spent, and who paid for it.",
-      },
-      {
         title: "Search",
         description: "Find that dinner from March by name.",
       },

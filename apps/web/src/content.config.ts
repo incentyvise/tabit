@@ -12,6 +12,14 @@ const blog = defineCollection({
     author: z.string().default("Parth Koshti"),
     /** Share image, as a path in public/. */
     image: z.string().default("/opengraph.png"),
+    /** Optional figures from the post, shown as a bill beside its title. */
+    bill: z
+      .object({
+        title: z.string(),
+        rows: z.array(z.object({ label: z.string(), value: z.string() })),
+        total: z.object({ label: z.string(), value: z.string() }),
+      })
+      .optional(),
   }),
 });
 

@@ -1,17 +1,22 @@
 ---
+import { ArrowUp, Plus } from "@lucide/astro";
 import { site } from "@/lib/config";
 
+// `tool` is the title the MCP server gives the tool Claude would use.
 const chat = [
   {
-    ask: "I paid €84 for dinner. Split it four ways in Lisbon.",
-    reply: "Added Dinner, €84, paid by you. Everyone's share is €21.",
+    ask: "I paid €84 for dinner in Lisbon.",
+    tool: "Add an expense",
+    reply: "Added Dinner, €84, split four ways. Each share is €21.",
   },
   {
-    ask: "How much have we spent on groceries this month?",
+    ask: "What did groceries cost us this month?",
+    tool: "Expense totals",
     reply: "€212 across 5 expenses in Roomies. Your share is €53.",
   },
   {
-    ask: "Remind Sam to pay me back. Be nice about it.",
+    ask: "Remind Sam to pay me back, nicely.",
+    tool: "Remind a friend to pay",
     reply: "Sent Sam a gentle reminder.",
   },
 ];
@@ -69,19 +74,30 @@ const controls = [
         </dl>
       </div>
 
-      <figure class="rounded-2xl bg-ink p-5 sm:p-7" aria-label="Example conversation with an AI app connected to Tab It">
-        <ol class="space-y-7">
-          {chat.map(({ ask, reply }) => (
-            <li class="space-y-3">
-              <p class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-4 py-2.5 leading-snug text-balance text-white">
+      <figure class="claude overflow-hidden rounded-2xl" aria-label="Example conversation in Claude, connected to Tab It">
+        <ol class="space-y-7 px-4 pt-5 pb-7 sm:px-6 sm:pt-6">
+          {chat.map(({ ask, tool, reply }) => (
+            <li>
+              <p class="ask ml-auto w-fit max-w-[85%] rounded-xl px-4 py-2.5 leading-normal">
                 <span class="sr-only">You: </span>{ask}
               </p>
-              <p class="max-w-[85%] leading-relaxed text-text">
-                <span class="sr-only">AI app: </span>{reply}
+              <p class="quiet mt-5 flex items-center gap-2 text-sm">
+                <img src="/icon-192x192.png" alt="" width="20" height="20" loading="lazy" class="size-5 rounded" />
+                <span class="sr-only">Claude used Tab: </span>{tool}
+              </p>
+              <p class="reply mt-2">
+                <span class="sr-only">Claude: </span>{reply}
               </p>
             </li>
           ))}
         </ol>
+        <div class="composer mx-3 mb-3 rounded-2xl p-3 sm:mx-4 sm:mb-4" aria-hidden="true">
+          <p class="quiet px-1">Reply to Claude...</p>
+          <div class="mt-4 flex items-center justify-between">
+            <Plus class="quiet size-5" />
+            <span class="send flex size-8 items-center justify-center rounded-lg"><ArrowUp class="size-4" /></span>
+          </div>
+        </div>
       </figure>
     </div>
 
@@ -95,6 +111,38 @@ const controls = [
     </dl>
   </div>
 </section>
+
+<style>
+  /* Claude's dark theme, so the example looks like the app people will use. */
+  .claude {
+    background: #262624;
+    color: #faf9f5;
+  }
+
+  .ask {
+    background: #141413;
+  }
+
+  .reply {
+    font-family: ui-serif, Charter, Cambria, "Noto Serif", serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  .quiet {
+    color: #a6a39a;
+  }
+
+  .composer {
+    border: 1px solid #3e3e3a;
+    background: #30302e;
+  }
+
+  .send {
+    background: #c96442;
+    color: #fff;
+  }
+</style>
 
 <script>
   class CopyAddress extends HTMLElement {

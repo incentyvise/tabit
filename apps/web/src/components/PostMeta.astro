@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { formatDate, isoDate, readingMinutes } from "@/lib/blog";
+
+interface Props {
+  post: CollectionEntry<"blog">;
+}
+
+const { post } = Astro.props;
+---
+
+<p class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+  <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+  <span>{readingMinutes(post)} min read</span>
+</p>
