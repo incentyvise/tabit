@@ -2,7 +2,7 @@ import mdx from "@astrojs/mdx";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 
-const fontFiles = "./node_modules/@fontsource-variable";
+const fontFiles = "./node_modules";
 
 export default defineConfig({
   site: "https://tabit.in",
@@ -26,25 +26,22 @@ export default defineConfig({
           {
             weight: "100 900",
             style: "normal",
-            src: [`${fontFiles}/inter/files/inter-latin-wght-normal.woff2`],
+            src: [`${fontFiles}/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`],
           },
         ],
       },
     },
     {
       provider: fontProviders.local(),
-      name: "Bricolage Grotesque",
-      cssVariable: "--font-bricolage",
+      name: "Asap Condensed",
+      cssVariable: "--font-asap-condensed",
       fallbacks: ["system-ui", "sans-serif"],
       options: {
         variants: [
           {
-            weight: "200 800",
-            stretch: "75% 100%",
+            weight: "800",
             style: "normal",
-            src: [
-              `${fontFiles}/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2`,
-            ],
+            src: [`${fontFiles}/@fontsource/asap-condensed/files/asap-condensed-latin-800-normal.woff2`],
           },
         ],
       },
