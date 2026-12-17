@@ -1,0 +1,24 @@
+---
+const people = [
+  { name: "Alex Kim", match: "Alex", note: "Already on this tab" },
+  { name: "Mei Tanaka", match: "Placeholder", note: "Hasn't signed up" },
+  { name: "Sam Ortiz", match: "Placeholder", note: "Hasn't signed up" },
+];
+---
+
+<figure class="rounded-2xl bg-panel p-5 sm:p-7" aria-label="Example of importing a Splitwise export">
+  <p class="text-lg font-semibold text-text">Match people</p>
+  <p class="mt-1 text-sm text-muted">apartment_export.csv</p>
+  <dl class="mt-5">
+    {people.map(({ name, match, note }) => (
+      <div class="flex items-center justify-between gap-4 border-t border-line py-4">
+        <dt class="font-medium text-text">{name}</dt>
+        <dd class="text-right">
+          <span class="block font-medium text-brand-text">{match}</span>
+          <span class="block text-sm text-muted">{note}</span>
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <p class="border-t border-line pt-5 font-semibold text-positive">214 expenses ready to import</p>
+</figure>

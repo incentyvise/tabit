@@ -9,7 +9,7 @@ How Tab works behind the PWA, read from source (November 2026). For screens see 
 | api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`). CORS, request logging. |
 | workers | `apps/workers/src/index.ts`, `push-delivery.ts` | Socket.IO server, BullMQ notification consumer, web push, node-cron. Port 3002 (`wrk.tabit.in`). |
 | pwa | `apps/pwa` | The app (`app.tabit.in`). |
-| web | `apps/web` | Next.js marketing site + blog + support (`tabit.in`). |
+| web | `apps/web` | Astro static site: marketing, blog, support (`tabit.in`). |
 | admin | `apps/admin` | Admin console (`admin.tabit.in`). |
 
 Layering: `packages/db` (Drizzle schema) → `packages/data` (queries) → `packages/services` (business rules, returns `ok()`/`err(msg, status)` from `services/src/types.ts`) → `packages/rpc` (oRPC procedures; `unwrap()` maps status to `ORPCError`). `packages/models` holds zod schemas and notification payloads. IDs (`packages/shared/src/id.ts`): cuid2 for users/auth, 8-char `createId` for app rows and tab-invite tokens, 5-char `createShortId` for friend QR tokens.
@@ -138,8 +138,9 @@ All require a session unless noted.
 Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), AI usage, system health.
 
 ## 14. Landing site (`apps/web`)
-- Pages: `/` (`components/home-page-content.tsx`, FAQ/comparison in `lib/home-content.ts`), `/blog` (MDX in `content/blog/`, one post), `/support`.
-- CTAs (`app/config.ts` `pwaUrl`): navbar "Get started" → `app.tabit.in`; home page, footer and blog → `app.tabit.in/signup?ref=landing-{home,footer,blog}`.
+- Astro, built to static HTML and served by Cloudflare Workers with no server code. Setup and deployment: `apps/web/README.md`.
+- Pages (`src/pages/`): `/` (copy, FAQ and comparison in `src/lib/home-content.ts`), `/blog` (MDX in `src/content/blog/`, one post), `/support`, `/404`, `/sitemap.xml`.
+- Sign-up links go to `app.tabit.in/signup?ref=landing-{nav,home,import,cta,blog}` (`signupUrl` in `src/lib/config.ts`). "Sign in" goes to `app.tabit.in`.
 
 ## 15. Analytics and observability
 - **Marketing site:** Rybbit script (when env is set).

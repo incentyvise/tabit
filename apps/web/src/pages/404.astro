@@ -1,0 +1,17 @@
+---
+import Button from "@/components/Button.astro";
+import Base from "@/layouts/Base.astro";
+---
+
+<Base title="Page not found | Tab It" description="This page doesn't exist.">
+  <section class="wrap py-24 sm:py-36">
+    <h1 class="display text-5xl sm:text-7xl">This page doesn't exist</h1>
+    <p class="mt-5 max-w-lg text-lg leading-relaxed">
+      The link may be old or mistyped. If you were looking for your tabs, they're in the app.
+    </p>
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <Button href="/">Go to the homepage</Button>
+      <Button href="https://app.tabit.in" variant="quiet">Open the app</Button>
+    </div>
+  </section>
+</Base>

@@ -1,22 +1,11 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
+import js from "@eslint/js";
+import astro from "eslint-plugin-astro";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-const eslintConfig = [
-  { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
-  {
-    rules: {
-      "react/no-unescaped-entities": "off",
-    },
-  },
-];
-
-export default eslintConfig;
+export default defineConfig(
+  { ignores: ["dist/**", ".astro/**", ".wrangler/**", "node_modules/**"] },
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  astro.configs.recommended,
+);

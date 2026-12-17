@@ -1,0 +1,54 @@
+---
+import type { InferGetStaticPropsType } from "astro";
+import { render } from "astro:content";
+import GetStarted from "@/components/GetStarted.astro";
+import Base from "@/layouts/Base.astro";
+import { formatDate, getPosts, isoDate } from "@/lib/blog";
+import { site } from "@/lib/config";
+import { postSchema } from "@/lib/schema";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { post } = Astro.props;
+const { title, description, date, updated, author, image } = post.data;
+const modified = updated ?? date;
+const path = `/blog/${post.id}`;
+const { Content } = await render(post);
+---
+
+<Base
+  title={`${title} | Tab It Blog`}
+  description={description}
+  path={path}
+  image={image}
+  article={{ published: date, modified }}
+  jsonLd={postSchema({
+    title,
+    description,
+    url: new URL(path, site.url).href,
+    image,
+    author,
+    published: date,
+    modified,
+  })}
+>
+  <article class="wrap py-16 sm:py-24">
+    <header class="max-w-4xl">
+      <a href="/blog" class="text-sm font-medium text-muted hover:text-text">All posts</a>
+      <h1 class="display mt-5 text-5xl sm:text-7xl">{title}</h1>
+      <p class="mt-6 max-w-2xl text-xl leading-relaxed">{description}</p>
+      <p class="mt-5 text-sm text-muted">
+        By {author}, <time datetime={isoDate(date)}>{formatDate(date)}</time>.
+        {updated && <>Last updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time>.</>}
+      </p>
+    </header>
+    <div class="prose mt-12 max-w-2xl border-t border-line pt-10">
+      <Content components={{ GetStartedButton: GetStarted }} />
+    </div>
+  </article>
+</Base>

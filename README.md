@@ -213,7 +213,7 @@ Monorepo (Turborepo):
 - `apps/api` - Hono + oRPC API, port 3001
 - `apps/workers` - Socket.IO realtime, notification queue, web push, and cron jobs (recurring expenses, FX rates), port 3002
 - `apps/admin` - Admin console (Vite + React), port 3004
-- `apps/web` - Landing page (Next.js, hosted separately)
+- `apps/web` - Website (Astro, static, hosted on Cloudflare Workers), port 3000. See [apps/web/README.md](apps/web/README.md)
 - `packages/services` - Business logic
 - `packages/data` - Data access layer
 - `packages/db` - Drizzle schema and migrations
@@ -250,7 +250,7 @@ graph TB
     subgraph client [Client Layer]
         PWA[PWA - Vite + React]
         Admin[Admin - Vite + React]
-        Web[Landing - Next.js]
+        Web[Website - Astro, static]
     end
 
     subgraph backend [Backend Services]

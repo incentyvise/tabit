@@ -3,10 +3,11 @@ node_modules
 .pnpm-store
 
 # Build outputs
-.next
 dist
 out
 .turbo
+.astro
+.wrangler
 
 # Local HTTPS certs (mkcert-generated)
 certs/

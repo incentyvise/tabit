@@ -1,0 +1,125 @@
+---
+import {
+  balanceText,
+  FREE_PLAN_DAILY_LIMIT,
+  heroExpenses,
+  yourBalance,
+} from "@/lib/hero-tab";
+---
+
+<hero-tab class="block">
+  <figure class="rounded-2xl bg-panel" aria-label="Example tab with seven expenses in one day">
+    <div class="flex items-baseline justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
+      <p class="text-lg font-semibold text-text">Saturday in Lisbon</p>
+      <p class="text-sm text-muted tabular-nums" data-count>{heroExpenses.length} expenses</p>
+    </div>
+
+    <ol class="max-h-[27.5rem] overflow-y-auto" data-list tabindex="0" aria-label="Expenses">
+      {heroExpenses.map(({ label, amount, paidBy }, index) => (
+        <>
+          {index === FREE_PLAN_DAILY_LIMIT && (
+            <li class="limit my-1 flex items-center bg-brand px-5 py-2.5 text-sm font-semibold text-white sm:px-6">
+              Splitwise's free plan stops here for the day
+            </li>
+          )}
+          <li class="flex h-12 items-center gap-4 px-5 sm:px-6">
+            <span class="w-5 shrink-0 text-sm text-muted tabular-nums">{index + 1}</span>
+            <span class="min-w-0 flex-1 truncate font-medium text-text">{label}</span>
+            <span class="shrink-0 text-sm text-muted">{paidBy} paid</span>
+            <span class="w-12 shrink-0 text-right font-medium text-text tabular-nums">€{amount}</span>
+          </li>
+        </>
+      ))}
+    </ol>
+
+    <div class="flex min-h-20 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4 sm:px-6">
+      <p class="text-lg font-semibold text-positive tabular-nums" data-balance role="status">
+        {balanceText(yourBalance(heroExpenses))}
+      </p>
+      <button
+        type="button"
+        hidden
+        data-add
+        class="min-h-11 cursor-pointer rounded-lg border border-line px-4 text-sm font-semibold text-text transition-colors hover:border-muted"
+      >
+        Add another
+      </button>
+    </div>
+  </figure>
+
+  <template>
+    <li class="added flex h-12 items-center gap-4 px-5 sm:px-6">
+      <span class="w-5 shrink-0 text-sm text-muted tabular-nums" data-n></span>
+      <span class="min-w-0 flex-1 truncate font-medium text-text" data-label></span>
+      <span class="shrink-0 text-sm text-muted" data-paid></span>
+      <span class="w-12 shrink-0 text-right font-medium text-text tabular-nums" data-amount></span>
+    </li>
+  </template>
+</hero-tab>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    /* The limit line draws across once on load. Its text is readable without it. */
+    .limit {
+      animation: draw 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .added {
+      animation: land 450ms ease-out;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes land {
+    from {
+      background: var(--color-brand);
+    }
+  }
+</style>
+
+<script>
+  import { balanceText, heroExpenses, moreExpenses, yourBalance } from "@/lib/hero-tab";
+
+  class HeroTab extends HTMLElement {
+    connectedCallback() {
+      const get = <T extends HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
+      const list = get("[data-list]");
+      const button = get<HTMLButtonElement>("[data-add]");
+      const template = get<HTMLTemplateElement>("template");
+      const expenses = [...heroExpenses];
+
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const next = moreExpenses[(expenses.length - heroExpenses.length) % moreExpenses.length];
+        expenses.push(next);
+
+        const row = template.content.cloneNode(true) as DocumentFragment;
+        const fill = (name: string, text: string) =>
+          (row.querySelector(`[data-${name}]`)!.textContent = text);
+        fill("n", String(expenses.length));
+        fill("label", next.label);
+        fill("paid", `${next.paidBy} paid`);
+        fill("amount", `€${next.amount}`);
+        list.append(row);
+        list.scrollTop = list.scrollHeight;
+
+        const balance = yourBalance(expenses);
+        const balanceEl = get("[data-balance]");
+        balanceEl.textContent = balanceText(balance);
+        balanceEl.classList.toggle("text-positive", balance >= 0);
+        balanceEl.classList.toggle("text-negative", balance < 0);
+        get("[data-count]").textContent = `${expenses.length} expenses`;
+      });
+    }
+  }
+
+  customElements.define("hero-tab", HeroTab);
+</script>

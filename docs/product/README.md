@@ -55,7 +55,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 apps/pwa       Vite + React + TanStack Router PWA (app.tabit.in)      port 3003
 apps/api       Hono: /api/auth (Better Auth) + /rpc (oRPC)            port 3001
 apps/workers   Socket.IO + BullMQ notifications + web push + cron     port 3002
-apps/web       Next.js landing site + blog (tabit.in)
+apps/web       Astro static website + blog (tabit.in)
 apps/admin     Admin console (admin.tabit.in)
 packages/      db → data → services → rpc, mcp; models, auth, queue, shared, otel
 ```

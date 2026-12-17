@@ -1,6 +1,6 @@
 # SEO plan for tabit.in
 
-Researched 17 December 2026 with DataForSEO (rankings, keyword volumes, live search results, backlinks, Lighthouse), live checks of every public page, and a read of `apps/web` and `apps/pwa`. Done so far: the Tab It name, hiding the app from search (1.2), the `llms.txt` correction (1.5), and importing to placeholders. Everything else is still to do.
+Researched 17 December 2026 with DataForSEO (rankings, keyword volumes, live search results, backlinks, Lighthouse), live checks of every public page, and a read of `apps/web` and `apps/pwa`. Done so far: the Tab It name, hiding the app from search (1.2), importing to placeholders, and the Phase 1 website fixes (1.1, 1.5 to 1.12), which came with the move from Next.js to Astro. Those go live when the Astro site is deployed.
 
 Volumes are Google Ads monthly averages. Traffic figures are DataForSEO estimates: use them to compare sites, not as real visit counts.
 
@@ -114,18 +114,18 @@ Put income-based splitting in the rent calculator and link to it from a section 
 
 | # | Problem | Fix | Priority | Size |
 | --- | --- | --- | --- | --- |
-| 1.1 | **`/support` tells Google it is the homepage.** `app/layout.tsx` sets `alternates.canonical` and `openGraph.url` for every page, so any page that forgets to override them is dropped as a duplicate. Every new page would inherit this. | Remove both from the root layout. Add `lib/seo.ts` with `pageMetadata({ title, description, path, image })` that sets canonical, Open Graph and Twitter tags together. Use it on every page. | P0 | S |
+| 1.1 | **Done.** **`/support` tells Google it is the homepage.** `app/layout.tsx` sets `alternates.canonical` and `openGraph.url` for every page, so any page that forgets to override them is dropped as a duplicate. Every new page would inherit this. | `src/layouts/Base.astro` takes `title`, `description`, `path` and `image`, and sets canonical, Open Graph and Twitter tags together. A page without a `path` gets `noindex`. | P0 | S |
 | 1.2 | **Done.** The app competed with the marketing site: every `app.tabit.in` path returned 200 and could be indexed. | `apps/pwa/nginx.conf` sends `X-Robots-Tag: noindex, nofollow`, and `index.html` has the matching meta tag. Don't block in robots.txt, or Google never sees the noindex. Takes effect after deploy and recrawl. | P0 | S |
 | 1.3 | `admin.tabit.in` already sends `noindex`. API responses don't. | Add the header to API responses. | P2 | S |
 | 1.4 | **`www.tabit.in` does not exist in DNS**, so anyone typing it, or linking to it, hits an error. | Add the record and a permanent redirect to `https://tabit.in`. | P0 | S |
-| 1.5 | **Mostly done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't. | Still to add: the MCP server and links to new pages. | P1 | S |
-| 1.6 | Homepage text is sent with `opacity: 0` (61 elements, including the H1) and only appears after JavaScript runs. This delays the largest paint on slow phones. | Render the hero visible. Keep motion for below-the-fold sections or use CSS. File: `components/home-page-content.tsx`. | P1 | M |
-| 1.7 | Blog pages lose their share image, and use the homepage's Twitter tags. | Solved by the helper in 1.1. Add a per-post image with `opengraph-image.tsx`. | P1 | S |
-| 1.8 | Posts have no structured data, author or updated date. | Add `BlogPosting` and `BreadcrumbList` JSON-LD. Show the author and "Last updated". Add `updated`, `author` and `image` to `lib/blog.ts`. | P1 | S |
-| 1.9 | The sitemap stamps the build time on most pages, which teaches Google to ignore it. | Use real content dates. Drop `priority` and `changeFrequency`. Generate entries from the content folders. | P1 | S |
-| 1.10 | The homepage description is 208 characters and gets cut off. | "Split bills with roommates, trips and friends. Tab It is a free, open source Splitwise alternative with no expense limits, no ads and Splitwise import." (148) | P1 | S |
-| 1.11 | `/support` is titled "Support Tab It \| Tab It". | Use "Support the project". | P2 | S |
-| 1.12 | Leftovers: `keywords` meta, robots rules for `/login` and `/invite` (neither exists here), and a middleware that runs on every request and does nothing. | Delete them. | P2 | S |
+| 1.5 | **Mostly done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't, and covers the MCP server. | Still to add: links to new pages. | P1 | S |
+| 1.6 | **Done.** Homepage text is sent with `opacity: 0` (61 elements, including the H1) and only appears after JavaScript runs. This delays the largest paint on slow phones. | Render the hero visible. Keep motion for below-the-fold sections or use CSS. | P1 | M |
+| 1.7 | **Done.** Blog pages lose their share image, and use the homepage's Twitter tags. | Solved by 1.1. Posts use the site image unless their frontmatter sets `image`. | P1 | S |
+| 1.8 | **Done.** Posts have no structured data, author or updated date. | Add `BlogPosting` and `BreadcrumbList` JSON-LD. Show the author and "Last updated". `updated`, `author` and `image` are frontmatter fields in `src/content.config.ts`. | P1 | S |
+| 1.9 | **Done.** The sitemap stamps the build time on most pages, which teaches Google to ignore it. | Use real content dates. Drop `priority` and `changeFrequency`. Generate entries from the content folders. | P1 | S |
+| 1.10 | **Done.** The homepage description is 208 characters and gets cut off. | "Split bills with roommates, trips and friends. Tab It is a free, open source Splitwise alternative with no expense limits, no ads and Splitwise import." (148) | P1 | S |
+| 1.11 | **Done.** `/support` is titled "Support Tab It \| Tab It". | Use "Support the project". | P2 | S |
+| 1.12 | **Done.** Leftovers: `keywords` meta, robots rules for `/login` and `/invite` (neither exists here), and a middleware that runs on every request and does nothing. | Delete them. | P2 | S |
 
 **Done when:** each page has its own canonical, title, description and share image; `curl -I https://app.tabit.in/login` shows `noindex`; `www` redirects; the hero is readable with JavaScript off.
 
@@ -135,8 +135,8 @@ Build the shared parts first, then ship in this order.
 
 | # | Deliverable | Priority | Size |
 | --- | --- | --- | --- |
-| 2.1 | Content system: extend `lib/blog.ts` to load `content/guides` and `content/compare`, with one template covering table of contents, comparison table, FAQ, author, updated date, related links and a signup link with `ref`. | P0 | M |
-| 2.2 | `lib/competitors.ts`: one typed file of competitor facts, each with a source URL and a `checkedAt` date. All tables read from it, so a price change is one edit. Move `comparisonRows` from `lib/home-content.ts` into it. | P0 | S |
+| 2.1 | Content system: add `guides` and `compare` collections to `src/content.config.ts`, with one template covering table of contents, comparison table, FAQ, author, updated date, related links and a signup link with `ref`. | P0 | M |
+| 2.2 | `src/lib/competitors.ts`: one typed file of competitor facts, each with a source URL and a `checkedAt` date. All tables read from it, so a price change is one edit. Move `comparisonRows` from `src/lib/home-content.ts` into it. | P0 | S |
 | 2.3 | `/splitwise-alternative` | P0 | M |
 | 2.4 | `/guides/import-from-splitwise` | P0 | M |
 | 2.5 | `/guides/splitwise-free-limit` | P1 | S |
@@ -144,7 +144,7 @@ Build the shared parts first, then ship in this order.
 | 2.7 | `/mcp` | P1 | M |
 | 2.8 | `/open-source-splitwise-alternative` | P1 | M |
 | 2.9 | `/compare/tricount-vs-splitwise` | P1 | M |
-| 2.10 | Homepage: H1 "The free bill splitting app with no limits", real app screenshots with alt text, and links from the use-case and comparison sections to the new pages. Fix the body link that points back to the homepage (line 699). | P1 | M |
+| 2.10 | Homepage: real app screenshots with alt text, and links from the comparison and import sections to the new pages. The H1 is done: "The bill splitting app with no daily limit". | P1 | M |
 | 2.11 | Navbar and footer: add Compare, Guides and Tools, so every page is within two clicks. | P1 | S |
 
 #### Page briefs
