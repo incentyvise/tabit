@@ -1,5 +1,6 @@
 ---
 import { ChevronDown } from "@lucide/astro";
+import AiApps from "@/components/AiApps.astro";
 import Button from "@/components/Button.astro";
 import Comparison from "@/components/Comparison.astro";
 import HeroTab from "@/components/HeroTab.astro";
@@ -64,6 +65,8 @@ import { homeSchema } from "@/lib/schema";
     </div>
   </section>
 
+  <AiApps />
+
   <section id="features" class="wrap py-20 sm:py-28">
     <h2 class="display max-w-3xl text-4xl sm:text-6xl">Just say what you spent</h2>
     <div class="mt-10 grid gap-6 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
@@ -78,8 +81,8 @@ import { homeSchema } from "@/lib/schema";
       </dl>
     </div>
     <p class="mt-6 max-w-xl text-lg leading-relaxed">
-      Tab It works out who paid, how much, and which tab it belongs to. Or type it in, if you're
-      somewhere quiet.
+      Tab It works out who paid, how much, and which tab it belongs to. Speak in any of 16
+      languages, or type it if you're somewhere quiet.
     </p>
 
     <div class="mt-20 grid gap-x-10 gap-y-14 md:grid-cols-3">

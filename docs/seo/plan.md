@@ -144,7 +144,7 @@ Build the shared parts first, then ship in this order.
 | 2.7 | `/mcp` | P1 | M |
 | 2.8 | `/open-source-splitwise-alternative` | P1 | M |
 | 2.9 | `/compare/tricount-vs-splitwise` | P1 | M |
-| 2.10 | Homepage: real app screenshots with alt text, and links from the comparison and import sections to the new pages. The H1 is done: "The bill splitting app with no daily limit". | P1 | M |
+| 2.10 | Homepage: real app screenshots with alt text, and links from the comparison and import sections to the new pages. The H1 is done: "The bill splitting app with no daily limit". So is an AI apps section (`/#ai-apps`) with the MCP address; link it to `/mcp` (2.7) once that page exists. | P1 | M |
 | 2.11 | Navbar and footer: add Compare, Guides and Tools, so every page is within two clicks. | P1 | S |
 
 #### Page briefs

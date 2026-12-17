@@ -32,6 +32,16 @@ export const faqs = [
       "Yes. The full source code is on GitHub. You can read it, audit it, contribute to it, or run your own instance on your own server so your expense data never leaves your infrastructure.",
   },
   {
+    question: "Can I use Tab It with Claude, ChatGPT, or Cursor?",
+    answer:
+      "Yes. Tab It has its own MCP server, the standard way to connect an AI app to another service. Add https://api.tabit.in/mcp as a custom connector and sign in. You can then add expenses, check balances, total your spending, record payments, and send reminders by asking. It's free, like the rest of Tab It, though your AI app may limit connectors on some plans.",
+  },
+  {
+    question: "What can a connected AI app see and change?",
+    answer:
+      "Only what you approve when you connect it: reading your tabs, friends, balances, expenses, and payments, and making changes to them for you. What it reads is sent to that app and its AI provider. Its changes are labelled with the app's name, and the people involved are notified. You can disconnect it from your profile at any time.",
+  },
+  {
     question: "Does Tab It support multiple currencies?",
     answer:
       "Yes. Each tab has a home currency, and every expense or settlement can be recorded in the currency you actually paid in. Tab It converts it using the exchange rate for that transaction's date, which makes it useful for trips abroad.",
@@ -71,6 +81,12 @@ export const comparisonRows: {
   },
   {
     feature: "Search expenses",
+    tab: true,
+    splitwiseFree: false,
+    splitwisePro: true,
+  },
+  {
+    feature: "Spending charts",
     tab: true,
     splitwiseFree: false,
     splitwisePro: true,
@@ -143,9 +159,8 @@ export const featureGroups = [
           "Rent and subscriptions post themselves, weekly, monthly, or on days you choose.",
       },
       {
-        title: "Your AI app",
-        description:
-          "Add and check expenses from Claude, ChatGPT, or Cursor through the official MCP server.",
+        title: "Groups and pairs",
+        description: "A tab for the flat or the trip, or one-on-one with a friend.",
       },
     ],
   },
@@ -157,16 +172,21 @@ export const featureGroups = [
         description: "The fewest payments that settle the whole group.",
       },
       {
+        title: "Payment reminders",
+        description: "Nudge a friend who owes you. You pick the tone.",
+      },
+      {
+        title: "Spending charts",
+        description: "See how much a tab has spent, and who paid for it.",
+      },
+      {
         title: "Search",
-        description: "Find that dinner from March across every expense and settlement.",
+        description: "Find that dinner from March by name.",
       },
       {
         title: "Edit history",
-        description: "See who changed an expense, what changed, and when.",
-      },
-      {
-        title: "Payment reminders",
-        description: "Nudge a friend who owes you. You pick the tone.",
+        description:
+          "See who changed an expense, and when. Restore one that was deleted by mistake.",
       },
     ],
   },

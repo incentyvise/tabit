@@ -6,6 +6,7 @@ import { signupUrl, site } from "@/lib/config";
 const links = [
   { label: "Compare", href: "/#compare" },
   { label: "Import", href: "/#import" },
+  { label: "AI apps", href: "/#ai-apps" },
   { label: "Features", href: "/#features" },
   { label: "FAQ", href: "/#faq" },
   { label: "Blog", href: "/blog" },
@@ -19,7 +20,7 @@ const links = [
       <img src="/icon-192x192.png" alt="" width="48" height="48" class="-ml-1.5 size-12" />
     </a>
 
-    <nav aria-label="Main" class="hidden md:block">
+    <nav aria-label="Main" class="hidden lg:block">
       <ul class="flex gap-6 text-sm font-medium text-soft">
         {links.map(({ label, href }) => (
           <li><a href={href} class="inline-flex min-h-10 items-center hover:text-text">{label}</a></li>
@@ -33,7 +34,7 @@ const links = [
       </a>
       <Button href={signupUrl("landing-nav")} size="sm">Start free</Button>
 
-      <details class="group md:hidden" data-menu>
+      <details class="group lg:hidden" data-menu>
         <summary
           class="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-text [&::-webkit-details-marker]:hidden"
           aria-label="Menu"

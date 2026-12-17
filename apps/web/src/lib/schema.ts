@@ -56,6 +56,7 @@ export const homeSchema = {
         "Placeholder friends",
         "QR code and link invites",
         "Simplified debts",
+        "Spending charts",
         "Expense search",
         "Expense edit history",
         "Passwordless email sign-in",
