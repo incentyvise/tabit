@@ -1,0 +1,21 @@
+---
+import { ChevronDown } from "@lucide/astro";
+
+interface Props {
+  items: readonly { question: string; answer: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="divide-y divide-line border-y border-line">
+  {items.map(({ question, answer }) => (
+    <details class="group">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 [&::-webkit-details-marker]:hidden">
+        <h3 class="text-lg font-semibold">{question}</h3>
+        <ChevronDown class="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <p class="max-w-2xl pb-6 leading-relaxed">{answer}</p>
+    </details>
+  ))}
+</div>

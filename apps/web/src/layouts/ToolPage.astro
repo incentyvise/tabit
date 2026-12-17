@@ -1,0 +1,40 @@
+---
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import Faq from "@/components/Faq.astro";
+import LinkList from "@/components/LinkList.astro";
+import Base from "@/layouts/Base.astro";
+import { toolSchema } from "@/lib/schema";
+import { allTools, type Tool } from "@/lib/tools";
+
+interface Props {
+  tool: Tool;
+  /** Guides to link to, after the other calculators. */
+  guides: { path: string; name: string; description: string }[];
+}
+
+const { tool, guides } = Astro.props;
+const { path, name, title, description, heading, intro, faqs } = tool;
+const others = allTools.filter((other) => other.path !== path);
+---
+
+<Base title={title} description={description} path={path} jsonLd={toolSchema({ name, description, path, faqs })}>
+  <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
+    <Breadcrumbs items={[{ name: "Tools", path: "/tools" }, { name, path }]} />
+    <h1 class="display mt-6 text-5xl sm:mt-10 sm:text-7xl">{heading}</h1>
+    <p class="mt-5 max-w-2xl text-lg leading-relaxed">{intro}</p>
+    <div class="mt-8 sm:mt-10"><slot name="calculator" /></div>
+    <noscript><p class="mt-6 rounded-lg bg-panel p-5">The calculator needs JavaScript. The method is explained below if you'd rather do it by hand.</p></noscript>
+
+    <div class="mt-16 max-w-3xl sm:mt-24">
+      <div class="prose"><slot /></div>
+      <section class="mt-16">
+        <h2 class="display mb-6 text-4xl">Questions people ask</h2>
+        <Faq items={faqs} />
+      </section>
+      <section class="mt-16">
+        <h2 class="display mb-6 text-4xl">More tools and guides</h2>
+        <LinkList items={[...others, ...guides]} />
+      </section>
+    </div>
+  </div>
+</Base>

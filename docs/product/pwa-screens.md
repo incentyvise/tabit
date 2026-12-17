@@ -140,7 +140,7 @@ Empty states: **"No tabs yet"** with **Create a tab** / **Add a friend** · "Eve
 `app/(app)/tabs/[tabId]/manage/page.tsx`
 1. **Expense currency** (all tabs) — saves on change; any member can change it.
 2. **Rename tab** (group only), max 100.
-3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member, an existing placeholder, **Add as placeholder** (default when nobody matches) or **Skip**; rows that include a skipped person are errors, and rows keep their own currency → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same description + amount on the same or next day.
+3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member, an existing placeholder, **Add as placeholder** (default when nobody matches) or **Skip**; rows that include a skipped person are errors, and rows keep their own currency → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same date, description, amount and currency.
 
 No leave/delete/archive tab, no recurring rules list.
 

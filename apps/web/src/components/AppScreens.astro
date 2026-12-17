@@ -1,0 +1,45 @@
+---
+import { Image } from "astro:assets";
+import addExpense from "@/assets/app/add-expense.png";
+import settleUp from "@/assets/app/settle-up.png";
+import tab from "@/assets/app/tab.png";
+
+const screens = [
+  {
+    image: addExpense,
+    title: "Add what you paid",
+    alt: "Log Expense screen in Tab It: you paid €42 for pizza night, split equally with Mei and Sam",
+  },
+  {
+    image: tab,
+    title: "See who owes what",
+    alt: "A shared flat's tab in Tab It, showing that you owe Sam €14.10, a chart of spending by month, and recent expenses",
+  },
+  {
+    image: settleUp,
+    title: "Settle up",
+    alt: "Settle up screen in Tab It, recording a payment of €14.10 from you to Sam",
+  },
+];
+---
+
+<ul
+  class="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 sm:grid sm:grid-cols-3 sm:gap-8 sm:overflow-visible sm:pb-0 lg:gap-14"
+  tabindex="0"
+  aria-label="Screenshots of the app"
+>
+  {screens.map(({ image, title, alt }) => (
+    <li class="w-[17rem] shrink-0 snap-center sm:w-auto">
+      <figure>
+        <Image
+          src={image}
+          alt={alt}
+          widths={[390, 585, 780]}
+          sizes="(min-width: 1024px) 22rem, (min-width: 640px) 30vw, 17rem"
+          class="h-auto w-full rounded-2xl border border-line"
+        />
+        <figcaption class="mt-4 text-lg font-semibold text-text">{title}</figcaption>
+      </figure>
+    </li>
+  ))}
+</ul>

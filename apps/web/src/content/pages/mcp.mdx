@@ -1,0 +1,113 @@
+---
+title: "Split Expenses with Claude or ChatGPT: Tab It MCP Server"
+heading: "Split expenses from Claude or ChatGPT"
+name: "Tab It MCP server"
+description: "Connect Tab It to Claude, ChatGPT, Cursor or VS Code, then add expenses, check balances and settle up by asking. Free, with sign-in."
+answer: "Tab It has an official MCP server, the standard way to connect an AI app to another service. Add its address as a custom connector, sign in, and ask for what you need: add an expense, total up a trip, or see who should pay whom. It's free."
+date: "2026-12-17"
+ref: mcp
+order: 7
+cta:
+  title: "Make a tab, then connect it"
+  text: "You need a free Tab It account first. The connector takes a minute after that."
+  button: "Create a free account"
+faqs:
+  - question: "Does Splitwise have an MCP server?"
+    answer: "I couldn't find an official one in December 2026. There are community projects on GitHub that use Splitwise's public API. Check who wrote one before you give it access to your account."
+  - question: "Do I need a paid AI plan?"
+    answer: "Tab It's side is free. Your AI app may limit custom connectors on some plans, so check its settings."
+  - question: "Can an AI app move my money?"
+    answer: "No. Tab It records who paid and who owes. It isn't connected to a bank, so nothing it does can send money."
+  - question: "Can I make it read-only?"
+    answer: "Read and write are separate permissions, and Tab It only gives an app what it asked for and you approved. Most apps ask for both. Connected apps on your profile shows which each one has."
+  - question: "Does it work on a self-hosted Tab It?"
+    answer: "Yes. It's on by default, at /mcp on your API's address."
+related:
+  - splitwise-alternative
+  - open-source-splitwise-alternative
+  - guides/import-from-splitwise
+---
+
+## The address
+
+<CopyAddress />
+
+You'll be sent to Tab It to sign in and approve the app. There's no API key to copy.
+
+## Connect your app
+
+### Claude
+
+Open **Customize**, then **Connectors**, and add a custom connector with the address above. It works on the web and in the desktop and phone apps once it's added.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http tab https://api.tabit.in/mcp
+```
+
+Then run `/mcp` inside Claude Code to sign in.
+
+### ChatGPT
+
+Add a custom connector in settings and paste the address. Where that option is, and whether you have it, depends on your plan.
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "tab": { "url": "https://api.tabit.in/mcp" }
+  }
+}
+```
+
+### VS Code
+
+Add this to `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "tab": { "type": "http", "url": "https://api.tabit.in/mcp" }
+  }
+}
+```
+
+Anything else that supports remote MCP servers with OAuth sign-in should work with the same address.
+
+## Things to ask
+
+**Adding**
+- "I paid €84 for dinner in the Lisbon tab, split between everyone."
+- "Here are my notes from the trip. Add each one, and show me the list first."
+- "Make the internet bill repeat on the 5th of every month, $60, split with Sam."
+
+**Finding out**
+- "What did we spend on groceries in November, and what was my share?"
+- "Who owes me money?"
+- "Did anyone log Friday's taxi twice?"
+
+**Settling up**
+- "Who should pay whom to clear the Lisbon tab?"
+- "Sam paid me back 40. Record it."
+- "Remind Alex to pay me, nicely."
+
+Long lists are where it helps most. It can add up to 50 expenses at once, so you can paste a messy note from a trip instead of filling in a form 30 times.
+
+## What an app can see and do
+
+You approve each app before it gets in.
+
+- **Reading** covers your tabs, friends, balances, expenses, payments and activity. What it reads goes to that AI app and the company behind its model.
+- **Writing** covers adding, editing and deleting expenses and payments, recurring bills, tabs, invites and friend requests, and sending reminders.
+
+Its changes are labelled with the app's name, and the people involved are notified as usual. Deleted expenses can be restored. If something looks like it's already been logged, you're asked before it's added again.
+
+**One limit:** an AI app can only split equally when a [placeholder](/guides/import-from-splitwise#2-upload-it-to-a-group-tab) is involved. For an uneven split with someone who hasn't joined, add it in Tab It.
+
+## Disconnecting
+
+In Tab It, open your profile, find **Connected apps**, and choose **Disconnect**. It loses access right away. Expenses it added stay.

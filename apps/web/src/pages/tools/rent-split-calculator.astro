@@ -1,0 +1,54 @@
+---
+import RentSplit from "@/components/tools/RentSplit";
+import ToolPage from "@/layouts/ToolPage.astro";
+import { signupUrl } from "@/lib/config";
+import { tools } from "@/lib/tools";
+---
+
+<ToolPage
+  tool={tools.rent}
+  guides={[
+    {
+      path: "/compare/tricount-vs-splitwise",
+      name: "Tricount vs Splitwise",
+      description: "Which one handles monthly bills, and what each costs.",
+    },
+    {
+      path: "/splitwise-alternative",
+      name: "Splitwise alternatives compared",
+      description: "Apps for tracking rent, utilities and the weekly shop together.",
+    },
+  ]}
+>
+  <RentSplit slot="calculator" client:load signup={signupUrl(tools.rent.ref)} />
+
+  <h2>Rent split based on income</h2>
+  <p>Each person pays the same percentage of what they earn. It suits couples, and friends with very different salaries.</p>
+  <p>
+    Say rent is $2,400. Alex earns $6,000 a month and Mei earns $4,000. Together that's $10,000, so Alex pays
+    60% ($1,440) and Mei pays 40% ($960). Both spend 24% of their income on rent.
+  </p>
+  <p>The same percentages work for electricity, internet and groceries. Put the bill in the rent box instead.</p>
+
+  <h2>Rent split by room size</h2>
+  <p>
+    This suits flatmates who keep their finances separate but don't have equal rooms. Dividing only by bedroom
+    size overcharges the big room, because everyone uses the kitchen and bathroom.
+  </p>
+  <p>
+    So share the common space equally first. In a 900 square foot home with bedrooms of 180 and 120, there's
+    600 of shared space, or 300 each. That makes the shares 480 and 420 out of 900. On $2,400 rent, that's
+    $1,280 and $1,120.
+  </p>
+  <p>Size isn't everything. Agree a fixed amount for a private bathroom or a balcony, and take it off the rent before you split the rest.</p>
+
+  <h2>Splitting equally</h2>
+  <p>Best when the rooms are alike and nobody minds. It's easy to explain and never needs recalculating when someone gets a raise.</p>
+
+  <h2>Before you agree</h2>
+  <ul>
+    <li>Write down the split and the date, even if it's only in a group chat.</li>
+    <li>Decide what happens when someone's income changes, or they move out.</li>
+    <li>Check whose name is on the lease. A landlord can usually ask anyone who signed for the full amount.</li>
+  </ul>
+</ToolPage>

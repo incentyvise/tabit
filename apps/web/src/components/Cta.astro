@@ -1,0 +1,20 @@
+---
+import Button from "@/components/Button.astro";
+import { signupUrl } from "@/lib/config";
+
+interface Props {
+  title: string;
+  text: string;
+  button: string;
+  /** Signup `ref`. */
+  from: string;
+}
+
+const { title, text, button, from } = Astro.props;
+---
+
+<aside class="rounded-2xl bg-brand p-7 text-white sm:p-10">
+  <h2 class="display text-4xl text-white sm:text-5xl">{title}</h2>
+  <p class="mt-4 max-w-xl text-lg leading-relaxed">{text}</p>
+  <Button href={signupUrl(from)} class="mt-7 w-full bg-ink! outline-white hover:bg-raised! sm:w-auto">{button}</Button>
+</aside>

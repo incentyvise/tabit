@@ -1,0 +1,88 @@
+---
+import type { InferGetStaticPropsType } from "astro";
+import { getEntries, render } from "astro:content";
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import CompareTable from "@/components/CompareTable.astro";
+import Contents from "@/components/Contents.astro";
+import CopyAddress from "@/components/CopyAddress.astro";
+import Cta from "@/components/Cta.astro";
+import Faq from "@/components/Faq.astro";
+import LinkList from "@/components/LinkList.astro";
+import Base from "@/layouts/Base.astro";
+import { formatDate, isoDate } from "@/lib/blog";
+import { site } from "@/lib/config";
+import { getGuides, lastChanged } from "@/lib/guides";
+import { articleSchema } from "@/lib/schema";
+
+export async function getStaticPaths() {
+  return (await getGuides()).map((guide) => ({ params: { slug: guide.id }, props: { guide } }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { guide } = Astro.props;
+const { title, description, heading, name, answer, date, ref, cta, faqs } = guide.data;
+const modified = lastChanged(guide);
+const path = `/${guide.id}`;
+const { Content, headings } = await render(guide);
+const related = await getEntries(guide.data.related);
+const sections = [
+  ...headings.filter(({ depth }) => depth === 2),
+  ...(faqs.length > 0 ? [{ slug: "faq", text: "FAQ" }] : []),
+];
+const crumbs = [
+  ...(guide.id.includes("/") ? [{ name: "Guides", path: "/guides" }] : []),
+  { name, path },
+];
+---
+
+<Base
+  title={title}
+  description={description}
+  path={path}
+  article={{ published: date, modified }}
+  jsonLd={articleSchema({
+    type: "Article",
+    title: heading,
+    description,
+    path,
+    image: "/opengraph.png",
+    author: site.creator.name,
+    published: date,
+    modified,
+    faqs,
+  })}
+>
+  <article class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
+    <Breadcrumbs items={crumbs} />
+    <header class="mt-8 max-w-4xl sm:mt-12">
+      <h1 class="display text-5xl sm:text-7xl">{heading}</h1>
+      <p class="mt-7 max-w-2xl text-lg leading-relaxed text-text sm:text-xl sm:leading-relaxed">{answer}</p>
+      <p class="mt-6 text-sm text-muted">
+        By <a class="link" href={site.creator.website}>{site.creator.name}</a>, who makes Tab It. Updated{" "}
+        <time datetime={isoDate(modified)}>{formatDate(modified)}</time>.
+      </p>
+    </header>
+
+    <div class="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[14rem_minmax(0,46rem)] lg:gap-16">
+      <Contents sections={sections} />
+      <div class="min-w-0">
+        <div class="prose"><Content components={{ CompareTable, CopyAddress }} /></div>
+
+        {faqs.length > 0 && (
+          <section id="faq" class="mt-16">
+            <h2 class="display mb-6 text-4xl">Questions people ask</h2>
+            <Faq items={faqs} />
+          </section>
+        )}
+
+        <div class="mt-16"><Cta {...cta} from={ref} /></div>
+
+        <section class="mt-16">
+          <h2 class="display mb-6 text-4xl">Read next</h2>
+          <LinkList items={related.map(({ id, data }) => ({ path: `/${id}`, name: data.name, description: data.description }))} />
+        </section>
+      </div>
+    </div>
+  </article>
+</Base>
