@@ -8,4 +8,4 @@ The logo is "Tab." set in [Asap Condensed](https://fonts.google.com/specimen/Asa
 | `mark.svg`, `mark-white.svg` | "T.", for sizes too small to read the wordmark, such as the favicon |
 | `icon.svg` | The app icon, on `#0a0a0a` |
 
-If the logo changes, also update the PNG and ICO files in `apps/{web,pwa,admin}/public` (including `apps/pwa/public/splash_screens`), `apps/web/src/components/Wordmark.astro`, `apps/pwa/components/wordmark.tsx` and the share images (`apps/{web,pwa}/public/opengraph.png`, `apps/web/public/blog/why-tab.png`).
+If the logo changes, also update the PNG and ICO files in `apps/{web,pwa,admin}/public` (including `apps/pwa/public/splash_screens`), `apps/web/src/lib/wordmark.ts`, `apps/pwa/components/wordmark.tsx` and the share images (`apps/{web,pwa}/public/opengraph.png`, `apps/web/public/blog/why-tab.png`).

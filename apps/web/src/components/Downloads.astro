@@ -1,0 +1,15 @@
+---
+import Button from "@/components/Button.astro";
+
+interface Props {
+  files: { label: string; href: string }[];
+}
+
+const { files } = Astro.props;
+---
+
+<p class="flex flex-col gap-3 sm:flex-row">
+  {files.map(({ label, href }, index) => (
+    <Button href={href} download variant={index === 0 ? "primary" : "quiet"} class="no-underline!">{label}</Button>
+  ))}
+</p>

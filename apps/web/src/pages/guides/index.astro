@@ -2,25 +2,30 @@
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import LinkList from "@/components/LinkList.astro";
 import Base from "@/layouts/Base.astro";
-import { getGuides } from "@/lib/guides";
+import { ogPath } from "@/lib/og-path";
+import { getGuideGroups, guideLink } from "@/lib/guides";
 
-const guides = await getGuides();
+const groups = await getGuideGroups();
 ---
 
 <Base
-  title="Guides to Splitting Bills and Leaving Splitwise | Tab It"
-  description="Compare Splitwise alternatives, see what Splitwise free and Pro include, move your expenses, and connect your tabs to Claude or ChatGPT."
+  title="Guides to Splitwise, Splitting Rent and Shared Bills | Tab It"
+  description="How Splitwise works and what it costs, how the bill splitting apps compare, fair ways to split rent, and a free roommate agreement to download."
   path="/guides"
+  image={ogPath("/guides")}
 >
   <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
     <Breadcrumbs items={[{ name: "Guides", path: "/guides" }]} />
     <h1 class="display mt-8 text-6xl sm:mt-12 sm:text-8xl">Guides</h1>
     <p class="mt-6 max-w-2xl text-lg leading-relaxed">
-      Comparisons with sources, and steps for moving your expenses. If you just need the maths done, try the
+      How Splitwise works, how other apps compare, and fair ways to share rent and bills. If you just need the maths done, try the
       <a class="link" href="/tools">free calculators</a>.
     </p>
-    <div class="mt-12 max-w-4xl">
-      <LinkList items={guides.map(({ id, data }) => ({ path: `/${id}`, name: data.name, description: data.description }))} />
-    </div>
+    {groups.map(({ key, title, guides }) => (
+      <section aria-labelledby={key} class="mt-14 max-w-4xl sm:mt-20">
+        <h2 id={key} class="display mb-6 text-4xl">{title}</h2>
+        <LinkList items={guides.map(guideLink)} />
+      </section>
+    ))}
   </div>
 </Base>

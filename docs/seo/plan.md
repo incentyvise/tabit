@@ -2,7 +2,7 @@
 
 Researched 17 December 2026 with DataForSEO (rankings, keyword volumes, live search results, backlinks, Lighthouse), live checks of every public page, and a read of `apps/web` and `apps/pwa`. Done so far: the Tab It name, importing to placeholders, Phase 1 except `www` (1.4), Phase 2 and Phase 3. Phase 2, Phase 3 and the API header (1.3) go live when they are merged and deployed.
 
-**Next, all for Parth:** Search Console and Bing (0.1, 0.2), the `www` redirect (1.4), then the listings in Phase 5. Phase 4 waits for Search Console data.
+**Next, all for Parth:** Search Console and Bing (0.1, 0.2), the `www` redirect (1.4), then the listings in Phase 5. Six more guides are done too, chosen from [later keyword research](./research/2026-12-17-topical-authority.md).
 
 Volumes are Google Ads monthly averages. Traffic figures are DataForSEO estimates: use them to compare sites, not as real visit counts.
 
@@ -120,7 +120,7 @@ Put income-based splitting in the rent calculator and link to it from a section 
 | 1.2 | **Done.** The app competed with the marketing site: every `app.tabit.in` path returned 200 and could be indexed. | `apps/pwa/nginx.conf` sends `X-Robots-Tag: noindex, nofollow`, and `index.html` has the matching meta tag. Don't block in robots.txt, or Google never sees the noindex. Takes effect after deploy and recrawl. | P0 | S |
 | 1.3 | **Done.** `admin.tabit.in` already sends `noindex`. API responses don't. | Add the header to API responses. | P2 | S |
 | 1.4 | **`www.tabit.in` shows a Cloudflare 522 error.** The DNS record is there, but nothing answers behind it. | Add a Cloudflare redirect rule: `www.tabit.in/*` to `https://tabit.in/$1`, permanent (301). | P0 | S |
-| 1.5 | **Done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't, and covers the MCP server. | Links to the guides and calculators are in. Add new pages to it by hand. | P1 | S |
+| 1.5 | **Done.** `llms.txt` implied Tab It has receipt scanning. It now says it doesn't, and covers the MCP server. | Guides, calculators and posts are added to it automatically. | P1 | S |
 | 1.6 | **Done.** Homepage text is sent with `opacity: 0` (61 elements, including the H1) and only appears after JavaScript runs. This delays the largest paint on slow phones. | Render the hero visible. Keep motion for below-the-fold sections or use CSS. | P1 | M |
 | 1.7 | **Done.** Blog pages lose their share image, and use the homepage's Twitter tags. | Solved by 1.1. Posts use the site image unless their frontmatter sets `image`. | P1 | S |
 | 1.8 | **Done.** Posts have no structured data, author or updated date. | Add `BlogPosting` and `BreadcrumbList` JSON-LD. Show the author and "Last updated". `updated`, `author` and `image` are frontmatter fields in `src/content.config.ts`. | P1 | S |
@@ -209,15 +209,17 @@ Put income-based splitting in the rent calculator and link to it from a section 
 
 ### Phase 4: use cases and guides
 
-Start once Phase 2 pages have impressions in Search Console, and let that data choose the order.
+**Partly done.** [Later keyword research](./research/2026-12-17-topical-authority.md) changed the list.
 
-| # | Deliverable | Priority | Size |
-| --- | --- | --- | --- |
-| 4.1 | `/guides/best-bill-splitting-apps`, tested first-hand | P1 | M |
-| 4.2 | `/for/roommates`, `/for/trips`, `/for/couples` | P2 | L |
-| 4.3 | `/guides/split-bills-by-income` ("should couples split bills 50/50", KD 2) | P2 | S |
-| 4.4 | `/compare/` pages for Tab It vs Splitwise, Spliit, SplitPro | P2 | L |
-| 4.5 | `/guides/simplify-debts` ("splitwise simplify debts", 170) | P2 | S |
+| # | Deliverable | Status |
+| --- | --- | --- |
+| 4.1 | `/guides/best-bill-splitting-apps` | **Done**, from each app's own pages. Trying every app with the same trip would make it stronger. |
+| 4.2 | `/compare/venmo-groups-vs-splitwise`, `/guides/is-splitwise-safe`, `/guides/roommate-agreement` | **Done** |
+| 4.3 | Couples and 50/50, as part of `/guides/how-to-split-rent` | **Done** |
+| 4.4 | Simplified debts, as part of `/guides/how-splitwise-works` | **Done** |
+| 4.5 | Guides grouped by topic, a share image for each page, and a test that guides link to each other | **Done** |
+| 4.6 | `/for/roommates`, `/for/trips`, `/for/couples` | Wait for Search Console data |
+| 4.7 | `/compare/` pages for Tab It vs Splitwise, Spliit, SplitPro | Wait for Search Console data |
 
 ### Phase 5: links and AI assistants
 

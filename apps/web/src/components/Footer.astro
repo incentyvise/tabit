@@ -1,11 +1,12 @@
 ---
 import Wordmark from "@/components/Wordmark.astro";
 import { site } from "@/lib/config";
-import { getGuides } from "@/lib/guides";
+import { getGuideGroups } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
 
 const { creator } = site;
-const guides = await getGuides();
+// The first two of each section. /guides has the rest, and "Tab It" already links to /mcp.
+const guides = (await getGuideGroups()).flatMap((group) => group.guides.slice(0, 2));
 const groups = [
   {
     title: "Tab It",

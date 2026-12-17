@@ -20,6 +20,9 @@ export const featureLabels = {
   selfHost: "Self-hostable",
   licence: "Licence",
   hosted: "Hosted version",
+  unevenSplits: "Uneven splits",
+  paysInApp: "Sends the money too",
+  abroad: "Works outside the US",
   price: "Price",
 } as const;
 
@@ -46,6 +49,9 @@ const apps = {
     checkedAt: CHECKED,
     sources: [],
     facts: {
+      unevenSplits: true,
+      paysInApp: false,
+      abroad: true,
       unlimited: true,
       noAds: true,
       conversion: true,
@@ -69,6 +75,9 @@ const apps = {
     checkedAt: CHECKED,
     sources: splitwiseSources,
     facts: {
+      unevenSplits: true,
+      paysInApp: "US, UK and parts of the EU",
+      abroad: true,
       unlimited: "4 a day",
       noAds: false,
       conversion: false,
@@ -121,6 +130,58 @@ const apps = {
       openSource: false,
       selfHost: false,
       price: "Free",
+    },
+  },
+  venmoGroups: {
+    name: "Venmo Groups",
+    checkedAt: CHECKED,
+    sources: [
+      { label: "Venmo on setting up a group", url: "https://help.venmo.com/cs/articles/setting-up-a-group-vhel106" },
+      { label: "Venmo on using it abroad", url: "https://help.venmo.com/cs/articles/accessing-venmo-while-abroad-vhel130" },
+      { label: "Venmo on group expenses", url: "https://help.venmo.com/cs/articles/managing-expenses-for-venmo-groups-vhel173" },
+    ],
+    facts: {
+      unevenSplits: "By amount",
+      simplify: true,
+      paysInApp: true,
+      abroad: false,
+      noAccount: false,
+      storeApps: true,
+    },
+  },
+  splid: {
+    name: "Splid",
+    checkedAt: CHECKED,
+    sources: [
+      { label: "Splid", url: "https://splid.app/english" },
+      { label: "Splid on the App Store", url: "https://apps.apple.com/us/app/splid-split-group-bills/id991473495" },
+    ],
+    facts: {
+      unevenSplits: true,
+      conversion: true,
+      simplify: true,
+      noAccount: true,
+      storeApps: true,
+      price: "Free, Excel export is paid",
+    },
+  },
+  settleUp: {
+    name: "Settle Up",
+    checkedAt: CHECKED,
+    sources: [
+      { label: "Settle Up", url: "https://settleup.io/" },
+      { label: "Settle Up on the App Store", url: "https://apps.apple.com/us/app/settle-up-group-expenses/id737534985" },
+    ],
+    facts: {
+      unevenSplits: true,
+      noAds: "Paid",
+      conversion: true,
+      charts: "Paid",
+      simplify: true,
+      recurring: "Paid",
+      noAccount: "To view",
+      storeApps: true,
+      price: "Free, with a paid plan",
     },
   },
   spliit: {

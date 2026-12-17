@@ -2,6 +2,7 @@
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import LinkList from "@/components/LinkList.astro";
 import Base from "@/layouts/Base.astro";
+import { ogPath } from "@/lib/og-path";
 import { allTools } from "@/lib/tools";
 ---
 
@@ -9,6 +10,7 @@ import { allTools } from "@/lib/tools";
   title="Free Calculators for Splitting Bills, Rent and Trips | Tab It"
   description="Free calculators for a restaurant bill, rent, or a whole trip. They run in your browser, with no sign-up, and you can share the result as a link."
   path="/tools"
+  image={ogPath("/tools")}
 >
   <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
     <Breadcrumbs items={[{ name: "Tools", path: "/tools" }]} />

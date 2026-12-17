@@ -1,6 +1,8 @@
 import { defineCollection, reference } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { groupKeys } from "./lib/guide-groups";
+import { toolKeys } from "./lib/tools";
 
 const blog = defineCollection({
   loader: glob({ base: "./src/content/blog", pattern: "**/*.mdx" }),
@@ -10,8 +12,8 @@ const blog = defineCollection({
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
     author: z.string().default("Parth Koshti"),
-    /** Share image, as a path in public/. */
-    image: z.string().default("/opengraph.png"),
+    /** Share image, as a path in public/. Left out, one is drawn from the title. */
+    image: z.string().optional(),
     /** Optional figures from the post, shown as a bill beside its title. */
     bill: z
       .object({
@@ -39,11 +41,15 @@ const pages = defineCollection({
     updated: z.coerce.date().optional(),
     /** Signup `ref`, so a signup can be traced to the page. */
     ref: z.string(),
-    /** Position on /guides. */
+    /** Section of /guides. */
+    group: z.enum(groupKeys),
+    /** Position in that section. The first two are also in the footer. */
     order: z.number(),
     cta: z.object({ title: z.string(), text: z.string(), button: z.string() }),
     faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
     related: z.array(reference("pages")).min(3),
+    /** Calculators to link to under the related guides. */
+    tools: z.array(z.enum(toolKeys)).default([]),
   }),
 });
 

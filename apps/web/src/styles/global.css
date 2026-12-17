@@ -111,7 +111,7 @@
     font-weight: 600;
   }
 
-  & :is(p, li, blockquote) a {
+  & :is(p, li, blockquote, td) a {
     color: var(--color-text);
     text-decoration: underline;
     text-decoration-color: var(--color-brand);
@@ -154,6 +154,25 @@
     font-size: 1.375rem;
     font-weight: 500;
     line-height: 1.5;
+  }
+
+  /* Tables written in Markdown. CompareTable styles its own. */
+  & > table {
+    width: 100%;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  & > table :is(th, td) {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.75rem 0.75rem 0.75rem 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & > table :is(th, td:first-child) {
+    color: var(--color-text);
+    font-weight: 600;
   }
 
   & :not(pre) > code {

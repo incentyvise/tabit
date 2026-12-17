@@ -99,4 +99,6 @@ export const tools = {
   },
 } satisfies Record<string, Tool>;
 
+export type ToolKey = keyof typeof tools;
+export const toolKeys = Object.keys(tools) as [ToolKey, ...ToolKey[]];
 export const allTools: Tool[] = Object.values(tools);
