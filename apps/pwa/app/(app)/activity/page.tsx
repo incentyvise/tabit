@@ -7,11 +7,11 @@ import { Link } from "@/lib/navigation";
 import { ReceiptText, Users } from "lucide-react";
 import { getDisplayName } from "@/lib/display-name";
 import { UserAvatar } from "@/components/user-avatar";
-import { Button } from "@/components/ui/button";
 import { ActivityListSkeleton } from "@/components/page-skeletons";
-import { motion } from "framer-motion";
-import { STAGGER_LIMIT, staggerContainer, staggerItem, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
+import { StaggerItem } from "@/components/motion/stagger-item";
+import { StaggerList } from "@/components/motion/stagger-list";
+import { QueryErrorCard, QueryErrorInline } from "@/components/query-error";
 import { useMemo } from "react";
 import {
   formatAmount,
@@ -24,7 +24,6 @@ import { activityQuery, queryKeys } from "@/lib/queries";
 
 export function ActivityPage() {
   const queryClient = useQueryClient();
-  const listInitial = useListEntrance("activity");
   const { data: session } = authClient.useSession();
   const currentUserId = session?.user?.id ?? "";
 
@@ -33,6 +32,8 @@ export function ActivityPage() {
     isPending,
     isFetching,
     isError,
+    isFetchNextPageError,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -60,6 +61,8 @@ export function ActivityPage() {
     loading: isFetchingNextPage,
     hasNextPage: hasNextPage ?? false,
     onLoadMore: fetchNextPage,
+    // Wait for a manual retry, or a visible sentinel would refire forever.
+    disabled: isFetchNextPageError,
     rootMargin: "0px 0px 200px 0px",
   });
 
@@ -73,18 +76,19 @@ export function ActivityPage() {
           <p className="text-xs text-muted-foreground mb-4">
             Recent expenses and settlements across your tabs
           </p>
-          {isError ? (
-            <div className="rounded-lg border border-dashed border-border p-8 text-center">
-              <p className="text-muted-foreground mb-4">Something went wrong</p>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  queryClient.resetQueries({ queryKey: queryKeys.activity });
-                }}
-              >
-                Retry
-              </Button>
-            </div>
+          {isError && data && !isFetchNextPageError && (
+            <QueryErrorInline
+              message="Couldn't refresh activity"
+              onRetry={() => void refetch()}
+              retrying={isFetching}
+            />
+          )}
+          {isError && !data ? (
+            <QueryErrorCard
+              onRetry={() => {
+                queryClient.resetQueries({ queryKey: queryKeys.activity });
+              }}
+            />
           ) : showSkeleton ? (
             <ActivityListSkeleton />
           ) : !items || items.length === 0 ? (
@@ -92,23 +96,20 @@ export function ActivityPage() {
               No activity yet
             </p>
           ) : (
-            <motion.div
+            <StaggerList
+              listId="activity"
               className="flex flex-col gap-3"
-              variants={staggerContainer}
-              initial={listInitial}
-              animate="animate"
             >
               {items.map((item, i) => {
-                const shouldAnimate = i < STAGGER_LIMIT;
                 if (item.type === "expense") {
                   const payerAvatarSeed =
                     item.paidById ??
                     item.paidByParticipantId ??
                     item.paidByEmail;
                   return (
-                    <motion.div
+                    <StaggerItem
                       key={`exp-${item.id}`}
-                      variants={shouldAnimate ? staggerItem : undefined}
+                      index={i}
                     >
                       <Link to={`/tabs/${item.tabId}/expenses/${item.id}`}>
                         <AnimatedCard
@@ -220,14 +221,14 @@ export function ActivityPage() {
                           </div>
                         </AnimatedCard>
                       </Link>
-                    </motion.div>
+                    </StaggerItem>
                   );
                 }
                 if (item.type === "placeholder_merge") {
                   return (
-                    <motion.div
+                    <StaggerItem
                       key={`merge-${item.id}`}
-                      variants={shouldAnimate ? staggerItem : undefined}
+                      index={i}
                     >
                       <Link to={`/tabs/${item.tabId}`}>
                         <AnimatedCard className="flex flex-col gap-2 rounded-xl border border-border bg-card/50 p-4 hover:bg-muted/50 hover:border-border/80">
@@ -284,15 +285,15 @@ export function ActivityPage() {
                           </p>
                         </AnimatedCard>
                       </Link>
-                    </motion.div>
+                    </StaggerItem>
                   );
                 }
                 const settlementFromAvatar =
                   item.fromUserId ?? item.fromUserEmail;
                 return (
-                  <motion.div
+                  <StaggerItem
                     key={`set-${item.id}`}
-                    variants={shouldAnimate ? staggerItem : undefined}
+                    index={i}
                   >
                     <Link to={`/tabs/${item.tabId}/settlements/${item.id}`}>
                       <AnimatedCard className="flex flex-col gap-2 rounded-xl border border-border bg-card/50 p-4 hover:bg-muted/50 hover:border-border/80">
@@ -365,12 +366,19 @@ export function ActivityPage() {
                         </p>
                       </AnimatedCard>
                     </Link>
-                  </motion.div>
+                  </StaggerItem>
                 );
               })}
               {isFetchingNextPage && <ActivityListSkeleton count={2} />}
+              {isFetchNextPageError && !isFetchingNextPage && (
+                <QueryErrorInline
+                  message="Couldn't load more activity"
+                  onRetry={() => void fetchNextPage()}
+                  retrying={isFetching}
+                />
+              )}
               {hasNextPage && <div ref={infiniteRef} className="h-1" />}
-            </motion.div>
+            </StaggerList>
           )}
         </section>
       </div>

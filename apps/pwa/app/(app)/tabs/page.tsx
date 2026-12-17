@@ -20,13 +20,13 @@ import {
 import { GettingStarted } from "@/components/onboarding/getting-started";
 import { UserAvatar } from "@/components/user-avatar";
 import { authClient } from "@/lib/auth-client";
+import { toast } from "sonner";
 import { motion } from "framer-motion";
-import {
-  staggerContainer,
-  staggerItemAt,
-  useListEntrance,
-} from "@/lib/animations";
+import { staggerContainer } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
+import { StaggerItem } from "@/components/motion/stagger-item";
+import { StaggerList } from "@/components/motion/stagger-list";
+import { QueryErrorCard } from "@/components/query-error";
 import { TabListItem } from "@/components/tab-list-item";
 import { TabListSkeleton } from "@/components/page-skeletons";
 import { formatAppDate } from "@/lib/format-date";
@@ -38,7 +38,6 @@ type TabSort = "expenses" | "recent" | "name";
 export function TabsPage() {
   const [sortBy, setSortBy] = useState<TabSort>("recent");
   const navigate = useNavigate();
-  const listInitial = useListEntrance("tabs");
   const { data: session } = authClient.useSession();
   const currentUserId = session?.user?.id ?? "";
   type TabItem = {
@@ -61,7 +60,12 @@ export function TabsPage() {
     createdAt: string;
   };
 
-  const { data: tabsData, isPending: tabsPending } = useQuery(tabsQuery());
+  const {
+    data: tabsData,
+    isPending: tabsPending,
+    isError: tabsError,
+    refetch: refetchTabs,
+  } = useQuery(tabsQuery());
   const tabs = useMemo(() => (tabsData ?? []) as TabItem[], [tabsData]);
   const sortedTabs = useMemo(() => {
     const arr = [...tabs];
@@ -96,7 +100,7 @@ export function TabsPage() {
 
   function renderTab(t: TabItem, i: number) {
     return (
-      <motion.div key={t.id} variants={staggerItemAt(i)}>
+      <StaggerItem key={t.id} index={i}>
         <AnimatedCard>
           <TabListItem
             item={{
@@ -113,19 +117,26 @@ export function TabsPage() {
             href={`/tabs/${t.id}`}
           />
         </AnimatedCard>
-      </motion.div>
+      </StaggerItem>
     );
   }
 
   async function handleAcceptTabInvite(requestId: string) {
     const result = await api.tabInvites.acceptRequest(requestId);
-    if (result.success && result.tabId) {
+    if (!result.success) {
+      toast.error(result.error ?? "Failed to accept invite");
+      return;
+    }
+    if (result.tabId) {
       navigate(`/tabs/${result.tabId}`);
     }
   }
 
   async function handleRejectTabInvite(requestId: string) {
-    await api.tabInvites.rejectRequest(requestId);
+    const result = await api.tabInvites.rejectRequest(requestId);
+    if (!result.success) {
+      toast.error(result.error ?? "Failed to reject invite");
+    }
   }
 
   return (
@@ -223,6 +234,8 @@ export function TabsPage() {
           </div>
           {tabsPending ? (
             <TabListSkeleton />
+          ) : tabsError && !tabsData ? (
+            <QueryErrorCard onRetry={() => void refetchTabs()} />
           ) : !tabs || tabs.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center">
               <p className="font-medium">No tabs yet</p>
@@ -240,11 +253,9 @@ export function TabsPage() {
               </div>
             </div>
           ) : (
-            <motion.div
+            <StaggerList
+              listId="tabs"
               className="flex flex-col gap-3"
-              variants={staggerContainer}
-              initial={listInitial}
-              animate="animate"
             >
               {activeTabs.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
@@ -252,7 +263,7 @@ export function TabsPage() {
                 </p>
               )}
               {activeTabs.map((t, i) => renderTab(t, i))}
-            </motion.div>
+            </StaggerList>
           )}
         </section>
 
