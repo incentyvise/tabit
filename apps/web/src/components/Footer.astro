@@ -1,0 +1,59 @@
+---
+import Wordmark from "@/components/Wordmark.astro";
+import { site } from "@/lib/config";
+
+const { creator } = site;
+const groups = [
+  {
+    title: "Tab It",
+    links: [
+      { label: "Compare with Splitwise", href: "/#compare" },
+      { label: "Import from Splitwise", href: "/#import" },
+      { label: "Use it with AI apps", href: "/#ai-apps" },
+      { label: "Features", href: "/#features" },
+      { label: "FAQ", href: "/#faq" },
+      { label: "Open the app", href: site.appUrl },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { label: "Why Tab It is free", href: "/blog/why-tab" },
+      { label: "Blog", href: "/blog" },
+      { label: "Source code", href: site.githubUrl },
+      { label: "Support the project", href: "/support" },
+    ],
+  },
+  {
+    title: "Maker",
+    links: [
+      { label: creator.name, href: creator.website },
+      { label: "X", href: creator.twitter },
+      ...creator.otherProjects.map(({ name, url }) => ({ label: name, href: url })),
+    ],
+  },
+];
+---
+
+<footer class="border-t border-line">
+  <div class="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-[2fr_1fr_1fr_1fr]">
+    <div class="col-span-2 max-w-xs md:col-span-1">
+      <a href="/" class="inline-flex text-text" aria-label="Tab It home">
+        <Wordmark class="h-9 w-auto" />
+      </a>
+      <p class="mt-5 text-sm leading-relaxed text-muted">
+        Free, open source bill splitting. Not affiliated with Splitwise.
+      </p>
+    </div>
+    {groups.map(({ title, links }) => (
+      <nav aria-label={title}>
+        <h2 class="text-sm font-semibold">{title}</h2>
+        <ul class="mt-2 text-sm text-muted">
+          {links.map(({ label, href }) => (
+            <li><a href={href} class="inline-flex min-h-10 items-center hover:text-text">{label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+</footer>

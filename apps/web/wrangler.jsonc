@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static files only: no "main", so no Worker code runs and requests are free.
+  // The tabit.in domain is attached in the Cloudflare dashboard.
+  "name": "tabit-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,0 +1,97 @@
+---
+// The app's palette for chart series (apps/pwa/src/globals.css, --chart-1 to 3).
+const payers = [
+  { name: "You", color: "#5e6ad2" },
+  { name: "Alex", color: "#4ea7fc" },
+  { name: "Mei", color: "#4cb782" },
+];
+
+// Euros paid each month, in the same order as `payers`.
+const months = [
+  { label: "Jul", name: "July", paid: [210, 160, 90] },
+  { label: "Aug", name: "August", paid: [120, 80, 110] },
+  { label: "Sep", name: "September", paid: [190, 240, 60] },
+  { label: "Oct", name: "October", paid: [260, 150, 130] },
+  { label: "Nov", name: "November", paid: [180, 220, 120] },
+  { label: "Dec", name: "December", paid: [340, 170, 110] },
+].map((month) => ({ ...month, total: month.paid.reduce((sum, amount) => sum + amount, 0) }));
+
+const tallest = Math.max(...months.map(({ total }) => total));
+const current = months[months.length - 1];
+---
+
+<spending-chart class="block">
+  <figure class="rounded-2xl bg-panel p-5 sm:p-7" aria-label="Example spending chart: what each person paid per month">
+    <div class="flex items-baseline justify-between gap-4">
+      <p class="text-lg font-semibold text-text">Roomies</p>
+      <p class="text-sm text-muted" data-month>{current.name}</p>
+    </div>
+    <p class="mt-1 text-4xl font-semibold text-text" data-total>€{current.total}</p>
+
+    <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      {payers.map(({ name, color }, index) => (
+        <div class="flex items-center gap-2">
+          <dt class="flex items-center gap-2 text-muted">
+            <span class="size-2.5 rounded-sm" style={{ background: color }} aria-hidden="true" />
+            {name}
+          </dt>
+          <dd class="font-semibold text-text tabular-nums" data-paid>€{current.paid[index]}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <ol class="mt-6 grid grid-cols-6 gap-1 sm:gap-2">
+      {months.map((month) => (
+        <li>
+          <button
+            type="button"
+            disabled
+            aria-pressed={month === current ? "true" : "false"}
+            aria-label={`${month.name}, €${month.total}: ${payers.map(({ name }, i) => `${name} €${month.paid[i]}`).join(", ")}`}
+            data-name={month.name}
+            data-amounts={[month.total, ...month.paid].join(",")}
+            class="group w-full rounded-lg px-1 pt-2 pb-1.5 transition-colors enabled:cursor-pointer aria-pressed:bg-raised"
+          >
+            <span class="flex h-44 flex-col-reverse justify-start gap-0.5 border-b border-line">
+              {month.paid.map((amount, index) => (
+                <span
+                  class="mx-auto w-full max-w-9 last:rounded-t"
+                  style={{ height: `${(amount / tallest) * 100}%`, background: payers[index].color }}
+                />
+              ))}
+            </span>
+            <span class="mt-2 block text-sm text-muted group-aria-pressed:font-semibold group-aria-pressed:text-text">{month.label}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </figure>
+</spending-chart>
+
+<script>
+  class SpendingChart extends HTMLElement {
+    connectedCallback() {
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>("button")];
+      const month = this.querySelector("[data-month]")!;
+      const totalEl = this.querySelector("[data-total]")!;
+      const paidEls = this.querySelectorAll("[data-paid]");
+
+      const select = (button: HTMLButtonElement) => {
+        const [total, ...paid] = button.dataset.amounts!.split(",");
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        month.textContent = button.dataset.name!;
+        totalEl.textContent = `€${total}`;
+        paidEls.forEach((el, index) => (el.textContent = `€${paid[index]}`));
+      };
+
+      for (const button of buttons) {
+        button.disabled = false;
+        for (const event of ["pointerenter", "focus", "click"]) {
+          button.addEventListener(event, () => select(button));
+        }
+      }
+    }
+  }
+
+  customElements.define("spending-chart", SpendingChart);
+</script>

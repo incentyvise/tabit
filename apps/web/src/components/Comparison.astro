@@ -1,0 +1,70 @@
+---
+import { Check, X } from "@lucide/astro";
+import { comparisonRows } from "@/lib/home-content";
+
+const columns = [
+  { key: "tab", name: "Tab It" },
+  { key: "splitwiseFree", name: "Splitwise free" },
+  { key: "splitwisePro", name: "Splitwise Pro" },
+] as const;
+---
+
+<section id="compare" class="wrap py-20 sm:py-28">
+  <h2 class="display max-w-3xl text-4xl sm:text-6xl">What you stop paying for</h2>
+  <p class="mt-5 max-w-2xl text-lg leading-relaxed">
+    On Splitwise, search, charts, currency conversion and adding more than four expenses a day need Pro. On
+    Tab It there is one plan, it's free, and nothing is locked.
+  </p>
+
+  <table class="mt-12 w-full table-fixed text-left">
+    <caption class="sr-only">Tab It compared with Splitwise free and Splitwise Pro</caption>
+    <thead>
+      <tr class="align-bottom text-[0.8125rem] sm:text-base">
+        <th scope="col" class="w-[34%] pb-4 sm:w-2/5"><span class="sr-only">Feature</span></th>
+        {columns.map(({ key, name }) => (
+          <th
+            scope="col"
+            class:list={[
+              "px-1 text-center font-semibold sm:px-4",
+              key === "tab" ? "rounded-t-xl bg-brand pt-5 pb-4 text-white" : "pb-4 text-muted",
+            ]}
+          >
+            {name}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {comparisonRows.map((row, index) => (
+        <tr class="text-[0.8125rem] sm:text-base">
+          <th scope="row" class="border-t border-line py-4 pr-2 font-medium text-text">{row.feature}</th>
+          {columns.map(({ key }) => {
+            const value = row[key];
+            const ours = key === "tab";
+            return (
+              <td
+                class:list={[
+                  "border-t px-1 py-4 text-center sm:px-4",
+                  ours ? "border-white/20 bg-brand font-semibold text-white" : "border-line text-muted",
+                  ours && index === comparisonRows.length - 1 && "rounded-b-xl",
+                ]}
+              >
+                {value === true && <Check class="mx-auto size-5" role="img" aria-label="Yes" />}
+                {value === false && <X class="mx-auto size-5 opacity-70" role="img" aria-label="No" />}
+                {typeof value === "string" && value}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="mt-6 max-w-2xl text-sm leading-relaxed text-muted">
+    Splitwise still wins on a few things. Pro can scan receipts, import card purchases in some
+    countries, and chart spending by category. It also has App Store and Google Play apps, while Tab It
+    installs from your browser. Splitwise plans checked December 2026 against
+    <a class="link" href="https://kb.splitwise.com/pro/what-is-splitwise-pro">its help centre</a>; Pro
+    pricing varies by region.
+  </p>
+</section>

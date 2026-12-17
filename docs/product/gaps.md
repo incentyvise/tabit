@@ -49,4 +49,3 @@ Found while documenting the app (November 2026), updated when onboarding v2 was 
 26. Icon-only nav links (+ and Me) and some selects have no accessible name.
 27. Several older controls are smaller than 44px.
 28. With text at 160%, the tab page's action row scrolls sideways and the bottom nav labels overlap.
-29. The top bar logo is a black square in the light theme.

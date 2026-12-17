@@ -1,0 +1,78 @@
+---
+import "@/styles/global.css";
+import { Font } from "astro:assets";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import { site } from "@/lib/config";
+
+interface Props {
+  /** Full <title>, including the brand name. */
+  title: string;
+  description: string;
+  /** Path of this page, e.g. "/blog". Sets the canonical URL. Omit for pages that shouldn't be indexed. */
+  path?: string;
+  /** Share image, as a path in public/. */
+  image?: string;
+  article?: { published: Date; modified: Date };
+  /** Structured data. */
+  jsonLd?: object;
+}
+
+const { title, description, path, image = "/opengraph.png", article, jsonLd } = Astro.props;
+const canonical = path && new URL(path, site.url).href;
+const imageUrl = new URL(image, site.url).href;
+const { PUBLIC_RYBBIT_SCRIPT_URL: rybbitUrl, PUBLIC_RYBBIT_SITE_ID: rybbitId } = import.meta.env;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
+
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {article && <meta property="article:published_time" content={article.published.toISOString()} />}
+    {article && <meta property="article:modified_time" content={article.modified.toISOString()} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+
+    <meta name="theme-color" content="#08090a" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-asap-condensed" preload />
+
+    {jsonLd && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify({ "@context": "https://schema.org", ...jsonLd }).replaceAll("<", "\\u003c")}
+      />
+    )}
+    {rybbitUrl && rybbitId && <script is:inline defer src={rybbitUrl} data-site-id={rybbitId} />}
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="sr-only z-30 rounded-lg bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    >
+      Skip to content
+    </a>
+    <Header />
+    <main id="main" class="flex-1"><slot /></main>
+    <Footer />
+  </body>
+</html>

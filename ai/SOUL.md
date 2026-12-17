@@ -15,7 +15,7 @@ pnpm install                          # Install all dependencies
 pnpm run build --filter=models --filter=db --filter=otel  # Build shared packages first (required before dev)
 pnpm dev                              # Run all apps concurrently (pwa, api, workers; web excluded)
 pnpm dev:pwa                          # Run only the PWA
-pnpm dev:web                          # Run only the landing page (independent of turbo)
+pnpm dev:web                          # Run only the website
 ```
 
 ### Database
@@ -53,7 +53,7 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 ### Monorepo Structure
 
-- `apps/web` — Next.js 15 landing page (port 3000), uses App Router; independent app (not in turbo)
+- `apps/web` — Astro static website (port 3000), hosted on Cloudflare Workers; built by `pnpm build:web`, not `pnpm build`. See `apps/web/README.md`
 - `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, Socket.IO realtime
 - `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/rpc/*`, `GET /health`
 - `apps/workers` — Socket.IO + BullMQ notification delivery + web-push + node-cron (port 3002)

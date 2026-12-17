@@ -1,6 +1,7 @@
 # Keep the build context small: `turbo prune` only needs sources + lockfile.
 **/node_modules
-**/.next
+**/.astro
+**/.wrangler
 **/dist
 **/out
 **/.turbo
@@ -31,7 +32,6 @@ ai
 todo.md
 
 apps/mcp
-apps/web/scripts/dev-https.js
 
 # Dockerfiles and compose aren't needed inside the context
 **/Dockerfile

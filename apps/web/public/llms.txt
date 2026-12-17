@@ -24,15 +24,25 @@
 - QR code and link invites
 - Real-time sync and push notifications
 - Simplified debts: the fewest payments needed to settle a group
-- Search across a tab's expenses and settlements
-- Full edit history on every expense
+- Search a tab's expenses by description
+- Spending charts for each tab, by payer and time range
+- Full edit history on every expense, and deleted expenses can be restored
 - Emoji reactions on expenses
 - Passwordless sign-in with a one-time email code
 
+## MCP server (use Tab It from AI apps)
+
+- Address: https://api.tabit.in/mcp (remote server, OAuth sign-in with a Tab It account, free)
+- Works with MCP clients such as Claude, Claude Code, ChatGPT, Cursor, and VS Code. Some AI apps limit custom connectors by plan.
+- Can add, edit, and delete expenses (up to 50 added at once), total spending by month, person, or category, show who should pay whom, record payments, manage tabs and recurring expenses, and send payment reminders.
+- Flags likely duplicate expenses before adding them.
+- Changes are labelled with the app's name and notify the people involved. Access can be removed from the profile page at any time.
+- Claude Code: claude mcp add --transport http tab https://api.tabit.in/mcp
+
 ## Tab It vs Splitwise
 
-- As of October 2026, Splitwise's free plan limits the number of expenses you can add per day and shows ads; automatic currency conversion, expense search, and receipt scanning require Splitwise Pro (about $40/year in the US).
-- Tab It gives everyone unlimited expenses, currency conversion, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.
+- As of December 2026, Splitwise's free plan limits you to 4 expenses per day and shows ads; automatic currency conversion, expense search, spending charts, and receipt scanning require Splitwise Pro (about $40/year in the US).
+- Tab It gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.
 
 ## Links
 
