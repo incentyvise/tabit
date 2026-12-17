@@ -27,8 +27,7 @@
     "luxon": "^3.5.0",
     "models": "workspace:*",
     "otel": "workspace:*",
-    "shared": "workspace:*",
-    "zod": "^3.25.76"
+    "shared": "workspace:*"
   },
   "devDependencies": {
     "@types/luxon": "^3.4.2",
