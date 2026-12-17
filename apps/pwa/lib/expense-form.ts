@@ -5,6 +5,7 @@ import {
   zodFieldErrors,
   type FormFieldErrors,
 } from "@/lib/form-zod";
+import { localNoon } from "@/lib/format-date";
 import type { SplitConfig } from "@/components/split-dialog";
 
 export function parseExpenseAmount(value: string): number | null {
@@ -168,6 +169,19 @@ export function validateExpenseFormValues(
   );
 }
 
+/**
+ * The calendar gives local midnight, which is the day before in UTC for anyone
+ * east of it. Save a picked day as midday so every timezone nearby agrees.
+ */
+function expenseDateToSave(date: Date): string {
+  const isPickedDay =
+    date.getHours() === 0 &&
+    date.getMinutes() === 0 &&
+    date.getSeconds() === 0 &&
+    date.getMilliseconds() === 0;
+  return (isPickedDay ? localNoon(date) : date).toISOString();
+}
+
 export function buildExpenseCreateBody(
   value: ExpenseFormValues,
   paidByParticipantId: string,
@@ -192,7 +206,7 @@ export function buildExpenseCreateBody(
       ...payerPayload,
       splitType: "equal" as const,
       participantIds: participantIdsList,
-      expenseDate: value.expenseDate.toISOString(),
+      expenseDate: expenseDateToSave(value.expenseDate),
     };
   }
 
@@ -205,7 +219,7 @@ export function buildExpenseCreateBody(
       splitType: "custom" as const,
       participantIds: participantIdsList,
       splits: splitConfig.splits,
-      expenseDate: value.expenseDate.toISOString(),
+      expenseDate: expenseDateToSave(value.expenseDate),
     };
   }
 
@@ -220,8 +234,16 @@ export function buildExpenseCreateBody(
       userId: s.userId,
       weight: s.weight,
     })),
-    expenseDate: value.expenseDate.toISOString(),
+    expenseDate: expenseDateToSave(value.expenseDate),
   };
+}
+
+/** What each future occurrence repeats: the expense without its date. */
+export function buildRecurringTemplate(
+  ...args: Parameters<typeof buildExpenseCreateBody>
+) {
+  const { expenseDate: _date, ...template } = buildExpenseCreateBody(...args);
+  return template;
 }
 
 export function buildExpenseUpdateBody(
@@ -239,7 +261,7 @@ export function buildExpenseUpdateBody(
       description: value.description.trim(),
       paidByParticipantId,
       splitType: "equal" as const,
-      expenseDate: value.expenseDate.toISOString().slice(0, 10),
+      expenseDate: expenseDateToSave(value.expenseDate),
       participantIds: participantIdsList,
     };
   }
@@ -251,7 +273,7 @@ export function buildExpenseUpdateBody(
       description: value.description.trim(),
       paidByParticipantId,
       splitType: "custom" as const,
-      expenseDate: value.expenseDate.toISOString().slice(0, 10),
+      expenseDate: expenseDateToSave(value.expenseDate),
       participantIds: participantIdsList,
       splits: splitConfig.splits,
     };
@@ -263,7 +285,7 @@ export function buildExpenseUpdateBody(
     description: value.description.trim(),
     paidByParticipantId,
     splitType: splitConfig.splitType,
-    expenseDate: value.expenseDate.toISOString().slice(0, 10),
+    expenseDate: expenseDateToSave(value.expenseDate),
     participantIds: participantIdsList,
     splits: splitConfig.splits.map((s) => ({
       userId: s.userId,

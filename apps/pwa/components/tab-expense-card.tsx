@@ -6,7 +6,7 @@ import {
   formatAmount,
   formatAmountWithCurrencyCode,
 } from "@/lib/format-amount";
-import { formatAppDate } from "@/lib/format-date";
+import { formatEntryDate } from "@/lib/format-date";
 import { ExpenseReactions } from "@/components/expense-reactions";
 import { ExpenseYourBalance } from "@/components/expense-your-balance";
 import type { Expense } from "@/lib/domain-types";
@@ -112,7 +112,7 @@ export function TabExpenseCard({
                 Paid by{" "}
                 <span className="inline-flex items-center gap-1.5">
                   <UserAvatar userId={item.paidBy.id} size="xs" />
-                  {getDisplayName(item.paidBy, currentUserId)}
+                  {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}
                 </span>
               </p>
               {item.currency !== tabCurrency ? (
@@ -126,7 +126,7 @@ export function TabExpenseCard({
             </div>
             <div className="flex items-end justify-between gap-3 pt-0.5">
               <p className="text-xs text-muted-foreground min-w-0">
-                {formatAppDate(item.createdAt)}
+                {formatEntryDate(item.expenseDate)}
               </p>
               <div className="flex items-center gap-2">
                 <ExpenseYourBalance
@@ -201,9 +201,9 @@ export function TabExpenseCard({
                 Paid by{" "}
                 <span className="inline-flex items-center gap-1.5">
                   <UserAvatar userId={item.paidBy.id} size="xs" />
-                  {getDisplayName(item.paidBy, currentUserId)}
+                  {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}
                 </span>
-                <span>· {formatAppDate(item.createdAt)}</span>
+                <span>· {formatEntryDate(item.expenseDate)}</span>
               </p>
               {item.currency !== tabCurrency ? (
                 <span className="text-sm font-normal text-muted-foreground tabular-nums shrink-0 text-right">
@@ -239,9 +239,9 @@ export function TabExpenseCard({
                         className="inline-flex items-center gap-1.5"
                       >
                         <UserAvatar userId={s.user.id} size="xs" />
-                        {getDisplayName(s.user, currentUserId)}{" "}
+                        {getDisplayName(getMemberUser(s.user.id), currentUserId)}{" "}
                         {currentUserOwes ? "owe" : "owes"}{" "}
-                        {getDisplayName(item.paidBy, currentUserId)}{" "}
+                        {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}{" "}
                         <span className={amountClass}>
                           {item.splitType === "percent" && s.weight != null ? (
                             <>

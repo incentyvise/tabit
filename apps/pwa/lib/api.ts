@@ -335,9 +335,13 @@ export const api = {
         amount: number;
         currency?: string;
         description: string;
-        paidById: string;
+        paidById?: string;
+        paidByParticipantId?: string;
         splitType: "equal" | "custom" | "percent" | "shares";
+        /** `userId` is a participant id for placeholders. */
         splits: { userId: string; amount?: number; weight?: number }[];
+        /** Split amounts are in `currency`, not the tab's currency. */
+        splitsInExpenseCurrency?: boolean;
         expenseDate: string;
         participantIds?: string[];
       }>,

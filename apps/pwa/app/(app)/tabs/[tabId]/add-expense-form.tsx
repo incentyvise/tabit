@@ -6,6 +6,7 @@ import { formSubmitError } from "@/lib/form-zod";
 import { api } from "@/lib/api-client";
 import {
   buildExpenseCreateBody,
+  buildRecurringTemplate,
   isExpenseFormSubmitDisabled,
   parseExpenseAmount,
   validateExpenseFormValues,
@@ -374,49 +375,16 @@ export function AddExpenseForm({
         tabParticipants,
       );
 
-      const payerParticipant = tabParticipants.find(
-        (p) => p.id === effectivePayerRef.current,
-      );
-      const paidByForTemplate =
-        payerParticipant?.userId != null
-          ? payerParticipant.userId
-          : currentUserId;
-      const prepTemplate =
-        splitConfigRef.current == null ||
-        splitConfigRef.current.splitType === "equal"
-          ? {
-              amount: createBody.amount,
-              currency: createBody.currency,
-              description: createBody.description,
-              paidById: paidByForTemplate,
-              splitType: "equal" as const,
-              participantIds: createBody.participantIds,
-            }
-          : splitConfigRef.current.splitType === "custom"
-            ? {
-                amount: createBody.amount,
-                currency: createBody.currency,
-                description: createBody.description,
-                paidById: paidByForTemplate,
-                splitType: "custom" as const,
-                participantIds: createBody.participantIds,
-                splits: splitConfigRef.current.splits,
-              }
-            : {
-                amount: createBody.amount,
-                currency: createBody.currency,
-                description: createBody.description,
-                paidById: paidByForTemplate,
-                splitType: splitConfigRef.current.splitType,
-                participantIds: createBody.participantIds,
-                splits: splitConfigRef.current.splits.map((s) => ({
-                  userId: s.userId,
-                  weight: s.weight,
-                })),
-              };
-
       const createRecurringRule = pendingRecurring
-        ? { ...pendingRecurring, template: prepTemplate }
+        ? {
+            ...pendingRecurring,
+            template: buildRecurringTemplate(
+              value,
+              effectivePayerRef.current,
+              splitConfigRef.current,
+              tabParticipants,
+            ),
+          }
         : undefined;
 
       const result = await api.expenses.create(tabId, {
@@ -539,11 +507,6 @@ export function AddExpenseForm({
     [tabParticipants, participantIdSet],
   );
 
-  const hasPlaceholderInSplit = useMemo(
-    () => selectedParticipants.some((p) => p.kind === "placeholder"),
-    [selectedParticipants],
-  );
-
   const splitDialogParticipants = useMemo(
     () =>
       selectedParticipants.map((p) => ({
@@ -585,47 +548,12 @@ export function AddExpenseForm({
             : "Enter a valid amount or wait for tab-currency conversion",
       };
     }
-    const parsedAmount = parseExpenseAmount(value.amount)!;
-    const participantIdsList = value.participantIds;
-    const payerParticipant = tabParticipants.find(
-      (p) => p.id === effectivePayerParticipantId,
+    const template: RecurringTemplatePayload = buildRecurringTemplate(
+      value,
+      effectivePayerParticipantId,
+      splitConfig,
+      tabParticipants,
     );
-    const paidByForTemplate =
-      payerParticipant?.userId != null
-        ? payerParticipant.userId
-        : currentUserId;
-    const template: RecurringTemplatePayload =
-      splitConfig == null || splitConfig.splitType === "equal"
-        ? {
-            amount: parsedAmount,
-            currency: value.currency,
-            description: value.description.trim(),
-            paidById: paidByForTemplate,
-            splitType: "equal",
-            participantIds: participantIdsList,
-          }
-        : splitConfig.splitType === "custom"
-          ? {
-              amount: parsedAmount,
-              currency: value.currency,
-              description: value.description.trim(),
-              paidById: paidByForTemplate,
-              splitType: "custom",
-              participantIds: participantIdsList,
-              splits: splitConfig.splits,
-            }
-          : {
-              amount: parsedAmount,
-              currency: value.currency,
-              description: value.description.trim(),
-              paidById: paidByForTemplate,
-              splitType: splitConfig.splitType,
-              participantIds: participantIdsList,
-              splits: splitConfig.splits.map((s) => ({
-                userId: s.userId,
-                weight: s.weight,
-              })),
-            };
     return { ok: true, template };
   }
 
@@ -1028,8 +956,7 @@ export function AddExpenseForm({
             className="min-w-0"
             disabled={
               isSubmitting ||
-              splitButtonDisabled ||
-              hasPlaceholderInSplit
+              splitButtonDisabled
             }
             onClick={() => setSplitDialogOpen(true)}
           >

@@ -1,20 +1,20 @@
-<img src="apps/pwa/public/icon-512x512.png" alt="Tab logo" width="96" height="96">
+<img src="apps/pwa/public/icon-512x512.png" alt="Tab It logo" width="96" height="96">
 
-# Tab
+# Tab It
 
 Split expenses with friends. Open source, self-hostable, and built for the long run.
 
-Tab is a Splitwise alternative that puts you in control. Your data stays on your server. No paywalls, no feature limits, no surprises. Run it yourself or contribute to make it better.
+Tab It is a Splitwise alternative that puts you in control. Your data stays on your server. No paywalls, no feature limits, no surprises. Run it yourself or contribute to make it better.
 
 ## Hosted Version
 
 **A fully free**, donations-supported instance is available at [TabIt.in](https://tabit.in). No paywalls, no paid-only features. Free forever, as a way of giving back to the open source community. If it helps you, consider [supporting](https://tabit.in/support).
 
-## Why Tab?
+## Why Tab It?
 
 Commercial expense-splitting apps can change the rules overnight. Free tiers get restricted. Features move behind paywalls. Your years of expense history become leverage.
 
-**Tab is different.**
+**Tab It is different.**
 
 - **Your data, your server** - Self-host and your expenses never leave your infrastructure. No third party has access to your financial data.
 
@@ -44,7 +44,7 @@ Commercial expense-splitting apps can change the rules overnight. Free tiers get
 - [x] Real-time notifications via Socket.IO and web push
 - [ ] Offline-first with IndexedDB persistence
 - [x] Emoji reactions on expenses
-- [x] **MCP server**: manage tabs, expenses, settlements and friends from Claude, ChatGPT, Cursor and other MCP clients (see [Use Tab from AI apps](#use-tab-from-ai-apps-mcp))
+- [x] **MCP server**: manage tabs, expenses, settlements and friends from Claude, ChatGPT, Cursor and other MCP clients (see [Use Tab It from AI apps](#use-tab-it-from-ai-apps-mcp))
 
 ### Social and Collaboration
 
@@ -60,9 +60,9 @@ Commercial expense-splitting apps can change the rules overnight. Free tiers get
 - [x] Magic link authentication (no passwords to manage)
 - [x] Your data stays on your server
 
-## Use Tab from AI apps (MCP)
+## Use Tab It from AI apps (MCP)
 
-Tab ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<API URL>/mcp` (hosted: `https://api.tabit.in/mcp`). Add it as a custom connector and sign in with your Tab account when asked:
+Tab It ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<API URL>/mcp` (hosted: `https://api.tabit.in/mcp`). Add it as a custom connector and sign in with your Tab It account when asked:
 
 - **Claude (claude.ai / Desktop):** Settings → Connectors → Add custom connector → paste the URL.
 - **Claude Code:** `claude mcp add --transport http tab https://api.tabit.in/mcp`, then run `/mcp` to sign in.
@@ -110,7 +110,7 @@ The app runs at:
 
 ## Self-Hosting with Docker Compose
 
-Deploy Tab on your own infrastructure. You provide PostgreSQL and Redis; Docker Compose builds and runs the api, workers, pwa, and admin services from [cloud-docker-compose.yml](cloud-docker-compose.yml).
+Deploy Tab It on your own infrastructure. You provide PostgreSQL and Redis; Docker Compose builds and runs the api, workers, pwa, and admin services from [cloud-docker-compose.yml](cloud-docker-compose.yml).
 
 ### Prerequisites
 
@@ -316,7 +316,7 @@ graph TB
 
 ## Open Source Shoutouts
 
-Tab and related projects (Snitchfeed, Conncord) are built with and deployed using these open source tools:
+Tab It and related projects (Snitchfeed, Conncord) are built with and deployed using these open source tools:
 
 - [Sequenzy](https://sequenzy.com/) - Email platform for transactional and marketing email.
 - [SigNoz](https://signoz.io) - Open-source observability platform. Logs, traces, and metrics in one place.
@@ -329,4 +329,4 @@ Contributions are welcome. Open an issue to report bugs or suggest features. Pul
 
 ## License
 
-Tab is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You are free to use, self-host, modify, and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.
+Tab It is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You are free to use, self-host, modify, and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.

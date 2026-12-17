@@ -469,6 +469,54 @@ describe("duplicates and split presets", () => {
   });
 });
 
+describe("existing splits with a placeholder", () => {
+  const stored = (splitType: string, weights: [number, number] | null) => ({
+    success: true,
+    data: {
+      id: "e-ph", tabId: "t-goa", splitType, description: "Villa", amount: 100, currency: "INR",
+      originalAmount: 100, expenseDate: new Date(), paidById: ME, paidByParticipantId: "p-me", deletedAt: null,
+      splits: [
+        { userId: ME, participantId: "p-me", amount: 40, weight: weights?.[0] ?? null },
+        { userId: null, participantId: "p-priya", amount: 60, weight: weights?.[1] ?? null },
+      ],
+    },
+  });
+
+  it.each([
+    ["custom", null, [{ userId: ME, amount: 40 }, { userId: "p-priya", amount: 60 }]],
+    ["percent", [40, 60], [{ userId: ME, weight: 40 }, { userId: "p-priya", weight: 60 }]],
+  ] as const)("update_expense keeps a %s split", async (splitType, weights, splits) => {
+    vi.mocked(expenseService.getById).mockResolvedValue(stored(splitType, weights as [number, number] | null) as never);
+    vi.mocked(expenseService.update).mockResolvedValue({ success: true, data: undefined } as never);
+    const client = await connect();
+    const result = await client.callTool({
+      name: "update_expense",
+      arguments: { tab: "t-goa", expenseId: "e-ph", description: "Villa deposit" },
+    });
+    expect(result.isError).toBeFalsy();
+    const body = vi.mocked(expenseService.update).mock.calls[0]![2];
+    expect(body).toMatchObject({ description: "Villa deposit", participantIds: ["p-me", "p-priya"], splits });
+  });
+
+  it("splitLike copies the placeholder's share", async () => {
+    vi.mocked(expenseService.getById).mockResolvedValue(stored("custom", null) as never);
+    vi.mocked(expenseService.create).mockResolvedValue({
+      success: true,
+      data: { expenseId: "e11", tabId: "t-goa", amount: 200, description: "Villa 2", tabName: "x", currency: "INR", expenseCurrency: "INR", originalAmount: 200, participants: [] },
+    } as never);
+    const client = await connect();
+    const result = await client.callTool({
+      name: "create_expense",
+      arguments: { tab: "t-goa", description: "Villa 2", amount: 200, splitLike: "e-ph" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(vi.mocked(expenseService.create).mock.calls[0]![0].splits).toEqual([
+      { userId: ME, amount: 80 },
+      { userId: "p-priya", amount: 120 },
+    ]);
+  });
+});
+
 describe("create_expenses", () => {
   it("writes nothing when any line is invalid", async () => {
     const client = await connect();

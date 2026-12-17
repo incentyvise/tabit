@@ -39,7 +39,8 @@ import {
 import {
   formatAbsoluteDate,
   formatAbsoluteDateTime,
-  formatAppDate,
+  formatEntryDate,
+  toEntryDate,
 } from "@/lib/format-date";
 import { ExpenseReactions } from "@/components/expense-reactions";
 import type { Expense as LedgerExpense } from "@/lib/domain-types";
@@ -159,8 +160,8 @@ export function ExpensePage() {
   ) {
     const parts: string[] = [];
     if (changes.expenseDate) {
-      const from = new Date(changes.expenseDate.from as Date);
-      const to = new Date(changes.expenseDate.to as Date);
+      const from = toEntryDate(changes.expenseDate.from as Date);
+      const to = toEntryDate(changes.expenseDate.to as Date);
       parts.push(
         `Date ${formatAbsoluteDate(from)} to ${formatAbsoluteDate(to)}`,
       );
@@ -285,7 +286,7 @@ export function ExpensePage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm text-muted-foreground">
-                {formatAppDate(expense.createdAt)}
+                {formatEntryDate(expense.expenseDate)}
               </p>
               {expense.currency && expense.currency !== tabCurrency ? (
                 <span className="text-sm font-normal text-muted-foreground tabular-nums shrink-0 text-right">

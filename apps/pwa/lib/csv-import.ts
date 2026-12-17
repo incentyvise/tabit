@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { parse, isValid, format } from "date-fns";
+import { isDateOnly, localNoon, toEntryDate } from "./format-date";
 
 /**
  * Splitwise CSV export format. Columns (order may vary, matched by name):
@@ -77,9 +78,40 @@ function normalizeForMatch(s: string): string {
   return (s ?? "").trim().toLowerCase().replace(/\s+/g, " ").replace(/\s/g, "");
 }
 
+/** Someone a CSV column can be mapped to. */
+export type ImportPerson = {
+  /** User id for members; participant id for placeholders, who have no account. */
+  key: string;
+  label: string;
+  isPlaceholder: boolean;
+};
+
+const NEW_PLACEHOLDER_PREFIX = "new:";
+
+/** Mapping value meaning "add this column's person to the tab as a placeholder". */
+export function newPlaceholderKey(columnHeader: string): string {
+  return `${NEW_PLACEHOLDER_PREFIX}${columnHeader}`;
+}
+
+export function isNewPlaceholderKey(key: string): boolean {
+  return key.startsWith(NEW_PLACEHOLDER_PREFIX);
+}
+
+/** Map every column: matched people first, a new placeholder for the rest. */
+export function defaultColumnMapping(
+  memberColumns: string[],
+  people: Parameters<typeof autoMatchMemberColumns>[1],
+): Record<string, string> {
+  const matched = autoMatchMemberColumns(memberColumns, people);
+  return Object.fromEntries(
+    memberColumns.map((col) => [col, matched[col] ?? newPlaceholderKey(col)]),
+  );
+}
+
 /**
- * Auto-match CSV member column headers to tab members by name and username.
- * Returns columnHeader -> userId mapping for columns that match.
+ * Auto-match CSV member column headers to people in the tab by name and username.
+ * Returns columnHeader -> userId mapping for columns that match. Placeholders
+ * are passed with their participant id as `userId`.
  */
 export function autoMatchMemberColumns(
   memberColumns: string[],
@@ -238,6 +270,21 @@ export function validateRow(
     return { valid: false, error: "Description is required" };
   }
 
+  if (!row.date) {
+    return { valid: false, error: "Date is missing or not recognised" };
+  }
+
+  // Leaving one person out would change what everyone else owes.
+  const skipped = Object.entries(row.memberAmounts).find(
+    ([col, amount]) => amount !== 0 && !columnToUserId[col],
+  );
+  if (skipped) {
+    return {
+      valid: false,
+      error: `Includes ${getMemberColumnDisplayName(skipped[0])}, who is set to Skip`,
+    };
+  }
+
   const aggregatedByUser: Record<string, number> = {};
   for (const [colHeader, amount] of Object.entries(row.memberAmounts)) {
     const userId = columnToUserId[colHeader];
@@ -269,7 +316,8 @@ export function validateRow(
 
   for (const [userId, amount] of Object.entries(aggregatedByUser)) {
     if (amount > 0) {
-      splits.push({ userId, amount: payerShare });
+      // A payment, or a bill covered entirely for others: the payer owes nothing.
+      if (payerShare > 0) splits.push({ userId, amount: payerShare });
     } else if (amount < 0) {
       splits.push({
         userId,
@@ -287,12 +335,7 @@ export function validateRow(
     };
   }
 
-  if (splits.length < 2) {
-    return { valid: false, error: "At least two participants required" };
-  }
-
-  const participantIds = new Set(splits.map((s) => s.userId));
-  if (participantIds.size === 1) {
+  if (!splits.some((s) => s.userId !== payerId)) {
     return { valid: false, error: "Payer cannot be the only participant" };
   }
 
@@ -302,17 +345,21 @@ export function validateRow(
 export function buildExpensePayload(
   row: ParsedCsvRow,
   validation: RowValidation,
-  defaultPayerId: string,
+  /** Participant ids of placeholders, who are sent as such when they paid. */
+  placeholderIds: ReadonlySet<string> = new Set(),
 ): {
   amount: number;
   currency?: string;
   description: string;
-  paidById: string;
+  paidById?: string;
+  paidByParticipantId?: string;
   splitType: "custom";
   splits: { userId: string; amount: number }[];
+  splitsInExpenseCurrency: true;
+  participantIds: string[];
   expenseDate: string;
 } {
-  const payerId = validation.payerUserId ?? defaultPayerId;
+  const payerId = validation.payerUserId ?? "";
   const splits = validation.splits ?? [];
 
   return {
@@ -321,11 +368,79 @@ export function buildExpensePayload(
       ? { currency: row.currency.toUpperCase() }
       : {}),
     description: row.description,
-    paidById: payerId,
+    ...(placeholderIds.has(payerId)
+      ? { paidByParticipantId: payerId }
+      : { paidById: payerId }),
     splitType: "custom",
     splits,
-    expenseDate: row.date
-      ? formatDateLocal(row.date)
-      : formatDateLocal(new Date()),
+    // Splitwise lists shares in the expense's own currency.
+    splitsInExpenseCurrency: true,
+    participantIds: splits.map((s) => s.userId),
+    expenseDate: localNoon(row.date ?? new Date()).toISOString(),
   };
+}
+
+type ExistingExpense = {
+  description?: string | null;
+  amount: number | string;
+  originalAmount?: number | string | null;
+  currency?: string | null;
+  splitType?: string;
+  expenseDate: Date | string;
+  deletedAt?: Date | string | null;
+};
+
+function duplicateKey(
+  date: Date,
+  description: string,
+  amount: number,
+  currency: string,
+): string {
+  return [
+    formatDateLocal(date),
+    description.trim(),
+    (Math.round(amount * 100) / 100).toFixed(2),
+    currency.toUpperCase(),
+  ].join("|");
+}
+
+const ANY_CURRENCY = "*";
+
+/** Keys of what's already in the tab, for {@link isDuplicateRow}. */
+export function existingExpenseKeys(
+  expenses: ExistingExpense[],
+  tabCurrency: string,
+): Set<string> {
+  const keys = new Set<string>();
+  for (const e of expenses) {
+    if (e.deletedAt) continue;
+    const currency = e.currency || tabCurrency;
+    // Old imports dropped the row's currency, so they can match any of them.
+    const isOldImport =
+      e.splitType === "custom" &&
+      isDateOnly(e.expenseDate) &&
+      currency.toUpperCase() === tabCurrency.toUpperCase();
+    keys.add(
+      duplicateKey(
+        toEntryDate(e.expenseDate),
+        e.description ?? "",
+        // What was typed in, like the CSV's Cost, before any conversion.
+        Number(e.originalAmount ?? e.amount),
+        isOldImport ? ANY_CURRENCY : currency,
+      ),
+    );
+  }
+  return keys;
+}
+
+export function isDuplicateRow(
+  row: ParsedCsvRow,
+  existingKeys: ReadonlySet<string>,
+  tabCurrency: string,
+): boolean {
+  const { date } = row;
+  if (!date) return false;
+  return [row.currency || tabCurrency, ANY_CURRENCY].some((currency) =>
+    existingKeys.has(duplicateKey(date, row.description ?? "", row.cost, currency)),
+  );
 }

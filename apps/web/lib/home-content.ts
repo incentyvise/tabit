@@ -3,17 +3,17 @@
 
 export const faqs = [
   {
-    question: "What is Tab?",
+    question: "What is Tab It?",
     answer:
-      "Tab is a free, open source app for splitting expenses with friends, roommates, partners, and travel groups. You add shared expenses, Tab keeps a running balance of who owes whom, and you settle up when you're ready. It runs in the browser and installs on iPhone, Android, and desktop as a progressive web app.",
+      "Tab It is a free, open source app for splitting expenses with friends, roommates, partners, and travel groups. You add shared expenses, Tab It keeps a running balance of who owes whom, and you settle up when you're ready. It runs in the browser and installs on iPhone, Android, and desktop as a progressive web app.",
   },
   {
-    question: "Is Tab a good Splitwise alternative?",
+    question: "Is Tab It a good Splitwise alternative?",
     answer:
-      "Yes. Tab covers what most people use Splitwise for: group and one-on-one tabs, equal or uneven splits, multiple currencies, recurring bills, and settling up. The difference is that everything is free with no daily expense limit, no ads, and no paid tier, and the code is open source so you can self-host it.",
+      "Yes. Tab It covers what most people use Splitwise for: group and one-on-one tabs, equal or uneven splits, multiple currencies, recurring bills, and settling up. The difference is that everything is free with no daily expense limit, no ads, and no paid tier, and the code is open source so you can self-host it.",
   },
   {
-    question: "Is Tab really free? What's the catch?",
+    question: "Is Tab It really free? What's the catch?",
     answer:
       "There is no catch and no premium plan. The hosted version at tabit.in is free forever and funded by optional donations. Running it costs very little, and keeping it free is the whole point of the project.",
   },
@@ -25,22 +25,22 @@ export const faqs = [
   {
     question: "Can I import my data from Splitwise?",
     answer:
-      "Yes. Export your expenses from Splitwise as a CSV file and import it into Tab. Your history comes with you, so you can keep going without starting from zero.",
+      "Yes. Export your expenses from Splitwise as a CSV file and import it into Tab It. Your history comes with you, and friends who haven't signed up yet can be added as placeholders, so nobody has to join first.",
   },
   {
-    question: "Is Tab open source? Can I self-host it?",
+    question: "Is Tab It open source? Can I self-host it?",
     answer:
       "Yes. The full source code is on GitHub. You can read it, audit it, contribute to it, or run your own instance on your own server so your expense data never leaves your infrastructure.",
   },
   {
-    question: "Does Tab support multiple currencies?",
+    question: "Does Tab It support multiple currencies?",
     answer:
-      "Yes. Each tab has a home currency, and every expense or settlement can be recorded in the currency you actually paid in. Tab converts it using the exchange rate for that transaction's date, which makes it useful for trips abroad.",
+      "Yes. Each tab has a home currency, and every expense or settlement can be recorded in the currency you actually paid in. Tab It converts it using the exchange rate for that transaction's date, which makes it useful for trips abroad.",
   },
   {
-    question: "Does Tab work on iPhone and Android?",
+    question: "Does Tab It work on iPhone and Android?",
     answer:
-      "Yes. Tab is a progressive web app, so you can install it to your home screen on iPhone, Android, Mac, Windows, or Linux straight from the browser. It supports push notifications and stays in sync across devices.",
+      "Yes. Tab It is a progressive web app, so you can install it to your home screen on iPhone, Android, Mac, Windows, or Linux straight from the browser. It supports push notifications and stays in sync across devices.",
   },
   {
     question: "Do my friends need an account before I can split with them?",

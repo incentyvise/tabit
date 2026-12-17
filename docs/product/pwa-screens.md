@@ -129,8 +129,8 @@ Empty states: **"No tabs yet"** with **Create a tab** / **Add a friend** · "Eve
   - Group: simplified debts; one line if one counterparty, else a summary ("You are owed / You owe / Settled up") plus "A owes B {amt}" rows (yours first). No Remind on group tabs.
   - Empty: "No balances yet".
 - **Spending chart** (`components/tab-expenses-chart.tsx`): stacked bar (default) or donut, colored per payer; ranges This week … All time (default). Hidden with no expenses. Not persisted.
-- **Expenses list:** "Expenses" / "All expenses and settlements in this tab". Search (server ILIKE, 300 ms debounce). Filter: All, I'm involved, I'm owed, I owe, Settlements. Merged expenses + settlements by `createdAt` desc, infinite scroll (20).
-  - **Expense card** (`components/tab-expense-card.tsx`): description, "Deleted" chip, recurring icon, amount (+ original currency), "Paid by …", date (**createdAt**), your share (group) or each split line (direct), reactions (`components/expense-reactions.tsx`: one emoji per user, picker, "Remove reaction").
+- **Expenses list:** "Expenses" / "All expenses and settlements in this tab". Search (server ILIKE, 300 ms debounce). Filter: All, I'm involved, I'm owed, I owe, Settlements. Merged expenses + settlements by their own date (`expenseDate` / `settlementDate`) desc, then `createdAt`, infinite scroll (20).
+  - **Expense card** (`components/tab-expense-card.tsx`): description, "Deleted" chip, recurring icon, amount (+ original currency), "Paid by …", expense date, your share (group) or each split line (direct), reactions (`components/expense-reactions.tsx`: one emoji per user, picker, "Remove reaction").
   - **Settlement card** (`components/tab-settlement-card.tsx`): "A paid B", amount, date.
   - Empty: "No expenses or settlements yet" (+ filter/search variants). Error: "Something went wrong" + Retry.
 - **Settle up dialog** (`settle-up-form.tsx`): "Settle up" / "Record a payment between tab members". Paid by (default you), Paid to (shows "(owed {amt})"), auto-fills payee + amount from the largest simplified debt, date, amount + currency with FX preview → **Record settlement**.
@@ -140,7 +140,7 @@ Empty states: **"No tabs yet"** with **Create a tab** / **Add a friend** · "Eve
 `app/(app)/tabs/[tabId]/manage/page.tsx`
 1. **Expense currency** (all tabs) — saves on change; any member can change it.
 2. **Rename tab** (group only), max 100.
-3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member (auto-match by name/username; placeholders not mappable) → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same description + amount on the same or next day.
+3. **Import from Splitwise** (group only): upload CSV → map each person column to a tab member, an existing placeholder, **Add as placeholder** (default when nobody matches) or **Skip**; rows that include a skipped person are errors, and rows keep their own currency → **Import preview** dialog (All / Duplicates / Errors filters, table, balance per person) → **Import N expenses** (custom splits, one `expenses_bulk_imported` push). Duplicates = same description + amount on the same or next day.
 
 No leave/delete/archive tab, no recurring rules list.
 
@@ -153,7 +153,7 @@ No leave/delete/archive tab, no recurring rules list.
 
 ## 7. Expense detail
 `/tabs/:tabId/expenses/:expenseId` — `app/(app)/tabs/[tabId]/expenses/[expenseId]/page.tsx`
-- Title = description. "Deleted" banner when soft-deleted. Link back to tab. Payer avatar, amount, date (createdAt), original currency.
+- Title = description. "Deleted" banner when soft-deleted. Link back to tab. Payer avatar, amount, expense date, original currency.
 - **Edit** (dialog, `edit-expense-form.tsx`: payer, date, split-with grid, split mode, description, amount/currency), **Delete** (soft, restorable) / **Restore**.
 - Reactions, split lines, **History** (created, recurring-rule link, field diffs, placeholder merges, delete/restore).
 - `?edit=1` opens the edit dialog.
@@ -168,7 +168,7 @@ No leave/delete/archive tab, no recurring rules list.
 - Segmented **✨ AI / 🧾 Manual**. Initial mode: localStorage → server `addExpensePreference` → **"ai"**, or **Manual** when you split with nobody yet (AI mode then shows a notice instead of failing after submit). Finishing always returns to `/tabs`.
 - **AI mode:** 112px mic (Web Speech API, continuous, language from settings; disabled if unsupported), textarea "50 dinner with Sam at Olive Garden", **Add expense** ("Understanding..."). Backend (Gemini) picks tab + payer + participants from all your tabs; always equal split, today, tab currency; rejects below 0.8 confidence with the model's reason. Errors: "Add a friend or create a tab first to add expenses.", "Please include amount and description…", "Failed to parse expense. Please try again." Ignores `?tabId=`.
 - **Manual mode step 1 — tab picker** (skipped with `?tabId=`): search, combined friends + group tabs. Empty: **"No tabs yet. Create a tab or add a friend first."** + **Create tab** / **Add friend**. Group tab with <2 participants: "Add another member or a placeholder so you can split expenses." + **Members and placeholders**.
-- **Manual step 2 — form:** payer, date (relative labels), "Split with" grid (all selected), "For" description, amount + currency dialog with FX preview, **Split** button (dialog with Equal / Shares / % / Custom; disabled when a placeholder is in the split, so placeholder splits are equal only), **Make recurring** (dialog: Monthly day / Every X days / Weekly days; start, optional end, repeat count — saved with the expense), **Add expense**.
+- **Manual step 2 — form:** payer, date (relative labels), "Split with" grid (all selected), "For" description, amount + currency dialog with FX preview, **Split** button (dialog with Equal / Shares / % / Custom), **Make recurring** (dialog: Monthly day / Every X days / Weekly days; start, optional end, repeat count — saved with the expense), **Add expense**.
 - **Expense added dialog** (`components/expense-added-dialog.tsx`): "{amount} for {desc} to {tab}", per-person paid/owes, **Add another expense** / **Edit expense**.
 
 ## 10. `/expense/recurring/:ruleId`

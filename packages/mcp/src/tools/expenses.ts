@@ -89,7 +89,19 @@ function buildSplit(
   };
 }
 
+/** `userId` is a participant id for placeholders, who have no account. */
 type SplitRow = { userId: string; amount?: number; weight?: number };
+
+/** Stored split lines as service input, placeholders included. */
+function storedSplitRows(
+  splitType: StoredExpense["splitType"],
+  splits: StoredExpense["splits"],
+): SplitRow[] {
+  return splits.map((s) => ({
+    userId: s.userId ?? s.participantId ?? "",
+    ...(splitType === "custom" ? { amount: Number(s.amount) } : { weight: Number(s.weight) }),
+  }));
+}
 
 /** Scales custom split amounts so they add up to `total` exactly (2 dp, remainder on the last line). */
 function rescaleCustom(splits: SplitRow[], total: number): SplitRow[] {
@@ -225,19 +237,19 @@ async function splitFromExpense(
   const src = await loadExpense(tabId, expenseId, ctx);
   const participantIds = src.splits.map((s) => s.participantId).filter((x): x is string => !!x);
   if (src.splitType === "equal") return { splitType: "equal", participantIds };
-  const rows = src.splits.filter((s) => s.userId);
+  const rows = storedSplitRows(src.splitType, src.splits);
   if (src.splitType === "custom") {
     const total = await totalInTabCurrency(amount, currency, tabCurrency, date);
     return {
       splitType: "custom",
       participantIds,
-      splitsTab: rescaleCustom(rows.map((s) => ({ userId: s.userId!, amount: Number(s.amount) })), total),
+      splitsTab: rescaleCustom(rows, total),
     };
   }
   return {
     splitType: src.splitType,
     participantIds,
-    splitsTab: rows.map((s) => ({ userId: s.userId!, weight: Number(s.weight) })),
+    splitsTab: rows,
   };
 }
 
@@ -521,13 +533,7 @@ export const expenseTools = [
         }
         split = {
           participantIds: existing.splits.map((s) => s.participantId).filter((x): x is string => !!x),
-          splits: existing.splits
-            .filter((s) => s.userId)
-            .map((s) =>
-              splitType === "custom"
-                ? { userId: s.userId!, amount: Number(s.amount) }
-                : { userId: s.userId!, weight: Number(s.weight) },
-            ),
+          splits: storedSplitRows(splitType, existing.splits),
         };
       }
 

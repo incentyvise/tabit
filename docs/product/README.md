@@ -42,7 +42,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 - **Logging:** `/expense/new` with **AI** (voice via Web Speech API or text, parsed by Gemini, equal split today) and **Manual** modes; preference remembered.
 - **Social:** friend requests by username, friend QR/link, tab invites by username or link/QR, pokes, payment reminders, emoji reactions.
 - **History:** audit logs on every expense and settlement; global Activity feed.
-- **Import:** Splitwise CSV import into a group tab (with member mapping, duplicate detection, preview).
+- **Import:** Splitwise CSV import into a group tab (map people to members or placeholders, duplicate detection, preview).
 - **Platform:** installable PWA, web push (with Accept/Reject actions for requests), realtime via Socket.IO, app badge, periodic background sync, offline read cache (IndexedDB), update prompt.
 - **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, friend QR, bust cache.
 - **Onboarding:** `/welcome`, invite previews, guided first tab, install and notification steps per device, getting-started checklist.

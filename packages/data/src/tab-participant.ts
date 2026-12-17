@@ -321,6 +321,37 @@ function deepReplaceId(obj: unknown, fromId: string, toId: string): unknown {
   return obj;
 }
 
+type TemplateSplitLine = { userId: string; amount?: number; weight?: number };
+
+/**
+ * After a merge, the member can have two lines in a recurring split: their own
+ * and the placeholder's. Posting needs one line per person, so add them up.
+ */
+export function combineSplitLines(
+  lines: TemplateSplitLine[],
+  participantId: string,
+  userId: string,
+): TemplateSplitLine[] {
+  const out: TemplateSplitLine[] = [];
+  let merged: TemplateSplitLine | undefined;
+  for (const line of lines) {
+    if (line.userId !== participantId && line.userId !== userId) {
+      out.push(line);
+      continue;
+    }
+    if (!merged) {
+      merged = { ...line, userId };
+      out.push(merged);
+      continue;
+    }
+    if (line.amount != null) {
+      merged.amount = Math.round(((merged.amount ?? 0) + line.amount) * 100) / 100;
+    }
+    if (line.weight != null) merged.weight = (merged.weight ?? 0) + line.weight;
+  }
+  return out;
+}
+
 export type MergePlaceholderResult = {
   affectedExpenseIds: string[];
   tabName: string;
@@ -549,6 +580,9 @@ export async function mergePlaceholderIntoMember(input: {
       if (JSON.stringify(next) !== JSON.stringify(template)) {
         if (next.paidByParticipantId === targetPid) {
           next.paidById = input.targetUserId;
+        }
+        if (Array.isArray(next.splits)) {
+          next.splits = combineSplitLines(next.splits, targetPid, input.targetUserId);
         }
         await tx
           .update(recurringExpenseRule)

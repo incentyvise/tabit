@@ -6,12 +6,12 @@ export const metadata: Metadata = {
     absolute: `Blog | ${appConfig.name}`,
   },
   description:
-    "Updates, tips, and stories from the Tab team. Learn about expense splitting, new features, and our mission to keep splitting bills free.",
+    "Updates, tips, and stories from the Tab It team. Learn about expense splitting, new features, and our mission to keep splitting bills free.",
   openGraph: {
     type: "website",
     title: `Blog | ${appConfig.name}`,
     description:
-      "Updates, tips, and stories from the Tab team. Learn about expense splitting, new features, and our mission to keep splitting bills free.",
+      "Updates, tips, and stories from the Tab It team. Learn about expense splitting, new features, and our mission to keep splitting bills free.",
     url: `${appConfig.appUrl}/blog`,
     siteName: appConfig.name,
   },

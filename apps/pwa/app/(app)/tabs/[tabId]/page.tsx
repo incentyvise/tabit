@@ -47,6 +47,7 @@ import { motion } from "framer-motion";
 import { STAGGER_LIMIT, staggerContainer, staggerItem, useListEntrance } from "@/lib/animations";
 import { AnimatedCard } from "@/components/motion/animated-card";
 import { formatAmount } from "@/lib/format-amount";
+import { toEntryDate } from "@/lib/format-date";
 import { TabExpenseCard } from "@/components/tab-expense-card";
 import type { Balance, Expense } from "@/lib/domain-types";
 import { TabSettlementCard } from "@/components/tab-settlement-card";
@@ -281,9 +282,15 @@ export function TabPage() {
   }, [tab?.members]);
   // Stable references: the expenses chart re-runs (and re-animates) whenever
   // these change identity.
+  /** Looks up a member by user id, or a placeholder by participant id. */
   const getMemberUser = useCallback(
-    (userId: string) => membersByUserId.get(userId) ?? { id: userId },
-    [membersByUserId],
+    (id: string) => {
+      const member = membersByUserId.get(id);
+      if (member) return member;
+      const participant = tab?.participants?.find((p) => p.id === id);
+      return { id, name: participant?.displayName ?? null };
+    },
+    [membersByUserId, tab?.participants],
   );
   const tabParticipants = useMemo(
     () => tab?.participants ?? EMPTY_PARTICIPANTS,
@@ -345,15 +352,21 @@ export function TabPage() {
   ]);
 
   const expensesAndSettlements = useMemo(() => {
+    const time = (d: Date | string) => toEntryDate(d).getTime();
     return [
-      ...(expenses ?? []).map((e) => ({ ...e, type: "expense" as const })),
+      ...(expenses ?? []).map((e) => ({
+        ...e,
+        type: "expense" as const,
+        date: e.expenseDate,
+      })),
       ...filteredSettlements.map((s) => ({
         ...s,
         type: "settlement" as const,
+        date: s.settlementDate,
       })),
     ].sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        time(b.date) - time(a.date) || time(b.createdAt) - time(a.createdAt),
     );
   }, [expenses, filteredSettlements]);
 

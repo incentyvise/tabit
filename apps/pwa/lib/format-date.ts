@@ -18,6 +18,32 @@ function diffMs(input: Date | string | number): number {
   return Date.now() - new Date(input).getTime();
 }
 
+/** Midday on the same local calendar day. */
+export function localNoon(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+}
+
+/**
+ * Exactly midnight UTC means "this date, no time": how edits and imports used
+ * to be saved. Read as a moment, it's the day before across the Americas.
+ */
+export function isDateOnly(input: Date | string): boolean {
+  return new Date(input).getTime() % MS_DAY === 0;
+}
+
+/** When an expense or settlement happened, on the calendar day it was meant for. */
+export function toEntryDate(input: Date | string): Date {
+  const d = new Date(input);
+  return isDateOnly(d)
+    ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12)
+    : d;
+}
+
+/** Day label for an expense or settlement. */
+export function formatEntryDate(input: Date | string): string {
+  return formatRelativeCalendarDate(toEntryDate(input));
+}
+
 /** Always `Jan 2, 2026` (no relative wording). */
 export function formatAbsoluteDate(
   input: Date | string | number | null | undefined,
