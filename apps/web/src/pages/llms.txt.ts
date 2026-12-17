@@ -1,4 +1,12 @@
-# Tab It
+import type { APIRoute } from "astro";
+import { getPosts } from "@/lib/blog";
+import { site } from "@/lib/config";
+import { getGuideGroups } from "@/lib/guides";
+import { allTools } from "@/lib/tools";
+
+// Summary of the site for AI assistants. The lists of pages fill themselves in.
+
+const about = `# Tab It
 
 > Tab It is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friend groups with no expense limits, no ads, and no paid tier. Use the free hosted version at https://tabit.in or self-host it from GitHub.
 
@@ -42,27 +50,30 @@
 ## Tab It vs Splitwise
 
 - As of December 2026, Splitwise's free plan limits you to 4 expenses per day and shows ads; automatic currency conversion, expense search, spending charts, and receipt scanning require Splitwise Pro (about $40/year in the US).
-- Tab It gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.
+- Tab It gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.`;
 
-## Free calculators (no sign-up)
+const link = (name: string, path: string, description?: string) =>
+  `- [${name}](${new URL(path, site.url).href})${description ? `: ${description}` : ""}`;
 
-- Bill split calculator, equally or by item, with tax and tip: https://tabit.in/tools/bill-split-calculator
-- Rent split calculator, by income, room size or equally: https://tabit.in/tools/rent-split-calculator
-- Trip expense calculator, who owes whom: https://tabit.in/tools/trip-expense-calculator
+const section = (title: string, lines: string[]) => [`## ${title}`, "", ...lines, ""].join("\n");
 
-## Links
-
-- Home: https://tabit.in
-- Open the app: https://app.tabit.in
-- Splitwise alternatives compared, with sources: https://tabit.in/splitwise-alternative
-- Open source Splitwise alternatives, and how to self-host: https://tabit.in/open-source-splitwise-alternative
-- Import from Splitwise, step by step: https://tabit.in/guides/import-from-splitwise
-- Splitwise's free limit: https://tabit.in/guides/splitwise-free-limit
-- Splitwise Pro cost and how to cancel: https://tabit.in/guides/splitwise-pro-cost
-- Tricount vs Splitwise: https://tabit.in/compare/tricount-vs-splitwise
-- MCP server setup and example prompts: https://tabit.in/mcp
-- All guides: https://tabit.in/guides
-- Why Tab It exists: https://tabit.in/blog/why-tab
-- Blog: https://tabit.in/blog
-- Support the project: https://tabit.in/support
-- Source code: https://github.com/incentyvise/tabit
+export const GET: APIRoute = async () => {
+  const groups = await getGuideGroups();
+  const posts = await getPosts();
+  const body = [
+    `${about}\n`,
+    section("Free calculators (no sign-up)", allTools.map(({ name, path, description }) => link(name, path, description))),
+    ...groups.map(({ title, guides }) =>
+      section(title, guides.map(({ id, data }) => link(data.name, `/${id}`, data.description))),
+    ),
+    section("Blog", posts.map(({ id, data }) => link(data.title, `/blog/${id}`, data.description))),
+    section("Links", [
+      link("Home", "/"),
+      link("Open the app", site.appUrl),
+      link("All guides", "/guides"),
+      link("Support the project", "/support"),
+      link("Source code", site.githubUrl),
+    ]),
+  ].join("\n");
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+};

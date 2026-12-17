@@ -10,6 +10,7 @@ import PostMeta from "@/components/PostMeta.astro";
 import Base from "@/layouts/Base.astro";
 import { formatDate, getPosts, isoDate } from "@/lib/blog";
 import { site } from "@/lib/config";
+import { ogPath } from "@/lib/og-path";
 import { articleSchema } from "@/lib/schema";
 
 export async function getStaticPaths() {
@@ -23,9 +24,10 @@ export async function getStaticPaths() {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 const { post, more } = Astro.props;
-const { title, description, date, updated, author, image, bill } = post.data;
+const { title, description, date, updated, author, bill } = post.data;
 const modified = updated ?? date;
 const path = `/blog/${post.id}`;
+const image = post.data.image ?? ogPath(path);
 const { Content, headings } = await render(post);
 const sections = headings.filter(({ depth }) => depth === 2);
 ---

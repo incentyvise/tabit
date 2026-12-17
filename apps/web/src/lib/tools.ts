@@ -1,6 +1,8 @@
 export interface Tool {
   path: string;
   name: string;
+  /** What it does in a few words, shown beside the name on /guides. */
+  short: string;
   title: string;
   description: string;
   heading: string;
@@ -16,6 +18,7 @@ export const tools = {
   bill: {
     path: "/tools/bill-split-calculator",
     name: "Bill split calculator",
+    short: "By item, with tax and tip",
     title: "Bill Split Calculator: By Item, With Tax and Tip | Tab It",
     description: "Split a restaurant bill equally or by what each person had. Tax, tip and discount are shared fairly. Free, with no sign-up.",
     heading: "Bill split calculator",
@@ -44,6 +47,7 @@ export const tools = {
   rent: {
     path: "/tools/rent-split-calculator",
     name: "Rent split calculator",
+    short: "By income or room size",
     title: "Rent Split Calculator: By Income or Room Size | Tab It",
     description: "Work out a fair rent split by income, by bedroom size, or equally. See each person's share and percentage. Free, with no sign-up.",
     heading: "Rent split calculator",
@@ -72,6 +76,7 @@ export const tools = {
   trip: {
     path: "/tools/trip-expense-calculator",
     name: "Trip expense calculator",
+    short: "Who owes whom",
     title: "Trip Expense Calculator: Who Owes Whom | Tab It",
     description: "Add who paid for what on a group trip and see who owes whom, in the fewest payments we can find. Free, with no sign-up.",
     heading: "Trip expense calculator",
@@ -99,4 +104,6 @@ export const tools = {
   },
 } satisfies Record<string, Tool>;
 
+export type ToolKey = keyof typeof tools;
+export const toolKeys = Object.keys(tools) as [ToolKey, ...ToolKey[]];
 export const allTools: Tool[] = Object.values(tools);

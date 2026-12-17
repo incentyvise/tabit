@@ -1,0 +1,20 @@
+---
+interface Props {
+  items: { path: string; name: string; short: string; description: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<!-- Rows like the expenses in a tab, with the short answer where the amount would be. -->
+<ul class="divide-y divide-line border-y border-line">
+  {items.map(({ path, name, short, description }) => (
+    <li class="group relative grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[1fr_auto] sm:items-baseline">
+      <h3 class="text-lg font-semibold sm:text-xl">
+        <a href={path} class="group-hover:text-brand-text after:absolute after:inset-0">{name}</a>
+      </h3>
+      <p class="font-medium text-brand-text sm:text-right sm:text-text">{short}</p>
+      <p class="mt-1 max-w-xl text-[0.9375rem] leading-relaxed text-muted sm:col-span-2">{description}</p>
+    </li>
+  ))}
+</ul>

@@ -3,6 +3,7 @@ import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import Faq from "@/components/Faq.astro";
 import LinkList from "@/components/LinkList.astro";
 import Base from "@/layouts/Base.astro";
+import { ogPath } from "@/lib/og-path";
 import { toolSchema } from "@/lib/schema";
 import { allTools, type Tool } from "@/lib/tools";
 
@@ -17,7 +18,7 @@ const { path, name, title, description, heading, intro, faqs } = tool;
 const others = allTools.filter((other) => other.path !== path);
 ---
 
-<Base title={title} description={description} path={path} jsonLd={toolSchema({ name, description, path, faqs })}>
+<Base title={title} description={description} path={path} image={ogPath(path)} jsonLd={toolSchema({ name, description, path, faqs })}>
   <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
     <Breadcrumbs items={[{ name: "Tools", path: "/tools" }, { name, path }]} />
     <h1 class="display mt-6 text-5xl sm:mt-10 sm:text-7xl">{heading}</h1>
