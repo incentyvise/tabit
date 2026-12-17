@@ -594,11 +594,11 @@ export const tab = {
     targetUserId: string,
     role: string,
   ): Promise<void> => {
-    await db.insert(tabMember).values({
-      tabId,
-      userId: targetUserId,
-      role,
-    });
+    // Invite links are reusable, so the same person can join twice at once.
+    await db
+      .insert(tabMember)
+      .values({ tabId, userId: targetUserId, role })
+      .onConflictDoNothing();
     await ensureMemberParticipantsForTab(tabId);
   },
 

@@ -2,7 +2,12 @@ import { useState, useEffect, useMemo } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { updateSettlementSchema } from "models";
 import { api } from "@/lib/api-client";
-import { zodFieldErrors } from "@/lib/form-zod";
+import {
+  INVALID_FIELDS,
+  fieldError,
+  formSubmitError,
+  zodFieldErrors,
+} from "@/lib/form-zod";
 import { useNavigate } from "@/lib/navigation";
 import { useExpenseFxPreview } from "@/lib/use-expense-fx-preview";
 import { Button } from "@/components/ui/button";
@@ -154,6 +159,8 @@ export function EditSettlementForm({
     "";
 
   const form = useForm({
+    // Otherwise a failed save blocks trying again until a field changes.
+    canSubmitWhenInvalid: true,
     defaultValues: {
       fromParticipantId: initialFrom,
       toParticipantId: initialTo,
@@ -164,7 +171,10 @@ export function EditSettlementForm({
     validators: {
       onSubmit: ({ value }) => {
         if (value.fromParticipantId === value.toParticipantId) {
-          return { toParticipantId: "Payer and payee must be different people" };
+          return fieldError(
+            "toParticipantId",
+            "Payer and payee must be different people",
+          );
         }
         const fromP = tabParticipants.find(
           (p) => p.id === value.fromParticipantId,
@@ -174,7 +184,7 @@ export function EditSettlementForm({
           const errors: Record<string, string> = {};
           if (!fromP) errors.fromParticipantId = "Please select who paid";
           if (!toP) errors.toParticipantId = "Please select who received";
-          return errors;
+          return { form: INVALID_FIELDS, fields: errors };
         }
         const parsed = parseAmount(value.amount);
         return zodFieldErrors(updateSettlementSchema, {
@@ -227,6 +237,10 @@ export function EditSettlementForm({
       });
     },
   });
+  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
+  const submitError = useStore(form.store, (s) =>
+    formSubmitError(s.errorMap.onSubmit),
+  );
 
   const amount = useStore(form.store, (s) => s.values.amount);
   const currency = useStore(form.store, (s) => s.values.currency);
@@ -234,7 +248,7 @@ export function EditSettlementForm({
     form.store,
     (s) => s.values.settlementDate.getTime(),
   );
-  const busy = form.state.isSubmitting || deleting;
+  const busy = isSubmitting || deleting;
 
   const { fxPreview, fxPreviewLoading } = useExpenseFxPreview({
     tabId,
@@ -471,10 +485,9 @@ export function EditSettlementForm({
                     }}
                     onBlur={() => {
                       const num = parseFloat(field.state.value);
-                      if (!isNaN(num) && num > 0) {
+                      if (!isNaN(num) && num > 0 && num.toFixed(2) !== field.state.value) {
                         field.handleChange(num.toFixed(2));
                       }
-                      field.handleBlur();
                     }}
                     placeholder="0.00"
                     required
@@ -523,16 +536,16 @@ export function EditSettlementForm({
             </div>
           )}
         </form.Field>
-        {form.state.errorMap.onSubmit?.form ? (
+        {submitError ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {String(form.state.errorMap.onSubmit.form)}
+              {submitError}
             </AlertDescription>
           </Alert>
         ) : null}
         <div className="flex flex-col gap-2">
           <Button type="submit" disabled={busy} className="w-full gap-2">
-            {form.state.isSubmitting ? "Saving..." : "Save"}
+            {isSubmitting ? "Saving..." : "Save"}
             <CornerDownLeft className="h-4 w-4" />
           </Button>
           <div className="flex flex-col gap-2">

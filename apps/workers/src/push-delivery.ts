@@ -36,6 +36,7 @@ const appBaseUrl =
 
 export function getPushTitle(payload: {
   type: string;
+  viaLink?: boolean;
   fromUserName?: string | null;
   tabName?: string;
   description?: string;
@@ -72,7 +73,9 @@ export function getPushTitle(payload: {
     return `${payload.fromUserName} invited you to ${payload.tabName}`;
   }
   if (payload.type === "friend_request_accepted" && payload.fromUserName) {
-    return `${payload.fromUserName} accepted your friend request`;
+    return payload.viaLink
+      ? `${payload.fromUserName} added you as a friend`
+      : `${payload.fromUserName} accepted your friend request`;
   }
   if (
     payload.type === "tab_invite_accepted" &&

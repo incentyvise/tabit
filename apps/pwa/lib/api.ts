@@ -1,5 +1,7 @@
 import { ORPCError } from "@orpc/client";
+import type { OnboardingState } from "models";
 import { authClient } from "@/lib/auth-client";
+import { isNetworkError, OFFLINE_MESSAGE } from "@/lib/network-error";
 import { orpcClient } from "@/src/lib/orpc-client";
 
 export function getApiUrl(): string {
@@ -9,6 +11,7 @@ export function getApiUrl(): string {
 
 function errorMessage(err: unknown): string {
   if (err instanceof ORPCError) return err.message;
+  if (isNetworkError(err)) return OFFLINE_MESSAGE;
   if (err instanceof Error) return err.message;
   return "Request failed";
 }
@@ -107,6 +110,11 @@ export const api = {
 
     getToken: () => call(() => orpcClient.friends.getToken()),
 
+    resetToken: () => call(() => orpcClient.friends.resetToken()),
+
+    previewToken: (token: string) =>
+      call(() => orpcClient.friends.previewToken({ token })),
+
     addByToken: (token: string) =>
       mutate(() => orpcClient.friends.addByToken({ token }), membership),
 
@@ -143,6 +151,9 @@ export const api = {
 
     getToken: (tabId: string) =>
       call(() => orpcClient.tabInvites.getToken({ tabId })),
+
+    resetToken: (tabId: string) =>
+      call(() => orpcClient.tabInvites.resetToken({ tabId })),
 
     getPendingRequests: () =>
       call(() => orpcClient.tabInvites.getPendingRequests()),
@@ -473,6 +484,7 @@ export const api = {
     update: (data: {
       addExpensePreference?: "ai" | "manual";
       timezone?: string | null;
+      onboarding?: OnboardingState;
     }) =>
       mutate(() => orpcClient.preferences.update(data), {
         kind: "preferences",

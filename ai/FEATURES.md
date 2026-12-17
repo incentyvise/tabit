@@ -8,7 +8,8 @@ A running list of features in the app.
 - PWA on iOS, Android, web, macOS, Windows
 - Release mismatch banner: When a new version is available, a banner appears with changelog and Update button
 - Blog (MDX file-based, routes /blog and /blog/[slug])
-- Sign up page (email OTP, works with tab and friend invite flows)
+- Onboarding: welcome screen, one email-code form for sign-up and sign-in, invite previews before signing up, profile with detected currency and timezone, guided first tab, install and notification steps per device, and a getting-started checklist
+- Optional Rybbit analytics in the app (no invite tokens, ids or emails sent)
 
 ## Real-time
 
@@ -59,6 +60,7 @@ A running list of features in the app.
 
 - Invite friends with QR code
 - Invite to tabs with QR code
+- Links and QR codes work for anyone until they expire (30 days) or are reset; the sharer is notified when someone joins
 
 ## Testing
 

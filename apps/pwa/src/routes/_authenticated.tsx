@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import {
   createFileRoute,
   Outlet,
@@ -18,7 +18,7 @@ import { LoadingScreen } from "@/app/(app)/components/loading-screen";
 import { OfflineBanner } from "@/app/(app)/components/offline-banner";
 import type { ConnectionState } from "@/src/lib/realtime-manager";
 import { useNavStore } from "@/lib/stores/nav-store";
-import { ensureCacheOwner } from "@/lib/session-cache";
+import { ensureCacheOwner, hasSignedInBefore } from "@/lib/session-cache";
 import { requestPersistentStorage } from "@/src/lib/sw-update";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -57,9 +57,24 @@ function AuthenticatedLayoutContent() {
   useAppBadge(!!session?.user);
   usePeriodicSync(!!session?.user);
 
+  // This layout stays mounted while the redirect loads and sees the new path;
+  // redirecting again would wrap /login in its own callbackURL.
+  const signedOutRedirect = useRef(false);
+
   useEffect(() => {
     if (isPending) return;
+    if (session?.user) signedOutRedirect.current = false;
     if (!session?.user) {
+      if (signedOutRedirect.current) return;
+      signedOutRedirect.current = true;
+      // Opened the app itself, and never signed in here: introduce it first.
+      if (pathname === "/" && !hasSignedInBefore()) {
+        void router.navigate({
+          href: `/welcome${window.location.search}`,
+          replace: true,
+        });
+        return;
+      }
       const searchStr = new URLSearchParams(
         Object.entries(search).filter(
           (entry): entry is [string, string] => entry[1] != null,

@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
+import { formSubmitError } from "@/lib/form-zod";
 import { api } from "@/lib/api-client";
 import {
   buildExpenseCreateBody,
@@ -346,6 +347,8 @@ export function AddExpenseForm({
     useState<PendingRecurringRuleWithoutTemplate | null>(null);
 
   const form = useForm({
+    // Otherwise a failed save blocks trying again until a field changes.
+    canSubmitWhenInvalid: true,
     defaultValues: {
       amount: "",
       currency: tabCurrency,
@@ -478,6 +481,9 @@ export function AddExpenseForm({
       });
     },
   });
+  const submitError = useStore(form.store, (s) =>
+    formSubmitError(s.errorMap.onSubmit),
+  );
 
   const amount = useStore(form.store, (s) => s.values.amount);
   const currency = useStore(form.store, (s) => s.values.currency);
@@ -558,15 +564,16 @@ export function AddExpenseForm({
     | { ok: true; template: RecurringTemplatePayload }
     | { ok: false; error: string } {
     const value = form.state.values;
-    const fieldErrors = validateExpenseFormValues(
+    const errors = validateExpenseFormValues(
       tabId,
       value,
       effectivePayerParticipantId,
       splitConfig,
       tabParticipants,
     );
-    if (fieldErrors) {
-      const firstError = Object.values(fieldErrors)[0];
+    if (errors) {
+      const firstError =
+        formSubmitError(errors.form) ?? Object.values(errors.fields)[0];
       return { ok: false, error: firstError ?? "Invalid expense" };
     }
     if (splitButtonDisabled) {
@@ -804,7 +811,7 @@ export function AddExpenseForm({
           <Select
             value={effectivePayerParticipantId || undefined}
             onValueChange={setPayerOverrideParticipantId}
-            disabled={form.state.isSubmitting}
+            disabled={isSubmitting}
           >
             <SelectTrigger className="flex-1 min-w-0 [&>span]:line-clamp-none">
               <SelectValue placeholder="Select who paid">
@@ -839,7 +846,7 @@ export function AddExpenseForm({
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    disabled={form.state.isSubmitting}
+                    disabled={isSubmitting}
                     className={cn(
                       "h-9 shrink-0 gap-2 rounded-md border-input bg-input-bg px-3 text-sm font-normal shadow-sm hover:bg-input-bg",
                       !field.state.value && "text-muted-foreground",
@@ -881,7 +888,7 @@ export function AddExpenseForm({
                 key={p.id}
                 type="button"
                 onClick={() => toggleParticipant(p.id)}
-                disabled={form.state.isSubmitting}
+                disabled={isSubmitting}
                 className={cn(
                   "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
                   participantIdSet.has(p.id)
@@ -920,7 +927,6 @@ export function AddExpenseForm({
                   autoComplete="off"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -929,7 +935,7 @@ export function AddExpenseForm({
                   }}
                   placeholder="Dinner"
                   required
-                  disabled={form.state.isSubmitting}
+                  disabled={isSubmitting}
                   className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                   autoFocus
                 />
@@ -966,14 +972,13 @@ export function AddExpenseForm({
                     }}
                     onBlur={() => {
                       const num = parseFloat(field.state.value);
-                      if (!isNaN(num) && num > 0) {
+                      if (!isNaN(num) && num > 0 && num.toFixed(2) !== field.state.value) {
                         field.handleChange(num.toFixed(2));
                       }
-                      field.handleBlur();
                     }}
                     placeholder="0.00"
                     required
-                    disabled={form.state.isSubmitting}
+                    disabled={isSubmitting}
                     className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                   />
                 </div>
@@ -982,7 +987,7 @@ export function AddExpenseForm({
                     <CurrencyPickerDialog
                       value={currencyField.state.value}
                       onValueChange={currencyField.handleChange}
-                      disabled={form.state.isSubmitting}
+                      disabled={isSubmitting}
                     />
                   )}
                 </form.Field>
@@ -1009,10 +1014,10 @@ export function AddExpenseForm({
             </div>
           )}
         </form.Field>
-        {form.state.errorMap.onSubmit?.form ? (
+        {submitError ? (
           <Alert variant="destructive">
             <AlertDescription>
-              {String(form.state.errorMap.onSubmit.form)}
+              {submitError}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -1022,7 +1027,7 @@ export function AddExpenseForm({
             variant="outline"
             className="min-w-0"
             disabled={
-              form.state.isSubmitting ||
+              isSubmitting ||
               splitButtonDisabled ||
               hasPlaceholderInSplit
             }

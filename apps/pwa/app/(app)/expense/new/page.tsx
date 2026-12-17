@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "@/lib/navigation";
+import { Link, useNavigate } from "@/lib/navigation";
+import { authClient } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useNavTitle } from "@/app/(app)/context/nav-title-context";
 import { LogExpenseAI } from "@/app/(app)/components/log-expense-ai";
@@ -7,7 +9,7 @@ import { LogExpenseManual } from "@/app/(app)/components/log-expense-manual";
 import { api } from "@/lib/api-client";
 import { ReceiptText, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { preferencesQuery } from "@/lib/queries";
+import { friendsQuery, preferencesQuery, tabsQuery } from "@/lib/queries";
 
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 
@@ -35,22 +37,30 @@ export function LogExpensePage() {
 
   const { data: preferences } = useQuery(preferencesQuery());
 
-  const [entryMode, setEntryMode] = useState<"ai" | "manual">(() => {
-    return getStoredPreference() ?? preferences?.addExpensePreference ?? "ai";
-  });
+  const { data: session } = authClient.useSession();
+  const { data: tabs } = useQuery(tabsQuery());
+  const { data: friends } = useQuery(friendsQuery());
+  const userId = session?.user?.id;
+
+  // AI matches names to people you already split with, so it can't help yet.
+  const splitsWithNobody =
+    tabs?.length !== undefined &&
+    friends?.length === 0 &&
+    !tabs.some((t) => t.memberUserIds?.some((id) => id !== userId));
+  const hasNoTabs = tabs?.length === 0 && friends?.length === 0;
+
+  const [chosenMode, setChosenMode] = useState(getStoredPreference);
+  const entryMode =
+    chosenMode ??
+    preferences?.addExpensePreference ??
+    (splitsWithNobody ? "manual" : "ai");
 
   useEffect(() => {
     setNavTitle?.({ title: "Log Expense", backHref: "/tabs" });
   }, [setNavTitle]);
 
-  useEffect(() => {
-    const pref =
-      getStoredPreference() ?? preferences?.addExpensePreference ?? "ai";
-    setEntryMode(pref);
-  }, [preferences?.addExpensePreference]);
-
   const handleEntryModeChange = (mode: "ai" | "manual") => {
-    setEntryMode(mode);
+    setChosenMode(mode);
     setStoredPreference(mode);
     void api.preferences.update({ addExpensePreference: mode });
   };
@@ -99,7 +109,23 @@ export function LogExpensePage() {
         </div>
       </div>
 
-      {entryMode === "ai" ? (
+      {entryMode === "ai" && hasNoTabs ? (
+        <div className="rounded-lg border border-dashed border-border px-6 py-8 text-center">
+          <p className="font-medium">Add someone to split with first</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            Then you can type or say things like "50 dinner with Sam" and it's
+            added to the right tab.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button asChild size="lg">
+              <Link to="/tabs/new">Create a tab</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/friends/addFriend">Add a friend</Link>
+            </Button>
+          </div>
+        </div>
+      ) : entryMode === "ai" ? (
         <LogExpenseAI
           onSuccess={handleSuccess}
           onCancel={handleSuccess}

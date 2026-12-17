@@ -108,6 +108,7 @@ Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fa
 - `REDIS_URL` — BullMQ + shared Redis
 - `CORS_ORIGIN`, `NEXT_PUBLIC_PWA_URL`, `NEXT_PUBLIC_WEB_URL`
 - `VAPID_*` / `VITE_VAPID_PUBLIC_KEY` — Web push
+- `NEXT_PUBLIC_RYBBIT_SCRIPT_URL`, `NEXT_PUBLIC_PWA_RYBBIT_SITE_ID` — Rybbit analytics in the PWA (build time, off unless both are set). Never send raw URLs or ids: go through `apps/pwa/lib/analytics.ts`
 - `DISCORD_WEBHOOK_URL` — Cron/job failure alerts in workers
 
 **OpenTelemetry**: Tracing is always enabled unless `OTEL_SDK_DISABLED=true`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` (+ `OTEL_EXPORTER_OTLP_HEADERS` for SigNoz) to export traces and logs to a backend; without an endpoint, spans still run locally and `traceId` appears in console logs. `LOG_LEVEL` controls console/OTLP verbosity (`debug` | `info` | `warn` | `error`, default `info`). Slow RPCs log at `warn` when duration ≥ 1s (`SLOW_RPC_MS` in `packages/otel`).

@@ -5,7 +5,11 @@ import { useExpenseFxPreview } from "@/lib/use-expense-fx-preview";
 import { useForm, useStore } from "@tanstack/react-form";
 import { recordSettlementSchema } from "models";
 import { api } from "@/lib/api-client";
-import { zodFieldErrors } from "@/lib/form-zod";
+import {
+  INVALID_FIELDS,
+  formSubmitError,
+  zodFieldErrors,
+} from "@/lib/form-zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -170,6 +174,8 @@ export function SettleUpForm({
   );
 
   const form = useForm({
+    // Otherwise a failed save blocks trying again until a field changes.
+    canSubmitWhenInvalid: true,
     defaultValues: {
       fromParticipantId: defaults.fromParticipantId,
       toParticipantId: defaults.toParticipantId,
@@ -186,7 +192,7 @@ export function SettleUpForm({
           const errors: Record<string, string> = {};
           if (!fromP) errors.fromParticipantId = "Please select who paid";
           if (!toP) errors.toParticipantId = "Please select who received";
-          return errors;
+          return { form: INVALID_FIELDS, fields: errors };
         }
         return zodFieldErrors(recordSettlementSchema, {
           tabId,
@@ -235,6 +241,10 @@ export function SettleUpForm({
       });
     },
   });
+  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
+  const submitError = useStore(form.store, (s) =>
+    formSubmitError(s.errorMap.onSubmit),
+  );
 
   const amount = useStore(form.store, (s) => s.values.amount);
   const currency = useStore(form.store, (s) => s.values.currency);
@@ -288,7 +298,7 @@ export function SettleUpForm({
                 );
                 form.setFieldValue("currency", tabCurrency);
               }}
-              disabled={form.state.isSubmitting}
+              disabled={isSubmitting}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select who paid" />
@@ -335,7 +345,7 @@ export function SettleUpForm({
                 }
               }}
               disabled={
-                form.state.isSubmitting ||
+                isSubmitting ||
                 !form.state.values.fromParticipantId
               }
             >
@@ -389,7 +399,7 @@ export function SettleUpForm({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={form.state.isSubmitting}
+                  disabled={isSubmitting}
                   className={cn(
                     "h-9 w-full justify-start gap-2 rounded-md border-input bg-input-bg px-3 text-sm font-normal shadow-sm hover:bg-input-bg",
                     !field.state.value && "text-muted-foreground",
@@ -447,14 +457,13 @@ export function SettleUpForm({
                   }}
                   onBlur={() => {
                     const num = parseFloat(field.state.value);
-                    if (!isNaN(num) && num > 0) {
+                    if (!isNaN(num) && num > 0 && num.toFixed(2) !== field.state.value) {
                       field.handleChange(num.toFixed(2));
                     }
-                    field.handleBlur();
                   }}
                   placeholder="0.00"
                   required
-                  disabled={form.state.isSubmitting}
+                  disabled={isSubmitting}
                   className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                 />
               </div>
@@ -463,7 +472,7 @@ export function SettleUpForm({
                   <Select
                     value={currencyField.state.value}
                     onValueChange={currencyField.handleChange}
-                    disabled={form.state.isSubmitting}
+                    disabled={isSubmitting}
                   >
                     <SelectTrigger className="h-12 w-16 shrink-0 items-center justify-center">
                       <SelectValue />
@@ -499,15 +508,15 @@ export function SettleUpForm({
           </div>
         )}
       </form.Field>
-      {form.state.errorMap.onSubmit?.form ? (
+      {submitError ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {String(form.state.errorMap.onSubmit.form)}
+            {submitError}
           </AlertDescription>
         </Alert>
       ) : null}
-      <Button type="submit" disabled={form.state.isSubmitting} variant="secondary">
-        {form.state.isSubmitting ? "Recording..." : "Record settlement"}
+      <Button type="submit" disabled={isSubmitting} variant="secondary">
+        {isSubmitting ? "Recording..." : "Record settlement"}
       </Button>
     </form>
   );

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { tabService } from "./tab.js";
-import { tab, user, mergePlaceholderIntoMember, createPlaceholderParticipant, renamePlaceholderParticipant } from "data";
+import { tab, user, mergePlaceholderIntoMember, createPlaceholderParticipant, renamePlaceholderParticipant, tabInvite } from "data";
 import { notificationService } from "./notification.js";
 
 describe("tabService", () => {
@@ -435,6 +435,8 @@ describe("tabService", () => {
 
       expect(result.success).toBe(true);
       expect(tab.removeMember).toHaveBeenCalledWith("tab1", "user2");
+      // Reusable links must not let the removed person back in.
+      expect(tabInvite.deletePendingInvitesByTab).toHaveBeenCalledWith("tab1");
     });
   });
 

@@ -86,7 +86,7 @@ export function Footer() {
               friends, with no limits and no paywalls.
             </p>
             <Button asChild className="mt-4 gap-2">
-              <Link href={`${appConfig.pwaUrl}/login`}>
+              <Link href={`${appConfig.pwaUrl}/signup?ref=landing-footer`}>
                 Get started
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>

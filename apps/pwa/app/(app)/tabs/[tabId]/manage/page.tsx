@@ -548,7 +548,7 @@ function ImportCsvForm({
             </Button>
             <p className="text-xs text-muted-foreground">
               Splitwise format: Date, Description, Category, Cost, Currency,
-              then one column per person (negative = paid, positive = owes).
+              then one column per person (positive = paid, negative = owes).
             </p>
           </div>
         )}

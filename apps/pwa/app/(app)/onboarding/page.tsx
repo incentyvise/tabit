@@ -1,570 +1,249 @@
-import { useState, useEffect, useRef } from "react";
-import { useForm, useStore } from "@tanstack/react-form";
-import { z } from "zod";
-import { usernameSchema } from "models";
+import { useEffect, useRef, useState } from "react";
+import type { OnboardingIntent } from "models";
+import { toast } from "sonner";
 import {
+  safeInternalPath,
   useNavigate,
   useSearchParams,
-  safeInternalPath,
 } from "@/lib/navigation";
-import { authClient } from "@/lib/auth-client";
+import { acceptInvite } from "@/lib/accept-invite";
+import { trackEvent } from "@/lib/analytics";
 import { api } from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
+import {
+  getDeviceSteps,
+  hasSeenDeviceSetup,
+  markDeviceSetupSeen,
+  type DeviceStep,
+} from "@/lib/device-setup";
+import { clearPendingInvite, getPendingInvite } from "@/lib/pending-invite";
 import { needsProfileSetup } from "@/lib/profile";
-import { zodFieldErrors } from "@/lib/form-zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  InstallStep,
+  NotificationsStep,
+} from "@/components/onboarding/device-steps";
+import { ProfileStep } from "@/components/onboarding/profile-step";
 import {
-  Loader2,
-  CircleCheck,
-  CircleX,
-  Smartphone,
-  Share,
-  SquarePlus,
-  Bell,
-} from "lucide-react";
+  FriendStep,
+  IntentStep,
+  PeopleStep,
+  TabStep,
+} from "@/components/onboarding/start-steps";
+import { Spinner } from "@/components/ui/spinner";
 
-const profileSetupSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Name is required")
-    .max(64, "Name must be at most 64 characters"),
-  username: usernameSchema,
-});
+type Step =
+  | "profile"
+  | "intent"
+  | "tab"
+  | "people"
+  | "friend"
+  | "working"
+  | DeviceStep;
 
-type Platform = "ios" | "android" | "web";
-
-function getPlatform(): Platform {
-  if (typeof window === "undefined") return "web";
-  const ua = navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(ua)) return "ios";
-  // iPadOS 13+ Safari reports "Macintosh" instead of "iPad" in user agent
-  if (
-    /Macintosh/.test(ua) &&
-    navigator.maxTouchPoints > 1 &&
-    !/Android/.test(ua)
-  ) {
-    return "ios";
-  }
-  if (/Android/.test(ua)) return "android";
-  return "web";
-}
-
-function isStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as { standalone?: boolean }).standalone === true
-  );
-}
+type SessionUser = {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  defaultCurrency?: string | null;
+};
 
 export function OnboardingPage() {
+  const { data: session } = authClient.useSession();
+  // The authenticated layout only renders this with a session.
+  if (!session?.user) return null;
+  return <OnboardingFlow user={session.user as SessionUser} />;
+}
+
+/**
+ * New people: profile → (join the invite | pick and set up a first tab) →
+ * this device. Everyone else: just the device steps, via `?step=`:
+ *  - `device`: whatever this device hasn't been asked about yet (after sign-in)
+ *  - `install` / `notifications`: that one step (from the checklist)
+ */
+function OnboardingFlow({ user }: { user: SessionUser }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const {
-    data: session,
-    isPending: sessionPending,
-    refetch,
-  } = authClient.useSession();
-  const [step, setStep] = useState<1 | 2>(1);
-  const [availability, setAvailability] = useState<
-    "idle" | "loading" | "available" | "taken"
-  >("idle");
-  const [deferredPrompt, setDeferredPrompt] = useState<{
-    prompt: () => Promise<{ outcome: string }>;
-  } | null>(null);
-  const deferredPromptRef = useRef<{
-    prompt: () => Promise<{ outcome: string }>;
-  } | null>(null);
-  const [platform, setPlatform] = useState<Platform>("web");
-  const [installed, setInstalled] = useState(false);
-  const [notificationStatus, setNotificationStatus] = useState<
-    "idle" | "loading" | "enabled" | "unsupported"
-  >("idle");
-  const [notificationLoading, setNotificationLoading] = useState(false);
-  const checkIdRef = useRef(0);
+  const { refetch } = authClient.useSession();
 
-  const profileForm = useForm({
-    defaultValues: { name: "", username: "" },
-    validators: {
-      onSubmit: ({ value }) => zodFieldErrors(profileSetupSchema, value),
-    },
-    onSubmit: async ({ value }) => {
-      const [profileResult, usernameResult] = await Promise.all([
-        api.profile.update({ name: value.name.trim() }),
-        api.username.update(value.username.trim().toLowerCase()),
-      ]);
-      if (profileResult.success && usernameResult.success) {
-        await refetch();
-        setStep(2);
-        return;
-      }
-      const message = !profileResult.success
-        ? profileResult.error
-        : !usernameResult.success
-          ? usernameResult.error
-          : "Failed to complete profile";
-      profileForm.setErrorMap({
-        onSubmit: { form: message, fields: {} },
-      });
-    },
-  });
-
-  const name = useStore(profileForm.store, (s) => s.values.name);
-  const username = useStore(profileForm.store, (s) => s.values.username);
-  const isSubmitting = useStore(profileForm.store, (s) => s.isSubmitting);
-  const submitError = useStore(
-    profileForm.store,
-    (s) => s.errorMap.onSubmit?.form,
+  const requestedReturn = safeInternalPath(searchParams.get("returnTo"), "/tabs");
+  const [destination, setDestination] = useState(
+    requestedReturn.startsWith("/onboarding") ? "/tabs" : requestedReturn,
   );
-
-  const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
-
-  useEffect(() => {
-    setPlatform(getPlatform());
-    setInstalled(isStandalone());
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      const ev = e as unknown as { prompt: () => Promise<{ outcome: string }> };
-      const promptable = { prompt: () => ev.prompt() };
-      deferredPromptRef.current = promptable;
-      setDeferredPrompt(promptable);
-    };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handler);
-      deferredPromptRef.current = null;
-    };
-  }, []);
+  const requestedStep = searchParams.get("step");
+  const [isNew] = useState(() => needsProfileSetup(user));
+  const [entry] = useState(() =>
+    !isNew ? "device" : getPendingInvite() ? "invite" : "organic",
+  );
+  const [step, setStep] = useState<Step>(isNew ? "profile" : "working");
+  const [deviceQueue, setDeviceQueue] = useState<DeviceStep[]>([]);
+  const [intent, setIntent] = useState<OnboardingIntent>("exploring");
+  const [currency, setCurrency] = useState(user.defaultCurrency ?? "USD");
+  const [tab, setTab] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
-    const handler = () => setInstalled(true);
-    window.addEventListener("appinstalled", handler);
-    return () => window.removeEventListener("appinstalled", handler);
-  }, []);
+    if (step !== "working") trackEvent("onboarding_step_viewed", { step, entry });
+  }, [step, entry]);
 
-  useEffect(() => {
-    if (!installed || !vapidKey || !("serviceWorker" in navigator)) return;
-    let cancelled = false;
-    navigator.serviceWorker.ready
-      .then((reg) => {
-        if (cancelled) return;
-        const hasPushSupport = "PushManager" in window || "pushManager" in reg;
-        if (!hasPushSupport) {
-          setNotificationStatus("unsupported");
-          return;
-        }
-        return reg.pushManager.getSubscription();
-      })
-      .then((sub) => {
-        if (cancelled) return;
-        setNotificationStatus(sub ? "enabled" : "idle");
-      })
-      .catch(() => setNotificationStatus("unsupported"));
-    return () => {
-      cancelled = true;
-    };
-  }, [installed, vapidKey]);
+  function finishStep(finished: Step, done: boolean) {
+    trackEvent(done ? "onboarding_step_completed" : "onboarding_step_skipped", {
+      step: finished,
+      entry,
+    });
+  }
 
-  useEffect(() => {
-    if (session?.user?.name) {
-      profileForm.setFieldValue("name", session.user.name);
-    }
-    if (session?.user?.username) {
-      profileForm.setFieldValue("username", session.user.username ?? "");
-    }
-  }, [session?.user?.name, session?.user?.username, profileForm]);
+  function leave(to: string) {
+    markDeviceSetupSeen();
+    navigate(to, { replace: true });
+  }
 
-  useEffect(() => {
-    if (sessionPending) return;
-    if (!session?.user) {
-      navigate("/login", { replace: true });
+  /** Last leg: this device, then on to `to`. */
+  async function startDeviceSetup(to: string) {
+    setDestination(to);
+    setStep("working");
+    const steps = hasSeenDeviceSetup() ? [] : await getDeviceSteps();
+    if (steps.length === 0) {
+      leave(to);
       return;
     }
-    if (!needsProfileSetup(session.user) && step !== 2) {
-      const returnTo = safeInternalPath(searchParams.get("returnTo"), "/tabs");
-      const safeReturn = returnTo.startsWith("/onboarding") ? "/tabs" : returnTo;
-      navigate(safeReturn, { replace: true });
-    }
-  }, [session, sessionPending, navigate, searchParams, step]);
+    setDeviceQueue(steps.slice(1));
+    setStep(steps[0]!);
+  }
 
-  useEffect(() => {
-    const trimmed = username.trim();
-    const parsed = usernameSchema.safeParse(trimmed);
-    if (!trimmed || !parsed.success) {
-      setAvailability("idle");
+  function nextDeviceStep() {
+    const [next, ...rest] = deviceQueue;
+    if (!next) {
+      leave(destination);
       return;
     }
-    setAvailability("loading");
-    const id = ++checkIdRef.current;
-    const timer = setTimeout(async () => {
-      const value = username;
-      const result = await api.username.check(value);
-      if (id === checkIdRef.current) {
-        if (result.available === null) {
-          setAvailability("idle");
-          return;
-        }
-        setAvailability(result.available ? "available" : "taken");
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [username]);
-
-  function handleStep2Continue() {
-    const returnTo = safeInternalPath(searchParams.get("returnTo"), "/tabs");
-    const safeReturn = returnTo.startsWith("/onboarding") ? "/tabs" : returnTo;
-    navigate(safeReturn, { replace: true });
+    setDeviceQueue(rest);
+    setStep(next);
   }
 
-  async function handleInstall() {
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    setDeferredPrompt(null);
-  }
-
-  async function handleEnableNotifications() {
-    if (!vapidKey || !("serviceWorker" in navigator)) return;
-    setNotificationLoading(true);
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const hasPushSupport = "PushManager" in window || "pushManager" in reg;
-      if (!hasPushSupport) {
-        setNotificationStatus("unsupported");
-        return;
-      }
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        setNotificationStatus("enabled");
-        return;
-      }
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setNotificationLoading(false);
-        return;
-      }
-      const newSub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: vapidKey,
-      });
-      await api.push.subscribe(newSub.toJSON());
-      setNotificationStatus("enabled");
-    } catch {
-      setNotificationStatus("unsupported");
-    } finally {
-      setNotificationLoading(false);
+  const started = useRef(false);
+  useEffect(() => {
+    if (isNew || started.current) return;
+    started.current = true;
+    if (requestedStep === "install" || requestedStep === "notifications") {
+      setStep(requestedStep);
+    } else if (requestedStep === "device") {
+      void startDeviceSetup(destination);
+    } else {
+      navigate(destination, { replace: true });
     }
-  }
+    // Runs once, with the values the page was opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  if (sessionPending || !session?.user) {
-    return null;
-  }
-  if (!needsProfileSetup(session.user) && step === 1) {
-    return null;
-  }
+  async function handleProfileSaved(chosenCurrency: string) {
+    setCurrency(chosenCurrency);
+    finishStep("profile", true);
+    // Marks this account as new, which turns on the getting-started checklist.
+    // Not worth blocking on: without it they only miss the checklist.
+    await api.preferences.update({ onboarding: { v: 1 } });
+    const invite = getPendingInvite();
+    await refetch();
+    if (!invite) {
+      // A link that still needs them, e.g. an invite they haven't tapped Join on.
+      if (destination.startsWith("/invite")) leave(destination);
+      else setStep("intent");
+      return;
+    }
 
-  if (step === 1) {
-    return (
-      <div className="flex min-h-full flex-col items-center justify-center p-4">
-        <div className="mb-4 text-center text-sm text-muted-foreground">
-          Step 1 of 2
-        </div>
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>Complete your profile</CardTitle>
-            <CardDescription>
-              Add your name and a unique username so others can find you
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                void profileForm.handleSubmit();
-              }}
-              className="space-y-4"
-            >
-              <profileForm.Field name="name">
-                {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      onBlur={field.handleBlur}
-                      placeholder="Your name"
-                      maxLength={64}
-                      required
-                      disabled={isSubmitting}
-                    />
-                    {field.state.meta.errors[0] ? (
-                      <p className="text-sm text-destructive">
-                        {String(field.state.meta.errors[0])}
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-              </profileForm.Field>
-              <profileForm.Field name="username">
-                {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <div className="relative">
-                      <Input
-                        id="username"
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                        onBlur={field.handleBlur}
-                        placeholder="johndoe"
-                        minLength={5}
-                        maxLength={12}
-                        pattern="[a-zA-Z0-9_]+"
-                        required
-                        disabled={isSubmitting}
-                        className="pr-24"
-                      />
-                      <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1.5 text-muted-foreground">
-                        {availability === "loading" && (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        )}
-                        {availability === "available" && (
-                          <>
-                            <CircleCheck className="h-4 w-4 text-positive" />
-                            <span className="text-xs text-positive">
-                              Available
-                            </span>
-                          </>
-                        )}
-                        {availability === "taken" && (
-                          <>
-                            <CircleX className="h-4 w-4 text-destructive" />
-                            <span className="text-xs text-destructive">
-                              Taken
-                            </span>
-                          </>
-                        )}
-                      </span>
-                    </div>
-                    {field.state.meta.errors[0] ? (
-                      <p className="text-sm text-destructive">
-                        {String(field.state.meta.errors[0])}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        5-12 characters, letters, numbers, and underscores only
-                      </p>
-                    )}
-                  </div>
-                )}
-              </profileForm.Field>
-              {submitError ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{String(submitError)}</AlertDescription>
-                </Alert>
-              ) : null}
-              <Button
-                type="submit"
-                disabled={
-                  isSubmitting ||
-                  !name.trim() ||
-                  !username.trim() ||
-                  !usernameSchema.safeParse(username.trim()).success ||
-                  availability === "taken" ||
-                  availability === "loading"
-                }
-                className="w-full"
-              >
-                {isSubmitting ? "Saving..." : "Continue"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+    setStep("working");
+    const result = await acceptInvite(invite);
+    clearPendingInvite();
+    if ("error" in result) {
+      toast.error(result.error);
+      setStep("intent");
+      return;
+    }
+    toast.success(
+      invite.title
+        ? invite.kind === "tab"
+          ? `You're in ${invite.title}`
+          : `You and ${invite.title} are connected`
+        : "You're in",
     );
+    await startDeviceSetup(`/tabs/${result.tabId}`);
   }
 
-  return (
-    <div className="flex min-h-full flex-col items-center justify-center p-4">
-      <div className="mb-4 text-center text-sm text-muted-foreground">
-        Step 2 of 2
-      </div>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Install the app</CardTitle>
-          <CardDescription>
-            Add Tab to your home screen for quick access and a better experience
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {installed ? (
-            <div className="space-y-4">
-              {vapidKey &&
-              notificationStatus !== "enabled" &&
-              notificationStatus !== "unsupported" ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Bell className="h-5 w-5 text-primary" />
-                    <p className="text-sm font-medium text-foreground">
-                      Turn on notifications
-                    </p>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Get notified when you receive friend requests or tab invites
-                  </p>
-                  <Button
-                    variant="default"
-                    className="w-full"
-                    onClick={handleEnableNotifications}
-                    disabled={notificationLoading}
-                  >
-                    {notificationLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Enabling...
-                      </>
-                    ) : (
-                      <>
-                        <Bell className="mr-2 h-4 w-4" />
-                        Enable notifications
-                      </>
-                    )}
-                  </Button>
-                </div>
-              ) : notificationStatus === "enabled" ? (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CircleCheck className="h-5 w-5 shrink-0 text-positive" />
-                  <p>Notifications are on. You are all set.</p>
-                </div>
-              ) : (
-                <p className="text-center text-sm text-muted-foreground">
-                  You have the app installed. You are all set.
-                </p>
-              )}
-            </div>
-          ) : platform === "ios" ? (
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-foreground">
-                iPhone / iPad (Safari)
-              </p>
-              <div className="space-y-2">
-                <div className="flex gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-                    1
-                  </span>
-                  <p className="text-sm text-muted-foreground">
-                    Tap the{" "}
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 font-medium text-foreground shadow-sm">
-                      <Share className="h-3.5 w-3.5 text-primary" />
-                      Share
-                    </span>{" "}
-                    button at the bottom
-                  </p>
-                </div>
-                <div className="flex gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-                    2
-                  </span>
-                  <p className="text-sm text-muted-foreground">
-                    Scroll down and tap{" "}
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 font-medium text-foreground shadow-sm">
-                      <SquarePlus className="h-3.5 w-3.5 text-primary" />
-                      Add to Home Screen
-                    </span>
-                  </p>
-                </div>
-                <div className="flex gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-                    3
-                  </span>
-                  <p className="text-sm text-muted-foreground">
-                    <span className="font-medium text-foreground">Tap Add</span>{" "}
-                    in the top right
-                  </p>
-                </div>
-              </div>
-            </div>
-          ) : platform === "android" ? (
-            <div className="space-y-3">
-              {deferredPrompt ? (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    Tap the button below to install Tab on your device.
-                  </p>
-                  <Button onClick={handleInstall} className="w-full" size="lg">
-                    <Smartphone className="mr-2 h-4 w-4" />
-                    Install app
-                  </Button>
-                </>
-              ) : (
-                <div className="space-y-2 text-sm text-muted-foreground">
-                  <p className="font-medium">Android (Chrome):</p>
-                  <ol className="list-decimal space-y-1 pl-4">
-                    <li>Tap the menu (three dots) in the top right</li>
-                    <li>Tap Add to Home screen or Install app</li>
-                    <li>Tap Add or Install to confirm</li>
-                  </ol>
-                  <p className="text-xs">
-                    Open this page in Chrome for the install option.
-                  </p>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {deferredPrompt ? (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    Install Tab for quick access from your desktop.
-                  </p>
-                  <Button onClick={handleInstall} className="w-full" size="lg">
-                    <Smartphone className="mr-2 h-4 w-4" />
-                    Install app
-                  </Button>
-                </>
-              ) : (
-                <div className="space-y-2 text-sm text-muted-foreground">
-                  <p className="font-medium">Desktop (Chrome, Edge):</p>
-                  <ol className="list-decimal space-y-1 pl-4">
-                    <li>
-                      Look for the install icon in the address bar (plus or
-                      computer icon)
-                    </li>
-                    <li>
-                      Or open the menu (three dots) and select Install Tab /
-                      Install app
-                    </li>
-                  </ol>
-                  <p className="text-xs">
-                    Chrome and Edge support installing this app. Other browsers
-                    can bookmark this page.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          <Button
-            variant={installed || deferredPrompt ? "default" : "ghost"}
-            onClick={handleStep2Continue}
-            className="w-full font-normal text-muted-foreground"
-          >
-            {installed ? "Continue" : "Continue without installing"}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  function handleIntent(picked: OnboardingIntent) {
+    setIntent(picked);
+    finishStep("intent", picked !== "exploring");
+    void api.preferences.update({ onboarding: { v: 1, intent: picked } });
+    if (picked === "exploring") void startDeviceSetup(destination);
+    else setStep(picked === "friend" ? "friend" : "tab");
+  }
+
+  switch (step) {
+    case "profile":
+      return <ProfileStep user={user} onDone={handleProfileSaved} />;
+    case "intent":
+      return <IntentStep currency={currency} onPick={handleIntent} />;
+    case "tab":
+      return (
+        <TabStep
+          intent={intent}
+          defaultCurrency={currency}
+          userId={user.id}
+          onBack={() => setStep("intent")}
+          onSkip={() => {
+            finishStep("tab", false);
+            void startDeviceSetup(destination);
+          }}
+          onCreated={(created) => {
+            finishStep("tab", true);
+            setTab(created);
+            setStep("people");
+          }}
+        />
+      );
+    case "people":
+      return tab ? (
+        <PeopleStep
+          tab={tab}
+          intent={intent}
+          userId={user.id}
+          onDone={(added) => {
+            finishStep("people", added);
+            void startDeviceSetup(`/tabs/${tab.id}`);
+          }}
+        />
+      ) : null;
+    case "friend":
+      return (
+        <FriendStep
+          onBack={() => setStep("intent")}
+          onDone={(added) => {
+            finishStep("friend", added);
+            void startDeviceSetup("/tabs");
+          }}
+        />
+      );
+    case "install":
+      return (
+        <InstallStep
+          onDone={(done) => {
+            finishStep("install", done);
+            nextDeviceStep();
+          }}
+        />
+      );
+    case "notifications":
+      return (
+        <NotificationsStep
+          currency={currency}
+          onDone={(done) => {
+            finishStep("notifications", done);
+            nextDeviceStep();
+          }}
+        />
+      );
+    case "working":
+      return (
+        <div className="flex h-full items-center justify-center">
+          <Spinner />
+        </div>
+      );
+  }
 }

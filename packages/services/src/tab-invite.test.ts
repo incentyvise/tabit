@@ -1,7 +1,18 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { tabInviteService } from "./tab-invite.js";
-import { tabInvite as tabInviteData, user } from "data";
+import { tab, tabInvite as tabInviteData, user } from "data";
 import { notificationService } from "./notification.js";
+
+function pendingInvite(daysLeft: number) {
+  return {
+    id: "p1",
+    token: "token1",
+    tabId: "tab1",
+    createdByUserId: "user1",
+    expiresAt: new Date(Date.now() + daysLeft * 24 * 60 * 60 * 1000),
+    createdAt: new Date(),
+  };
+}
 
 describe("tabInviteService", () => {
   beforeEach(() => {
@@ -22,6 +33,7 @@ describe("tabInviteService", () => {
     });
 
     test("returns error if tab or creator not found", async () => {
+      vi.mocked(tabInviteData.getMembers).mockResolvedValue([]);
       vi.mocked(tabInviteData.getPendingByToken).mockResolvedValue({
         tabId: "tab1",
         createdByUserId: "user1",
@@ -37,6 +49,7 @@ describe("tabInviteService", () => {
     });
 
     test("success path: returns tab and creator", async () => {
+      vi.mocked(tabInviteData.getMembers).mockResolvedValue([{ userId: "user1" }]);
       vi.mocked(tabInviteData.getPendingByToken).mockResolvedValue({
         tabId: "tab1",
         createdByUserId: "user1",
@@ -92,10 +105,74 @@ describe("tabInviteService", () => {
         expect(result.data.alreadyMember).toBe(true);
         expect(result.data.tabId).toBe("tab1");
       }
+      expect(notificationService.publishTabInviteAccepted).not.toHaveBeenCalled();
+    });
+
+    test("adds the member, keeps the link alive and tells its creator", async () => {
+      vi.mocked(tabInviteData.getPendingInviteByToken).mockResolvedValue(
+        pendingInvite(20),
+      );
+      vi.mocked(tabInviteData.isMember).mockResolvedValue(false);
+      vi.mocked(tabInviteData.getMembers).mockResolvedValue([{ userId: "user1" }]);
+      vi.mocked(tabInviteData.getTabById).mockResolvedValue({ id: "tab1", name: "Goa" });
+      vi.mocked(tabInviteData.getUserById).mockResolvedValue({
+        id: "user2",
+        name: "User 2",
+        username: "user2",
+      });
+
+      const result = await tabInviteService.joinByToken("user2", "token1");
+
+      expect(result).toEqual({ success: true, data: { tabId: "tab1" } });
+      expect(tab.addMember).toHaveBeenCalledWith("tab1", "user2", "member");
+      expect(tabInviteData.deletePendingInvitesByTab).not.toHaveBeenCalled();
+      expect(notificationService.publishTabInviteAccepted).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user1", fromUserId: "user2", tabName: "Goa" }),
+      );
+    });
+  });
+
+  describe("resetToken", () => {
+    test("returns error if not a member", async () => {
+      vi.mocked(tabInviteData.isMember).mockResolvedValue(false);
+
+      expect(await tabInviteService.resetToken("user1", "tab1")).toMatchObject({
+        success: false,
+        status: 403,
+      });
+      expect(tabInviteData.deletePendingInvitesByTab).not.toHaveBeenCalled();
+    });
+
+    test("revokes all the tab's links and returns a new one", async () => {
+      vi.mocked(tabInviteData.isMember).mockResolvedValue(true);
+      vi.mocked(tabInviteData.generateToken).mockReturnValue("fresh");
+
+      const result = await tabInviteService.resetToken("user1", "tab1");
+
+      expect(tabInviteData.deletePendingInvitesByTab).toHaveBeenCalledWith("tab1");
+      expect(result.success && result.data.url).toContain("token=fresh");
     });
   });
 
   describe("getToken", () => {
+    test("reuses a link with time left, replaces one about to expire", async () => {
+      vi.mocked(tabInviteData.isMember).mockResolvedValue(true);
+      vi.mocked(tabInviteData.generateToken).mockReturnValue("fresh");
+
+      vi.mocked(tabInviteData.getExistingPendingByTabAndCreator).mockResolvedValue(
+        pendingInvite(20),
+      );
+      const reused = await tabInviteService.getToken("user1", "tab1");
+      expect(reused.success && reused.data.url).toContain("token=token1");
+      expect(tabInviteData.createPendingInvite).not.toHaveBeenCalled();
+
+      vi.mocked(tabInviteData.getExistingPendingByTabAndCreator).mockResolvedValue(
+        pendingInvite(2),
+      );
+      const replaced = await tabInviteService.getToken("user1", "tab1");
+      expect(replaced.success && replaced.data.url).toContain("token=fresh");
+    });
+
     test("returns error if not a member", async () => {
       vi.mocked(tabInviteData.isMember).mockResolvedValue(false);
 

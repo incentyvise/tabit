@@ -150,7 +150,25 @@ describe("userService", () => {
 
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data).toEqual({ timezone: null });
+        expect(result.data).toEqual({ timezone: null, onboarding: null });
+      }
+    });
+
+    test("returns stored onboarding state and ignores malformed values", async () => {
+      vi.mocked(userData.getById).mockResolvedValue(null);
+      vi.mocked(preferenceData.getByUserId).mockResolvedValue([
+        { key: "onboarding", value: '{"v":1,"intent":"trip"}' },
+      ]);
+      expect((await userService.getPreferences("user1")).data.onboarding).toEqual({
+        v: 1,
+        intent: "trip",
+      });
+
+      for (const value of ["not json", '{"v":2}', '{"v":1,"intent":"nope"}']) {
+        vi.mocked(preferenceData.getByUserId).mockResolvedValue([
+          { key: "onboarding", value },
+        ]);
+        expect((await userService.getPreferences("user1")).data.onboarding).toBeNull();
       }
     });
   });

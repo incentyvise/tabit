@@ -12,6 +12,8 @@ export const tabInvitesProcedures = {
         tab: data.tab,
         creator: data.creator,
         tabId: data.tabId,
+        memberCount: data.memberCount,
+        memberUserIds: data.memberUserIds,
       };
     }),
 
@@ -29,6 +31,15 @@ export const tabInvitesProcedures = {
     .handler(async ({ context, input }) => {
       const data = unwrap(
         await tabInviteService.getToken(context.userId!, input.tabId),
+      );
+      return { url: data.url };
+    }),
+
+  resetToken: authed
+    .input(z.object({ tabId: z.string() }))
+    .handler(async ({ context, input }) => {
+      const data = unwrap(
+        await tabInviteService.resetToken(context.userId!, input.tabId),
       );
       return { url: data.url };
     }),

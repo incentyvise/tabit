@@ -2,33 +2,63 @@ import { tabInvite as tabInviteData, tab, user } from "data";
 import { log } from "otel";
 import { notificationService } from "./notification.js";
 import { ok, err, type Result } from "./types.js";
+import {
+  createWithUniqueToken,
+  inviteBaseUrl,
+  inviteLinkExpiry,
+  isInviteLinkFresh,
+} from "./invite-link.js";
+
+export type TabInvitePreview = {
+  tab: { id: string; name: string };
+  creator: { id: string; name: string | null; username: string | null };
+  tabId: string;
+  memberCount: number;
+  /** A few member ids, only used to draw avatars. */
+  memberUserIds: string[];
+};
+
+const PREVIEW_AVATARS = 4;
+
+function tabInviteUrl(token: string): string {
+  return `${inviteBaseUrl()}/invite?type=tab&token=${encodeURIComponent(token)}`;
+}
+
+function createTabInviteToken(tabId: string, userId: string): Promise<string> {
+  return createWithUniqueToken(tabInviteData.generateToken, (token) =>
+    tabInviteData.createPendingInvite({
+      token,
+      tabId,
+      createdByUserId: userId,
+      expiresAt: inviteLinkExpiry(),
+    }),
+  );
+}
 
 export const tabInviteService = {
-  getByToken: async (token: string) => {
+  /** Public: what a signed-out visitor sees before joining. */
+  getByToken: async (token: string): Promise<Result<TabInvitePreview>> => {
     const pending = await tabInviteData.getPendingByToken(token);
     if (!pending) {
-      return err("Invalid or expired link", 404) as Result<
-        { tab: { id: string; name: string }; creator: { id: string; name: string | null; username: string | null }; tabId: string },
-        string
-      >;
+      return err("Invalid or expired link", 404);
     }
 
-    const [tabRow, creator] = await Promise.all([
+    const [tabRow, creator, members] = await Promise.all([
       tabInviteData.getTabById(pending.tabId),
       tabInviteData.getUserById(pending.createdByUserId),
+      tabInviteData.getMembers(pending.tabId),
     ]);
 
     if (!tabRow || !creator) {
-      return err("Tab or creator not found", 404) as Result<
-        { tab: { id: string; name: string }; creator: { id: string; name: string | null; username: string | null }; tabId: string },
-        string
-      >;
+      return err("Tab or creator not found", 404);
     }
 
     return ok({
       tab: tabRow,
       creator,
       tabId: pending.tabId,
+      memberCount: members.length,
+      memberUserIds: members.slice(0, PREVIEW_AVATARS).map((m) => m.userId),
     });
   },
 
@@ -43,7 +73,6 @@ export const tabInviteService = {
 
     const existing = await tabInviteData.isMember(pending.tabId, userId);
     if (existing) {
-      await tabInviteData.deletePendingInvite(pending.id);
       log("info", `Tab join skipped (already member) ${pending.tabId}`, {
         event: "tab.join.already_member",
         userId,
@@ -53,7 +82,10 @@ export const tabInviteService = {
     }
 
     await addUserToTabAndCreateFriendships(userId, pending.tabId);
-    await tabInviteData.deletePendingInvite(pending.id);
+    await publishTabInviteAcceptedNotification(userId, pending.id, {
+      tabId: pending.tabId,
+      fromUserId: pending.createdByUserId,
+    });
     log("info", `Tab joined by token ${pending.tabId}`, {
       event: "tab.joined",
       userId,
@@ -71,44 +103,35 @@ export const tabInviteService = {
       return err("Not a member of this tab", 403);
     }
 
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30);
-
     const existing = await tabInviteData.getExistingPendingByTabAndCreator(
       tabId,
       userId,
     );
+    const token =
+      existing && isInviteLinkFresh(existing.expiresAt)
+        ? existing.token
+        : await createTabInviteToken(tabId, userId);
+    return ok({ url: tabInviteUrl(token) });
+  },
 
-    let token: string;
-    if (existing) {
-      token = existing.token;
-    } else {
-      await tabInviteData.deletePendingInvitesByTabAndCreator(tabId, userId);
-      token = tabInviteData.generateToken();
-      for (let i = 0; i < 5; i++) {
-        try {
-          await tabInviteData.createPendingInvite({
-            token,
-            tabId,
-            createdByUserId: userId,
-            expiresAt,
-          });
-          break;
-        } catch {
-          token = tabInviteData.generateToken();
-          if (i === 4) throw new Error("Failed to generate invite token");
-        }
-      }
+  /** Kills every link of the tab (each member has their own) and returns a new one. */
+  resetToken: async (
+    userId: string,
+    tabId: string,
+  ): Promise<Result<{ url: string }>> => {
+    const isMember = await tabInviteData.isMember(tabId, userId);
+    if (!isMember) {
+      return err("Not a member of this tab", 403);
     }
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_PWA_URL ??
-      process.env.NEXT_PUBLIC_WEB_URL ??
-      process.env.APP_URL ??
-      "http://localhost:3003";
-    const url = `${baseUrl}/invite?type=tab&token=${encodeURIComponent(token)}`;
-
-    return ok({ url });
+    await tabInviteData.deletePendingInvitesByTab(tabId);
+    const token = await createTabInviteToken(tabId, userId);
+    log("info", `Tab invite links reset ${tabId}`, {
+      event: "tab.invite_link.reset",
+      userId,
+      tabId,
+    });
+    return ok({ url: tabInviteUrl(token) });
   },
 
   getPendingRequests: async (userId: string) => {
