@@ -39,7 +39,7 @@ import {
 import {
   formatAbsoluteDate,
   formatAbsoluteDateTime,
-  formatAppDate,
+  formatRelativeCalendarDate,
 } from "@/lib/format-date";
 import { ExpenseReactions } from "@/components/expense-reactions";
 import type { Expense as LedgerExpense } from "@/lib/domain-types";
@@ -285,7 +285,7 @@ export function ExpensePage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm text-muted-foreground">
-                {formatAppDate(expense.createdAt)}
+                {formatRelativeCalendarDate(expense.expenseDate)}
               </p>
               {expense.currency && expense.currency !== tabCurrency ? (
                 <span className="text-sm font-normal text-muted-foreground tabular-nums shrink-0 text-right">

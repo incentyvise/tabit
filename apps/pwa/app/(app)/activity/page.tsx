@@ -19,7 +19,7 @@ import {
 } from "@/lib/format-amount";
 import { cn } from "@/lib/utils";
 import { ExpenseYourBalance } from "@/components/expense-your-balance";
-import { formatAppDate } from "@/lib/format-date";
+import { formatAppDate, formatRelativeCalendarDate } from "@/lib/format-date";
 import { activityQuery, queryKeys } from "@/lib/queries";
 
 export function ActivityPage() {
@@ -205,7 +205,7 @@ export function ActivityPage() {
                           </div>
                           <div className="flex items-end justify-between gap-3 pt-0.5">
                             <p className="text-xs text-muted-foreground min-w-0 flex items-center gap-1.5">
-                              {formatAppDate(item.createdAt)}
+                              {formatRelativeCalendarDate(item.expenseDate)}
                               <McpSourceBadge client={item.viaMcpClient} />
                             </p>
                             <ExpenseYourBalance
@@ -360,7 +360,7 @@ export function ActivityPage() {
                           ) : null}
                         </div>
                         <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                          {formatAppDate(item.createdAt)}
+                          {formatRelativeCalendarDate(item.settlementDate)}
                           <McpSourceBadge client={item.viaMcpClient} />
                         </p>
                       </AnimatedCard>

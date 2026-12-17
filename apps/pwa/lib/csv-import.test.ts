@@ -163,7 +163,7 @@ describe("buildExpensePayload", () => {
       description: "Dinner",
       paidById: "u1",
       splitType: "custom",
-      expenseDate: "2024-04-15",
+      expenseDate: new Date(2024, 3, 15, 12).toISOString(),
     });
   });
 

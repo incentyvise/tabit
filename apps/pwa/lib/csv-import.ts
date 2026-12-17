@@ -56,6 +56,11 @@ function parseDate(value: string): Date | null {
   return null;
 }
 
+/** Midday, so the expense stays on the same calendar day in nearby timezones. */
+function localNoon(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+}
+
 /**
  * Format date as YYYY-MM-DD in local timezone. Do NOT use toISOString() which
  * converts to UTC and can shift the date (e.g. 2024-04-15 local -> 2024-04-14 UTC).
@@ -375,8 +380,6 @@ export function buildExpensePayload(
     // Splitwise lists shares in the expense's own currency.
     splitsInExpenseCurrency: true,
     participantIds: splits.map((s) => s.userId),
-    expenseDate: row.date
-      ? formatDateLocal(row.date)
-      : formatDateLocal(new Date()),
+    expenseDate: localNoon(row.date ?? new Date()).toISOString(),
   };
 }

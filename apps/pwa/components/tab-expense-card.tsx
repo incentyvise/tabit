@@ -6,7 +6,7 @@ import {
   formatAmount,
   formatAmountWithCurrencyCode,
 } from "@/lib/format-amount";
-import { formatAppDate } from "@/lib/format-date";
+import { formatRelativeCalendarDate } from "@/lib/format-date";
 import { ExpenseReactions } from "@/components/expense-reactions";
 import { ExpenseYourBalance } from "@/components/expense-your-balance";
 import type { Expense } from "@/lib/domain-types";
@@ -126,7 +126,7 @@ export function TabExpenseCard({
             </div>
             <div className="flex items-end justify-between gap-3 pt-0.5">
               <p className="text-xs text-muted-foreground min-w-0">
-                {formatAppDate(item.createdAt)}
+                {formatRelativeCalendarDate(item.expenseDate)}
               </p>
               <div className="flex items-center gap-2">
                 <ExpenseYourBalance
@@ -203,7 +203,7 @@ export function TabExpenseCard({
                   <UserAvatar userId={item.paidBy.id} size="xs" />
                   {getDisplayName(getMemberUser(item.paidBy.id), currentUserId)}
                 </span>
-                <span>· {formatAppDate(item.createdAt)}</span>
+                <span>· {formatRelativeCalendarDate(item.expenseDate)}</span>
               </p>
               {item.currency !== tabCurrency ? (
                 <span className="text-sm font-normal text-muted-foreground tabular-nums shrink-0 text-right">

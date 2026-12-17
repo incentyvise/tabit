@@ -129,8 +129,8 @@ Empty states: **"No tabs yet"** with **Create a tab** / **Add a friend** · "Eve
   - Group: simplified debts; one line if one counterparty, else a summary ("You are owed / You owe / Settled up") plus "A owes B {amt}" rows (yours first). No Remind on group tabs.
   - Empty: "No balances yet".
 - **Spending chart** (`components/tab-expenses-chart.tsx`): stacked bar (default) or donut, colored per payer; ranges This week … All time (default). Hidden with no expenses. Not persisted.
-- **Expenses list:** "Expenses" / "All expenses and settlements in this tab". Search (server ILIKE, 300 ms debounce). Filter: All, I'm involved, I'm owed, I owe, Settlements. Merged expenses + settlements by `createdAt` desc, infinite scroll (20).
-  - **Expense card** (`components/tab-expense-card.tsx`): description, "Deleted" chip, recurring icon, amount (+ original currency), "Paid by …", date (**createdAt**), your share (group) or each split line (direct), reactions (`components/expense-reactions.tsx`: one emoji per user, picker, "Remove reaction").
+- **Expenses list:** "Expenses" / "All expenses and settlements in this tab". Search (server ILIKE, 300 ms debounce). Filter: All, I'm involved, I'm owed, I owe, Settlements. Merged expenses + settlements by their own date (`expenseDate` / `settlementDate`) desc, then `createdAt`, infinite scroll (20).
+  - **Expense card** (`components/tab-expense-card.tsx`): description, "Deleted" chip, recurring icon, amount (+ original currency), "Paid by …", expense date, your share (group) or each split line (direct), reactions (`components/expense-reactions.tsx`: one emoji per user, picker, "Remove reaction").
   - **Settlement card** (`components/tab-settlement-card.tsx`): "A paid B", amount, date.
   - Empty: "No expenses or settlements yet" (+ filter/search variants). Error: "Something went wrong" + Retry.
 - **Settle up dialog** (`settle-up-form.tsx`): "Settle up" / "Record a payment between tab members". Paid by (default you), Paid to (shows "(owed {amt})"), auto-fills payee + amount from the largest simplified debt, date, amount + currency with FX preview → **Record settlement**.
@@ -153,7 +153,7 @@ No leave/delete/archive tab, no recurring rules list.
 
 ## 7. Expense detail
 `/tabs/:tabId/expenses/:expenseId` — `app/(app)/tabs/[tabId]/expenses/[expenseId]/page.tsx`
-- Title = description. "Deleted" banner when soft-deleted. Link back to tab. Payer avatar, amount, date (createdAt), original currency.
+- Title = description. "Deleted" banner when soft-deleted. Link back to tab. Payer avatar, amount, expense date, original currency.
 - **Edit** (dialog, `edit-expense-form.tsx`: payer, date, split-with grid, split mode, description, amount/currency), **Delete** (soft, restorable) / **Restore**.
 - Reactions, split lines, **History** (created, recurring-rule link, field diffs, placeholder merges, delete/restore).
 - `?edit=1` opens the edit dialog.

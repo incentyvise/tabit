@@ -601,7 +601,11 @@ export const expense = {
       })
       .from(expenseTable)
       .where(filterWhere)
-      .orderBy(desc(expenseTable.createdAt));
+      .orderBy(
+        desc(expenseTable.expenseDate),
+        desc(expenseTable.createdAt),
+        desc(expenseTable.id),
+      );
 
     const paginated = paginate
       ? baseExpenseQuery.limit(limit).offset(offset).as("paginated")
@@ -636,7 +640,12 @@ export const expense = {
         })
         .from(paginated)
         .leftJoin(expenseSplit, eq(expenseSplit.expenseId, paginated.id))
-        .orderBy(desc(paginated.createdAt), expenseSplit.id),
+        .orderBy(
+          desc(paginated.expenseDate),
+          desc(paginated.createdAt),
+          desc(paginated.id),
+          expenseSplit.id,
+        ),
     ]);
 
     const total = countResult[0]?.count ?? 0;

@@ -26,7 +26,7 @@ import {
 } from "@/lib/format-amount";
 import {
   formatAbsoluteDate,
-  formatAppDate,
+  formatRelativeCalendarDate,
   formatAppDateTime,
 } from "@/lib/format-date";
 import { settlementAuditLogQuery, settlementQuery, tabQuery } from "@/lib/queries";
@@ -179,7 +179,7 @@ export function SettlementPage() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                {formatAppDate(settlement.createdAt)}
+                {formatRelativeCalendarDate(settlement.settlementDate)}
               </p>
               {settlement.currency &&
               settlement.currency !== tabCurrency &&

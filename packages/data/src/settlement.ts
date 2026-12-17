@@ -137,7 +137,10 @@ export const settlement = {
         eq(settlementTable.toParticipantId, settlementToParticipant.id),
       )
       .where(eq(settlementTable.tabId, tabId))
-      .orderBy(desc(settlementTable.createdAt));
+      .orderBy(
+        desc(settlementTable.settlementDate),
+        desc(settlementTable.createdAt),
+      );
 
     return rows.map((r) => ({
       id: r.id,

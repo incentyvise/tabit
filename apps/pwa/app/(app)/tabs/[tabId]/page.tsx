@@ -351,15 +351,21 @@ export function TabPage() {
   ]);
 
   const expensesAndSettlements = useMemo(() => {
+    const time = (d: Date | string) => new Date(d).getTime();
     return [
-      ...(expenses ?? []).map((e) => ({ ...e, type: "expense" as const })),
+      ...(expenses ?? []).map((e) => ({
+        ...e,
+        type: "expense" as const,
+        date: e.expenseDate,
+      })),
       ...filteredSettlements.map((s) => ({
         ...s,
         type: "settlement" as const,
+        date: s.settlementDate,
       })),
     ].sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        time(b.date) - time(a.date) || time(b.createdAt) - time(a.createdAt),
     );
   }, [expenses, filteredSettlements]);
 
