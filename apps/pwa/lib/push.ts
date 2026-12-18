@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { api } from "@/lib/api-client";
 import { getPlatform } from "@/lib/platform";
 
@@ -50,6 +51,7 @@ export async function enablePush(): Promise<PushStatus> {
     }));
   const result = await api.push.subscribe(subscription.toJSON());
   if (!result.success) throw new Error(result.error);
+  trackEvent("notifications_enabled");
   return "on";
 }
 

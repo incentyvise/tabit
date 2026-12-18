@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics";
 import { useSyncExternalStore } from "react";
 
 type InstallPromptEvent = Event & {
@@ -30,6 +31,7 @@ export function captureInstallPrompt(): void {
   window.addEventListener("appinstalled", () => {
     deferred = null;
     installed = true;
+    trackEvent("app_installed");
     notify();
   });
 }
