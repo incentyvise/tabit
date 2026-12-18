@@ -161,7 +161,13 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
 ## 15. Analytics and observability
 - **Marketing site:** Rybbit script (when env is set). Visitors are not identified.
 - **PWA:** Rybbit events via `apps/pwa/lib/analytics.ts`, off unless both `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` are set at build time. Use a separate Rybbit site from the marketing one.
-  - Rybbit's own script is **not** loaded: it sends full URLs, and ours carry invite tokens and OAuth parameters. The app posts to the same server's `track` endpoint with the route template (`/tabs/:tabId`), only `ref`/`utm_*` query parameters, and the origin of external referrers. No names or ids.
+  - Rybbit's own script is **not** loaded: it sends full URLs, and ours carry invite tokens and OAuth parameters. The app posts to the same server's `track` endpoint with the route template (`/tabs/:tabId`), only `ref`/`utm_*` query parameters, and the origin of external referrers. No ids, expense descriptions, amounts, tab names or other people's details.
   - Signed-in people are identified by email, sent as Rybbit's `user_id` (`identify` endpoint, then on every event). It is kept in local storage, so events sent before the session loads carry it, and removed on sign-out. Admin impersonation sessions are not identified.
-  - Events: pageviews; `onboarding_step_viewed` / `_completed` / `_skipped` `{step, entry, platform}`; `invite_link_shared` `{kind, method}`.
+  - Traits (`lib/use-identify-user.ts`): `username`, `name`, `email`, `signed_up_at`, `default_currency`, `timezone`, `onboarding_intent`, `add_expense_mode`, `group_tabs`, `friends`, `uses_installed_app`. Counts and preferences come from data the app has already loaded.
+  - Events: pageviews; `onboarding_step_viewed` / `_completed` / `_skipped` `{step, entry, platform}`; `invite_link_shared` `{kind, method}`. Actions, sent once the server accepts them (mostly from `lib/api.ts`):
+    - Expenses: `expense_created` `{method, split, people, foreign_currency, recurring}`, `expense_edited` / `_deleted` / `_restored`, `expense_reaction_added`, `expenses_imported` `{imported, failed}`, `recurring_expense_updated` / `_deleted`, `ai_expense_drafted` `{drafts}`, `ai_expense_question`.
+    - Settling: `settlement_recorded` / `_edited` / `_deleted`, `payment_reminder_sent` `{tone}`, `friend_poked`.
+    - People: `tab_created` `{currency}`, `tab_joined` `{via}`, `tab_invite_sent`, `friend_request_sent`, `friend_added` `{via}`, `placeholder_added`, `placeholder_merged`.
+    - Device: `app_installed`, `notifications_enabled`, `data_exported` `{scope}`.
+    - Every event also has `platform`.
 - **API and workers** have no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.

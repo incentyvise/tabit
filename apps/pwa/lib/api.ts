@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/client";
 import type { OnboardingState } from "models";
+import { trackEvent, type EventProperties } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { isNetworkError, OFFLINE_MESSAGE } from "@/lib/network-error";
 import { orpcClient } from "@/src/lib/orpc-client";
@@ -21,17 +22,38 @@ function errorStatus(err: unknown): number | undefined {
   return err instanceof ORPCError ? err.status : undefined;
 }
 
+/** Product event for a call that succeeded. Null when nothing really happened. */
+type CallEvent<T> =
+  | string
+  | [name: string, properties: EventProperties]
+  | ((data: T) => [name: string, properties: EventProperties] | null);
+
+function report<T>(event: CallEvent<T>, data: T): void {
+  try {
+    const resolved = typeof event === "function" ? event(data) : event;
+    if (typeof resolved === "string") trackEvent(resolved);
+    else if (resolved) trackEvent(...resolved);
+  } catch {
+    // analytics must never turn a saved change into an error
+  }
+}
+
 async function call<T extends Record<string, unknown>>(
   fn: () => Promise<T>,
+  event?: CallEvent<T>,
 ): Promise<
-  | ({ success: true } & T)
-  | { success: false; error: string; status?: number }
+  ({ success: true } & T) | { success: false; error: string; status?: number }
 > {
   try {
     const data = await fn();
+    if (event) report(event, data);
     return { success: true, ...data };
   } catch (err) {
-    return { success: false, error: errorMessage(err), status: errorStatus(err) };
+    return {
+      success: false,
+      error: errorMessage(err),
+      status: errorStatus(err),
+    };
   }
 }
 
@@ -66,10 +88,12 @@ export function onApiChange(listener: ChangeListener): () => void {
 async function mutate<T extends Record<string, unknown>>(
   fn: () => Promise<T>,
   change: ApiChange | ((data: T) => ApiChange | null),
+  event?: CallEvent<T>,
 ): ReturnType<typeof call<T>> {
-  const result = await call(fn);
+  const result = await call(fn, event);
   if (result.success) {
-    const c = typeof change === "function" ? change(result as unknown as T) : change;
+    const c =
+      typeof change === "function" ? change(result as unknown as T) : change;
     if (c) {
       for (const listener of changeListeners) {
         try {
@@ -89,7 +113,10 @@ function encodeBase64Url(value: string): string {
   const bytes = new TextEncoder().encode(value);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export const api = {
@@ -100,10 +127,17 @@ export const api = {
     // Sending a request changes nothing the sender's screens show (only
     // incoming requests are listed), so it's a plain call.
     sendRequest: (username: string) =>
-      call(() => orpcClient.friends.sendRequest({ username })),
+      call(
+        () => orpcClient.friends.sendRequest({ username }),
+        "friend_request_sent",
+      ),
 
     acceptRequest: (requestId: string) =>
-      mutate(() => orpcClient.friends.acceptRequest({ requestId }), membership),
+      mutate(
+        () => orpcClient.friends.acceptRequest({ requestId }),
+        membership,
+        ["friend_added", { via: "request" }],
+      ),
 
     rejectRequest: (requestId: string) =>
       mutate(() => orpcClient.friends.rejectRequest({ requestId }), membership),
@@ -116,7 +150,12 @@ export const api = {
       call(() => orpcClient.friends.previewToken({ token })),
 
     addByToken: (token: string) =>
-      mutate(() => orpcClient.friends.addByToken({ token }), membership),
+      mutate(
+        () => orpcClient.friends.addByToken({ token }),
+        membership,
+        (data) =>
+          data.alreadyFriends ? null : ["friend_added", { via: "link" }],
+      ),
 
     search: (q: string, options?: { includeFriends?: boolean }) =>
       call(() =>
@@ -129,16 +168,18 @@ export const api = {
     list: () => call(() => orpcClient.friends.list()),
 
     poke: (friendTabId: string) =>
-      call(() => orpcClient.friends.poke({ friendTabId })),
+      call(() => orpcClient.friends.poke({ friendTabId }), "friend_poked"),
 
     sendPaymentReminder: (friendTabId: string, tone: string) =>
-      call(() =>
-        orpcClient.friends.sendPaymentReminder({
-          friendTabId,
-          tone: tone as Parameters<
-            typeof orpcClient.friends.sendPaymentReminder
-          >[0]["tone"],
-        }),
+      call(
+        () =>
+          orpcClient.friends.sendPaymentReminder({
+            friendTabId,
+            tone: tone as Parameters<
+              typeof orpcClient.friends.sendPaymentReminder
+            >[0]["tone"],
+          }),
+        ["payment_reminder_sent", { tone }],
       ),
   },
 
@@ -147,7 +188,11 @@ export const api = {
       call(() => orpcClient.tabInvites.getByToken({ token })),
 
     joinByToken: (token: string) =>
-      mutate(() => orpcClient.tabInvites.joinByToken({ token }), membership),
+      mutate(
+        () => orpcClient.tabInvites.joinByToken({ token }),
+        membership,
+        (data) => (data.alreadyMember ? null : ["tab_joined", { via: "link" }]),
+      ),
 
     getToken: (tabId: string) =>
       call(() => orpcClient.tabInvites.getToken({ tabId })),
@@ -159,12 +204,16 @@ export const api = {
       call(() => orpcClient.tabInvites.getPendingRequests()),
 
     sendRequest: (tabId: string, username: string) =>
-      call(() => orpcClient.tabInvites.sendRequest({ tabId, username })),
+      call(
+        () => orpcClient.tabInvites.sendRequest({ tabId, username }),
+        "tab_invite_sent",
+      ),
 
     acceptRequest: (requestId: string) =>
       mutate(
         () => orpcClient.tabInvites.acceptRequest({ requestId }),
         membership,
+        ["tab_joined", { via: "request" }],
       ),
 
     rejectRequest: (requestId: string) =>
@@ -192,6 +241,7 @@ export const api = {
             currency !== undefined ? { name, currency } : { name },
           ),
         { kind: "tabList" },
+        ["tab_created", currency ? { currency } : {}],
       ),
 
     update: (tabId: string, updates: { name?: string; currency?: string }) =>
@@ -227,6 +277,7 @@ export const api = {
             body: { displayName },
           }),
         { kind: "tab", tabId },
+        "placeholder_added",
       ),
 
     renamePlaceholder: (
@@ -257,16 +308,17 @@ export const api = {
             body: { targetUserId },
           }),
         { kind: "membership", tabId },
+        "placeholder_merged",
       ),
 
     listRecurringExpenses: (tabId: string) =>
       call(() => orpcClient.recurringExpenses.listForTab({ tabId })),
 
     createRecurringExpense: (tabId: string, body: Record<string, unknown>) =>
-      mutate(
-        () => orpcClient.recurringExpenses.createForTab({ tabId, body }),
-        { kind: "tab", tabId },
-      ),
+      mutate(() => orpcClient.recurringExpenses.createForTab({ tabId, body }), {
+        kind: "tab",
+        tabId,
+      }),
   },
 
   recurringExpenses: {
@@ -274,17 +326,25 @@ export const api = {
       call(() => orpcClient.recurringExpenses.get({ ruleId })),
 
     update: (ruleId: string, body: Record<string, unknown>) =>
-      mutate(() => orpcClient.recurringExpenses.update({ ruleId, body }), {
-        kind: "recurringRule",
-        ruleId,
-      }),
+      mutate(
+        () => orpcClient.recurringExpenses.update({ ruleId, body }),
+        {
+          kind: "recurringRule",
+          ruleId,
+        },
+        "recurring_expense_updated",
+      ),
 
     delete: (ruleId: string) =>
-      mutate(() => orpcClient.recurringExpenses.delete({ ruleId }), {
-        kind: "recurringRule",
-        ruleId,
-        deleted: true,
-      }),
+      mutate(
+        () => orpcClient.recurringExpenses.delete({ ruleId }),
+        {
+          kind: "recurringRule",
+          ruleId,
+          deleted: true,
+        },
+        "recurring_expense_deleted",
+      ),
   },
 
   expenses: {
@@ -346,10 +406,17 @@ export const api = {
         participantIds?: string[];
       }>,
     ) =>
-      mutate(() => orpcClient.expenses.createBulk({ tabId, expenses }), {
-        kind: "tab",
-        tabId,
-      }),
+      mutate(
+        () => orpcClient.expenses.createBulk({ tabId, expenses }),
+        {
+          kind: "tab",
+          tabId,
+        },
+        (data) => [
+          "expenses_imported",
+          { imported: data.imported ?? 0, failed: data.failed ?? 0 },
+        ],
+      ),
 
     update: (
       tabId: string,
@@ -366,30 +433,43 @@ export const api = {
         splits?: { userId: string; amount?: number; weight?: number }[];
       },
     ) =>
-      mutate(() => orpcClient.expenses.update({ tabId, expenseId, body }), {
-        kind: "tab",
-        tabId,
-        expenseId,
-      }),
+      mutate(
+        () => orpcClient.expenses.update({ tabId, expenseId, body }),
+        {
+          kind: "tab",
+          tabId,
+          expenseId,
+        },
+        "expense_edited",
+      ),
 
     delete: (tabId: string, expenseId: string) =>
-      mutate(() => orpcClient.expenses.delete({ tabId, expenseId }), {
-        kind: "tab",
-        tabId,
-        expenseId,
-      }),
+      mutate(
+        () => orpcClient.expenses.delete({ tabId, expenseId }),
+        {
+          kind: "tab",
+          tabId,
+          expenseId,
+        },
+        "expense_deleted",
+      ),
 
     restore: (tabId: string, expenseId: string) =>
-      mutate(() => orpcClient.expenses.restore({ tabId, expenseId }), {
-        kind: "tab",
-        tabId,
-        expenseId,
-      }),
+      mutate(
+        () => orpcClient.expenses.restore({ tabId, expenseId }),
+        {
+          kind: "tab",
+          tabId,
+          expenseId,
+        },
+        "expense_restored",
+      ),
 
     addReaction: (tabId: string, expenseId: string, emoji: string) =>
       mutate(
         () => orpcClient.expenses.addReaction({ tabId, expenseId, emoji }),
         { kind: "reaction", tabId, expenseId },
+        "expense_reaction_added",
       ),
 
     removeReaction: (tabId: string, expenseId: string) =>
@@ -429,6 +509,7 @@ export const api = {
             >[0]["body"],
           }),
         { kind: "tab", tabId },
+        "settlement_recorded",
       ),
 
     update: (
@@ -455,12 +536,14 @@ export const api = {
             >[0]["body"],
           }),
         { kind: "tab", tabId, settlementId },
+        "settlement_edited",
       ),
 
     delete: (tabId: string, settlementId: string) =>
       mutate(
         () => orpcClient.tabs.deleteSettlement({ tabId, settlementId }),
         { kind: "tab", tabId, settlementId },
+        "settlement_deleted",
       ),
 
     getAuditLog: (tabId: string, settlementId: string) =>
@@ -497,9 +580,7 @@ export const api = {
 
   username: {
     check: async (username: string) => {
-      const result = await call(() =>
-        orpcClient.username.check({ username }),
-      );
+      const result = await call(() => orpcClient.username.check({ username }));
       if (!result.success) {
         return { available: null as boolean | null, error: result.error };
       }
@@ -554,6 +635,12 @@ export const api = {
   ai: {
     /** Reads expenses out of text for the user to check. Saves nothing. */
     draftExpense: (body: Parameters<typeof orpcClient.ai.draftExpense>[0]) =>
-      call(async () => ({ result: await orpcClient.ai.draftExpense(body) })),
+      call(
+        async () => ({ result: await orpcClient.ai.draftExpense(body) }),
+        ({ result }) =>
+          result.kind === "draft"
+            ? ["ai_expense_drafted", { drafts: result.drafts.length }]
+            : ["ai_expense_question", {}],
+      ),
   },
 };

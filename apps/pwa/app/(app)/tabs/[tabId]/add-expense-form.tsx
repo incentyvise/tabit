@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { formSubmitError } from "@/lib/form-zod";
+import { trackEvent } from "@/lib/analytics";
 import { api } from "@/lib/api-client";
 import {
   buildExpenseCreateBody,
@@ -409,6 +410,13 @@ export function AddExpenseForm({
       });
 
       if (result.success) {
+        trackEvent("expense_created", {
+          method: initialDraft ? "ai" : "manual",
+          split: createBody.splitType ?? "equal",
+          people: value.participantIds.length,
+          foreign_currency: value.currency !== tabCurrency,
+          recurring: !!createRecurringRule,
+        });
         // A reply without the details still saved: land on this tab, unhighlighted.
         const created: CreatedExpense = {
           tabId: result.tabId || tabId,

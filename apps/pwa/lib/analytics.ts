@@ -5,7 +5,8 @@ import { getPlatform, platformLabel } from "@/lib/platform";
  * loading its script: the script sends full URLs, and ours carry secrets (invite
  * tokens, signed OAuth parameters) and tab ids. Only route templates
  * ("/tabs/$tabId") and allowlisted query params ever leave the device. Signed-in
- * people are identified by email; no names or other ids are sent.
+ * people are identified by email, with the traits in use-identify-user.ts. Events
+ * never carry expense descriptions, amounts, tab names or other people's details.
  * Does nothing unless both env vars are set.
  */
 const SCRIPT_URL = import.meta.env.VITE_RYBBIT_SCRIPT_URL;
@@ -21,6 +22,8 @@ const ALLOWED_PARAMS = new Set([
 ]);
 
 export type EventProperties = Record<string, string | number | boolean>;
+/** Merged into the person's Rybbit profile. Undefined traits are left as they were. */
+export type UserTraits = Record<string, string | number | boolean | undefined>;
 
 /** "https://app.rybbit.io/api/script.js" → "https://app.rybbit.io/api/track" */
 export function apiEndpoint(scriptUrl: string, name: "track" | "identify"): string | null {
@@ -80,6 +83,7 @@ let currentRoute: string | null = null;
 // From the last visit, so events sent before the session loads are attributed too.
 let currentEmail = endpoint ? readStoredUser() : null;
 let identifiedEmail: string | null = null;
+let sentTraits = "";
 
 function post(url: string, body: Record<string, unknown>) {
   void fetch(url, {
@@ -112,13 +116,20 @@ function send(type: "pageview" | "custom_event", extra: Record<string, unknown>)
   });
 }
 
-/** Ties this device's events, past and future, to the signed-in user. Sent once per page load. */
-export function identifyUser(email: string): void {
-  if (!identifyEndpoint || email === identifiedEmail) return;
+/**
+ * Ties this device's events, past and future, to the signed-in user. Sent once
+ * per page load, and again when a trait changes.
+ */
+export function identifyUser(email: string, traits: UserTraits = {}): void {
+  if (!identifyEndpoint) return;
+  const isNew = email !== identifiedEmail;
+  const nextTraits = JSON.stringify(traits);
+  if (!isNew && nextTraits === sentTraits) return;
+  sentTraits = nextTraits;
   identifiedEmail = email;
   currentEmail = email;
   storeUser(email);
-  post(identifyEndpoint, { user_id: email, is_new_identify: true });
+  post(identifyEndpoint, { user_id: email, traits, is_new_identify: isNew });
 }
 
 /** Call on sign-out, so the next person on this device isn't counted as this user. */
@@ -137,6 +148,7 @@ export function trackPageview(route: string): void {
 }
 
 export function trackEvent(name: string, properties: EventProperties = {}): void {
+  if (!endpoint) return;
   send("custom_event", {
     event_name: name,
     properties: JSON.stringify({

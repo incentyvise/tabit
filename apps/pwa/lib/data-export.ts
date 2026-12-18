@@ -1,3 +1,4 @@
+import { trackEvent } from "@/lib/analytics";
 import { isNetworkError, OFFLINE_MESSAGE } from "@/lib/network-error";
 
 /** File name from a Content-Disposition header, preferring the UTF-8 form. */
@@ -33,6 +34,7 @@ export async function downloadExport(path: string, fallbackName: string): Promis
     return body?.error ?? "Couldn't download your data. Try again.";
   }
 
+  trackEvent("data_exported", { scope: path === "/export" ? "account" : "tab" });
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
