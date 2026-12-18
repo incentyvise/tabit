@@ -40,7 +40,7 @@ export function useNavigate() {
   return useCallback(
     (
       to: string | number | NavigateTo,
-      options?: { replace?: boolean; state?: unknown },
+      options?: { replace?: boolean; state?: unknown; resetScroll?: boolean },
     ) => {
       if (typeof to === "number") {
         router.history.go(to);
@@ -55,12 +55,14 @@ export function useNavigate() {
             href: safeInternalPath(to, "/tabs"),
             replace: options?.replace,
             state: options?.state,
+            resetScroll: options?.resetScroll,
           } as NavigateOptions);
         }
         return navigate({
           to,
           replace: options?.replace,
           state: options?.state,
+          resetScroll: options?.resetScroll,
         } as NavigateOptions);
       }
       return navigate(to);
@@ -110,7 +112,7 @@ export function useSearchParams(): [
       | URLSearchParams
       | Record<string, string>
       | ((prev: URLSearchParams) => URLSearchParams),
-    options?: { replace?: boolean },
+    options?: { replace?: boolean; resetScroll?: boolean },
   ) => void,
 ] {
   const location = useLocation();
@@ -124,7 +126,7 @@ export function useSearchParams(): [
       | URLSearchParams
       | Record<string, string>
       | ((prev: URLSearchParams) => URLSearchParams),
-    options?: { replace?: boolean },
+    options?: { replace?: boolean; resetScroll?: boolean },
   ) => {
     const prev = new URLSearchParams(location.searchStr ?? "");
     const resolved =
@@ -138,6 +140,7 @@ export function useSearchParams(): [
     // breaking canGoBack and scroll restoration).
     void navigate(location.pathname + (qs ? `?${qs}` : "") + (location.hash ? `#${location.hash}` : ""), {
       replace: options?.replace,
+      resetScroll: options?.resetScroll,
     });
   };
 

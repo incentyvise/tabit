@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "@/lib/navigation";
+import {
+  Link,
+  useGoBack,
+  useLocation,
+  useNavigate,
+  useRouter,
+  useSearchParams,
+} from "@/lib/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +17,15 @@ import { api } from "@/lib/api-client";
 import { ReceiptText, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { friendsQuery, preferencesQuery, tabsQuery } from "@/lib/queries";
+import { toast } from "sonner";
+import {
+  ADD_EXPENSE_FROM,
+  afterSaveHref,
+  cancelFallbackHref,
+  landsWhereStarted,
+  showExpenseAddedToast,
+  type CreatedExpense,
+} from "@/lib/expense-added";
 
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 
@@ -34,6 +50,14 @@ function setStoredPreference(value: "ai" | "manual") {
 export function LogExpensePage() {
   const setNavTitle = useNavTitle();
   const navigate = useNavigate();
+  const goBack = useGoBack();
+  const router = useRouter();
+  const cameFrom = (useLocation().state as unknown as Record<string, unknown> | undefined)?.[
+    ADD_EXPENSE_FROM
+  ] as string | undefined;
+  const [searchParams] = useSearchParams();
+  const presetTabId = searchParams.get("tabId");
+  const cancelHref = cancelFallbackHref(presetTabId);
 
   const { data: preferences } = useQuery(preferencesQuery());
 
@@ -56,8 +80,8 @@ export function LogExpensePage() {
     (splitsWithNobody ? "manual" : "ai");
 
   useEffect(() => {
-    setNavTitle?.({ title: "Log Expense", backHref: "/tabs" });
-  }, [setNavTitle]);
+    setNavTitle?.({ title: "Log Expense", backHref: cancelHref });
+  }, [setNavTitle, cancelHref]);
 
   const handleEntryModeChange = (mode: "ai" | "manual") => {
     setChosenMode(mode);
@@ -65,8 +89,28 @@ export function LogExpensePage() {
     void api.preferences.update({ addExpensePreference: mode });
   };
 
-  const handleSuccess = () => {
-    navigate("/tabs");
+  const handleCancel = () => goBack(cancelHref);
+
+  /** Show what was added, replacing this page so Back doesn't return to the form. */
+  const handleSaved = (saved: CreatedExpense[]) => {
+    const href = afterSaveHref(saved);
+    // Every draft skipped: nothing to show.
+    if (!href) {
+      handleCancel();
+      return;
+    }
+    if (landsWhereStarted(href, cameFrom) && router.history.canGoBack()) {
+      // Step back to that page, then add ?added to it, so history holds it once.
+      const unsubscribe = router.history.subscribe(() => {
+        unsubscribe();
+        void navigate(href, { replace: true });
+      });
+      router.history.back();
+    } else {
+      void navigate(href, { replace: true });
+    }
+    if (saved.length === 1) showExpenseAddedToast(saved[0]!, navigate);
+    else toast.success(`${saved.length} expenses added`);
   };
 
   return (
@@ -127,12 +171,12 @@ export function LogExpensePage() {
         </div>
       ) : entryMode === "ai" ? (
         <LogExpenseAI
-          onSuccess={handleSuccess}
-          onCancel={handleSuccess}
+          onSuccess={handleSaved}
+          onCancel={handleCancel}
           showCancelButton
         />
       ) : (
-        <LogExpenseManual onSuccess={handleSuccess} />
+        <LogExpenseManual onSuccess={(created) => handleSaved([created])} />
       )}
     </div>
   );
