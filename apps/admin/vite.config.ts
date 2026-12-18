@@ -19,7 +19,7 @@ const useDevProxy = !process.env.VITE_API_URL;
 
 function getAllowedHosts(): string[] {
   const hosts = ["localhost"];
-  const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL;
+  const adminUrl = process.env.VITE_ADMIN_URL;
   if (adminUrl) {
     try {
       hosts.push(new URL(adminUrl).hostname);
@@ -31,7 +31,6 @@ function getAllowedHosts(): string[] {
 }
 
 export default defineConfig({
-  envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   plugins: [
     TanStackRouterVite({
       target: "react",

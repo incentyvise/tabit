@@ -17,9 +17,8 @@ export function isInviteLinkFresh(expiresAt: Date, now = new Date()): boolean {
 
 export function inviteBaseUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_PWA_URL ??
-    process.env.NEXT_PUBLIC_WEB_URL ??
-    process.env.APP_URL ??
+    process.env.PWA_URL ??
+    process.env.WEB_URL ??
     "http://localhost:3003"
   );
 }

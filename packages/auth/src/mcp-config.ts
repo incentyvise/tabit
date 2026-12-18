@@ -16,7 +16,7 @@ export function getApiBaseUrl(): string {
 
 /** Public URL of the PWA, which hosts the login and consent screens. */
 export function getPwaUrl(): string {
-  const first = (process.env.NEXT_PUBLIC_PWA_URL ?? process.env.CORS_ORIGIN ?? "")
+  const first = (process.env.PWA_URL ?? process.env.CORS_ORIGIN ?? "")
     .split(",")
     .map((s) => s.trim())
     .find(Boolean);

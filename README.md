@@ -170,9 +170,8 @@ Edit `.env`. The compose file reads it for both runtime variables and build argu
 | `CORS_ORIGIN` | Your PWA URL (allowed origin for the API and workers) |
 | `VITE_API_URL` | Public API URL, e.g. `https://api.example.com` |
 | `VITE_REALTIME_URL` | Public workers URL, e.g. `https://wrk.example.com` |
-| `NEXT_PUBLIC_PWA_URL` | Public PWA URL |
-| `NEXT_PUBLIC_ADMIN_URL` | Public admin URL |
-| `APP_URL` | Public PWA URL, used for links in push notifications |
+| `PWA_URL` | Public PWA URL, also used for invite and push notification links |
+| `ADMIN_URL` | Public admin URL |
 | `SEQUENZY_API_KEY` | Sends sign-in codes by email |
 | `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
 
@@ -190,7 +189,7 @@ Optional:
 | `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
 | `TIMEZONE_IP_LOOKUP` | `0` skips the IP-based timezone suggestion (proxy headers like `CF-Timezone` are still used) |
 
-**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` and `NEXT_PUBLIC_*` values are baked in when the image is built. Change them and you need to rebuild. The api and workers read their environment at runtime.
+**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` values are baked in when the image is built. Change them and you need to rebuild. The api and workers read their environment at runtime. Compose fills `VITE_PWA_URL` and `VITE_ADMIN_URL` from `PWA_URL` and `ADMIN_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
 
 **Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_WORKERS`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
 

@@ -83,7 +83,7 @@ ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["sh", "-c", "if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- node dist/index.js; else exec node dist/index.js; fi"]
 
 # ---------------------------------------------------------------------------
-# pwa + admin (static Vite bundles; VITE_* / NEXT_PUBLIC_* are baked in at build time)
+# pwa + admin (static Vite bundles; VITE_* values are baked in at build time)
 # ---------------------------------------------------------------------------
 
 FROM base AS web-builder
@@ -106,10 +106,10 @@ COPY --from=prepare /app/out/web/full/ .
 # DOPPLER_TOKEN is the old build-arg form of the token, declared only so it can be rejected.
 
 FROM web-builder AS pwa-build
-ARG NEXT_PUBLIC_PWA_URL=
+ARG VITE_PWA_URL=
 ARG VITE_API_URL=
 ARG VITE_REALTIME_URL=
-ARG NEXT_PUBLIC_DONATE_URL=
+ARG VITE_DONATE_URL=
 ARG VITE_VAPID_PUBLIC_KEY=
 ARG VITE_RYBBIT_SCRIPT_URL=
 ARG VITE_RYBBIT_SITE_ID=
@@ -127,8 +127,8 @@ RUN --mount=type=secret,id=doppler_token,env=DOPPLER_TOKEN \
 
 FROM web-builder AS admin-build
 ARG VITE_API_URL=
-ARG NEXT_PUBLIC_PWA_URL=
-ARG NEXT_PUBLIC_ADMIN_URL=
+ARG VITE_PWA_URL=
+ARG VITE_ADMIN_URL=
 ARG TURBO_TEAM
 ARG DOPPLER_ENABLED=
 ARG DOPPLER_CONFIG_VERSION=

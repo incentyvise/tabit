@@ -6,6 +6,8 @@
 # so they never appear in the build log or the build cache. Images use BuildKit cache mounts.
 # All four images come from docker/Dockerfile (one target each). api/workers share one builder
 # stage and pwa/admin share another, so BuildKit installs and compiles shared code once.
+# PWA_URL, WEB_URL and ADMIN_URL are set once here and passed to the PWA/admin builds as VITE_*.
+# The old NEXT_PUBLIC_* names (and APP_URL) still work as fallbacks for existing .env files.
 
 x-logging: &default-logging
   driver: json-file
@@ -32,7 +34,7 @@ services:
       - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
       - BETTER_AUTH_COOKIE_DOMAIN=${BETTER_AUTH_COOKIE_DOMAIN:-.tabit.in}
       - BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-https://app.tabit.in}
-      - NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}
+      - ADMIN_URL=${ADMIN_URL:-${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}}
       - ADMIN_EMAILS=${ADMIN_EMAILS}
       - WORKERS_HEALTH_URL=${WORKERS_HEALTH_URL:-http://workers:3002/health}
       - SEQUENZY_API_KEY=${SEQUENZY_API_KEY}
@@ -40,8 +42,8 @@ services:
       - AI_RATE_LIMIT_PER_MIN=${AI_RATE_LIMIT_PER_MIN:-10}
       - AI_RATE_LIMIT_PER_DAY=${AI_RATE_LIMIT_PER_DAY:-100}
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
-      - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL}
-      - NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL}
+      - PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-${APP_URL:-}}}
+      - WEB_URL=${WEB_URL:-${NEXT_PUBLIC_WEB_URL:-}}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
       - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME}
@@ -82,9 +84,8 @@ services:
       - CORS_ORIGIN=${CORS_ORIGIN:-https://app.tabit.in}
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
-      - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL}
-      - NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL}
-      - APP_URL=${APP_URL}
+      - PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-${APP_URL:-}}}
+      - WEB_URL=${WEB_URL:-${NEXT_PUBLIC_WEB_URL:-}}
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
       - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS}
@@ -119,15 +120,15 @@ services:
         # Used when DOPPLER_TOKEN_PWA is empty (Doppler values win when set).
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
         - VITE_REALTIME_URL=${VITE_REALTIME_URL:-https://wrk.tabit.in}
-        - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}
-        - NEXT_PUBLIC_DONATE_URL=${NEXT_PUBLIC_DONATE_URL}
+        - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}}
+        - VITE_DONATE_URL=${VITE_DONATE_URL:-${NEXT_PUBLIC_DONATE_URL:-}}
         - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}
         - VITE_RYBBIT_SCRIPT_URL=${VITE_RYBBIT_SCRIPT_URL}
         - VITE_RYBBIT_SITE_ID=${VITE_RYBBIT_SITE_ID}
         - TURBO_TEAM=${TURBO_TEAM}
         # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
         # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
-        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        # token or any VITE_* value in Doppler).
         - DOPPLER_ENABLED=${DOPPLER_TOKEN_PWA:+1}
         - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
       secrets:
@@ -152,12 +153,12 @@ services:
       target: admin
       args:
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
-        - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}
-        - NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}
+        - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}}
+        - VITE_ADMIN_URL=${ADMIN_URL:-${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}}
         - TURBO_TEAM=${TURBO_TEAM}
         # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
         # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
-        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        # token or any VITE_* value in Doppler).
         - DOPPLER_ENABLED=${DOPPLER_TOKEN_ADMIN:+1}
         - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
       secrets:
