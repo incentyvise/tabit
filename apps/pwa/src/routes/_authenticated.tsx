@@ -54,13 +54,14 @@ function AuthenticatedLayoutContent() {
     void requestPersistentStorage();
   }, [userId]);
 
+  const email = session?.user?.email;
   // An admin impersonating someone must not be counted as that person.
   const impersonating = !!(
     session?.session as { impersonatedBy?: string | null } | undefined
   )?.impersonatedBy;
   useEffect(() => {
-    if (userId && !impersonating) identifyUser(userId);
-  }, [userId, impersonating]);
+    if (email && !impersonating) identifyUser(email);
+  }, [email, impersonating]);
 
   const connectionState = useNotifications(!!session?.user);
   useAppBadge(!!session?.user);

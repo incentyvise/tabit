@@ -60,25 +60,25 @@ describe("identifying", () => {
   test("identifies once, then tags events until sign-out", async () => {
     const { forgetUser, identifyUser, trackPageview } = await load();
     trackPageview("/login");
-    identifyUser("u1");
-    identifyUser("u1");
+    identifyUser("a@example.com");
+    identifyUser("a@example.com");
     trackPageview("/tabs");
     forgetUser();
     trackPageview("/welcome");
 
     expect(bodies()).toEqual([
       expect.not.objectContaining({ user_id: expect.anything() }),
-      { url: "https://r.example/api/identify", site_id: "site", user_id: "u1", is_new_identify: true },
-      expect.objectContaining({ url: "https://r.example/api/track", user_id: "u1" }),
+      { url: "https://r.example/api/identify", site_id: "site", user_id: "a@example.com", is_new_identify: true },
+      expect.objectContaining({ url: "https://r.example/api/track", user_id: "a@example.com" }),
       expect.not.objectContaining({ user_id: expect.anything() }),
     ]);
     expect(storage.size).toBe(0);
   });
 
   test("a returning user is known before the session loads", async () => {
-    (await load()).identifyUser("u1");
+    (await load()).identifyUser("a@example.com");
     fetchMock.mockClear();
     (await load()).trackPageview("/");
-    expect(bodies()[0]).toMatchObject({ user_id: "u1" });
+    expect(bodies()[0]).toMatchObject({ user_id: "a@example.com" });
   });
 });

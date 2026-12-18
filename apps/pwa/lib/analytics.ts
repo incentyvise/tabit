@@ -5,7 +5,7 @@ import { getPlatform, platformLabel } from "@/lib/platform";
  * loading its script: the script sends full URLs, and ours carry secrets (invite
  * tokens, signed OAuth parameters) and tab ids. Only route templates
  * ("/tabs/$tabId") and allowlisted query params ever leave the device. Signed-in
- * people are identified by their random user id only, never a name or email.
+ * people are identified by email; no names or other ids are sent.
  * Does nothing unless both env vars are set.
  */
 const SCRIPT_URL = import.meta.env.VITE_RYBBIT_SCRIPT_URL;
@@ -54,7 +54,7 @@ export function safeReferrer(referrer: string, ownOrigin: string): string {
   }
 }
 
-const USER_KEY = "tabit:analyticsUserId";
+const USER_KEY = "tabit:analyticsEmail";
 
 function readStoredUser(): string | null {
   try {
@@ -64,9 +64,9 @@ function readStoredUser(): string | null {
   }
 }
 
-function storeUser(userId: string | null) {
+function storeUser(email: string | null) {
   try {
-    if (userId) localStorage.setItem(USER_KEY, userId);
+    if (email) localStorage.setItem(USER_KEY, email);
     else localStorage.removeItem(USER_KEY);
   } catch {
     // storage unavailable
@@ -78,8 +78,8 @@ const endpoint = enabled ? apiEndpoint(SCRIPT_URL!, "track") : null;
 const identifyEndpoint = enabled ? apiEndpoint(SCRIPT_URL!, "identify") : null;
 let currentRoute: string | null = null;
 // From the last visit, so events sent before the session loads are attributed too.
-let currentUserId = endpoint ? readStoredUser() : null;
-let identifiedUserId: string | null = null;
+let currentEmail = endpoint ? readStoredUser() : null;
+let identifiedEmail: string | null = null;
 
 function post(url: string, body: Record<string, unknown>) {
   void fetch(url, {
@@ -107,25 +107,25 @@ function send(type: "pageview" | "custom_event", extra: Record<string, unknown>)
     screenHeight: window.screen.height,
     language: navigator.language,
     referrer: safeReferrer(document.referrer, window.location.origin),
-    ...(currentUserId ? { user_id: currentUserId } : {}),
+    ...(currentEmail ? { user_id: currentEmail } : {}),
     ...extra,
   });
 }
 
 /** Ties this device's events, past and future, to the signed-in user. Sent once per page load. */
-export function identifyUser(userId: string): void {
-  if (!identifyEndpoint || userId === identifiedUserId) return;
-  identifiedUserId = userId;
-  currentUserId = userId;
-  storeUser(userId);
-  post(identifyEndpoint, { user_id: userId, is_new_identify: true });
+export function identifyUser(email: string): void {
+  if (!identifyEndpoint || email === identifiedEmail) return;
+  identifiedEmail = email;
+  currentEmail = email;
+  storeUser(email);
+  post(identifyEndpoint, { user_id: email, is_new_identify: true });
 }
 
 /** Call on sign-out, so the next person on this device isn't counted as this user. */
 export function forgetUser(): void {
   if (!endpoint) return;
-  identifiedUserId = null;
-  currentUserId = null;
+  identifiedEmail = null;
+  currentEmail = null;
   storeUser(null);
 }
 
