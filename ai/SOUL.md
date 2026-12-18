@@ -99,7 +99,7 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fallback: root `.env` / `.env.local`. See `.env.example`.
 
-**PWA Docker**: `DOPPLER_TOKEN_PWA` is a **build arg** (Vite bakes `VITE_*` / `NEXT_PUBLIC_*` into the static bundle). API/workers use Doppler at **runtime**. Rebuild the PWA image after changing PWA Doppler secrets.
+**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` / `NEXT_PUBLIC_*` into the static bundle). `TURBO_TOKEN` is a build secret too. API/workers use Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
 
 - `DATABASE_URL` — PostgreSQL
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_COOKIE_DOMAIN`, `BETTER_AUTH_TRUSTED_ORIGINS`

@@ -42,7 +42,7 @@ still running an older build can't fetch its own chunks from the server.
 
 ## Other best-practice gaps (2026)
 
-- `workbox.navigateFallbackDenylist` in `vite.config.ts` has no effect with
+- `workbox.navigateFallbackDenylist` in `vite.config.mts` has no effect with
   `injectManifest`. The SW's `NavigationRoute` has no denylist.
 - Manifest: no `id` (identity is derived from `start_url`), no maskable icon
   (`purpose`) for Android adaptive icons, no `display_override`, no
@@ -69,7 +69,7 @@ retired assets so old clients degrade gracefully.
 | 4 | `vite:preloadError` handler + router `defaultOnCatch`-style recovery: fetch the latest SW, activate it if one is waiting, then reload — at most once per 30s via `sessionStorage` timestamp so a genuinely broken deploy can't loop. | F3, F5 |
 | 5 | NotFound page asks the SW for a newer build first; if one exists it activates + reloads, otherwise shows 404. | F4 |
 | 6 | `navigator.storage.persist()` once per install when running standalone and signed in. | F3 |
-| 7 | SW: navigation denylist for `/rpc`, `/api`, `/healthz`; runtime caching for Google Fonts (stylesheet stale-while-revalidate, font files cache-first). Removed the no-op `workbox.navigateFallbackDenylist` from `vite.config.ts`. | gaps |
+| 7 | SW: navigation denylist for `/rpc`, `/api`, `/healthz`; runtime caching for Google Fonts (stylesheet stale-while-revalidate, font files cache-first). Removed the no-op `workbox.navigateFallbackDenylist` from `vite.config.mts`. | gaps |
 | 8 | Manifest: `id`, `display_override`, `orientation`, `categories`, separate padded `maskable` icon; 180px `apple-touch-icon`. | gaps |
 | 9 | nginx keeps retired hashed assets: on container start a `docker-entrypoint.d` script copies `/assets/*` into a persistent volume and prunes files older than 14 days; `/assets/` misses fall back to that volume. Compose mounts `pwa-assets`. | F1–F3 for clients without the new code |
 

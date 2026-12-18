@@ -1,8 +1,9 @@
 # Multi-container deployment (Dokploy compose)
 # Domains: api.tabit.in, app.tabit.in, wrk.tabit.in, admin.tabit.in
 # Set secrets via Doppler (DOPPLER_TOKEN_* per service) or Dokploy env sync.
-# PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build args (static Vite bundles); api/workers use tokens at runtime.
-# Images use BuildKit cache mounts (Docker 23+ / BuildKit enabled by default).
+# PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles); api/workers use tokens at runtime.
+# Tokens needed at build time (Doppler, TURBO_TOKEN) are passed as BuildKit secrets, not build args,
+# so they never appear in the build log or the build cache. Images use BuildKit cache mounts.
 
 x-logging: &default-logging
   driver: json-file
@@ -17,7 +18,8 @@ services:
       dockerfile: apps/api/Dockerfile
       args:
         - TURBO_TEAM=${TURBO_TEAM}
-        - TURBO_TOKEN=${TURBO_TOKEN}
+      secrets:
+        - turbo_token
     environment:
       - DOPPLER_TOKEN=${DOPPLER_TOKEN_API}
       - DATABASE_URL=${DATABASE_URL}
@@ -67,7 +69,8 @@ services:
       dockerfile: apps/workers/Dockerfile
       args:
         - TURBO_TEAM=${TURBO_TEAM}
-        - TURBO_TOKEN=${TURBO_TOKEN}
+      secrets:
+        - turbo_token
     environment:
       - DOPPLER_TOKEN=${DOPPLER_TOKEN_WORKERS}
       - DATABASE_URL=${DATABASE_URL}
@@ -107,8 +110,7 @@ services:
       context: .
       dockerfile: apps/pwa/Dockerfile
       args:
-        # Vite public env is baked at build time via Doppler (not runtime).
-        - DOPPLER_TOKEN=${DOPPLER_TOKEN_PWA}
+        # Vite public env is baked at build time via Doppler (not runtime); the token is a build secret below.
         # Used when DOPPLER_TOKEN_PWA is empty (Doppler values win when set).
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
         - VITE_REALTIME_URL=${VITE_REALTIME_URL:-https://wrk.tabit.in}
@@ -118,7 +120,16 @@ services:
         - VITE_RYBBIT_SCRIPT_URL=${VITE_RYBBIT_SCRIPT_URL}
         - VITE_RYBBIT_SITE_ID=${VITE_RYBBIT_SITE_ID}
         - TURBO_TEAM=${TURBO_TEAM}
-        - TURBO_TOKEN=${TURBO_TOKEN}
+        # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
+        # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
+        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        - DOPPLER_ENABLED=${DOPPLER_TOKEN_PWA:+1}
+        - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
+      secrets:
+        # Mounted as id=doppler_token in the Dockerfile.
+        - source: doppler_token_pwa
+          target: doppler_token
+        - turbo_token
     volumes:
       # Previous builds' /assets so installed PWAs on an older build don't 404.
       - pwa-assets:/var/cache/tab-assets
@@ -134,12 +145,20 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
-        - DOPPLER_TOKEN=${DOPPLER_TOKEN_ADMIN}
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
         - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}
         - NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}
         - TURBO_TEAM=${TURBO_TEAM}
-        - TURBO_TOKEN=${TURBO_TOKEN}
+        # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
+        # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
+        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        - DOPPLER_ENABLED=${DOPPLER_TOKEN_ADMIN:+1}
+        - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
+      secrets:
+        # Mounted as id=doppler_token in the Dockerfile.
+        - source: doppler_token_admin
+          target: doppler_token
+        - turbo_token
     expose:
       - "3004"
     networks:
@@ -149,6 +168,15 @@ services:
 
 volumes:
   pwa-assets:
+
+# Build secrets, read from the deploy environment. Each Dockerfile mounts them by id.
+secrets:
+  turbo_token:
+    environment: TURBO_TOKEN
+  doppler_token_pwa:
+    environment: DOPPLER_TOKEN_PWA
+  doppler_token_admin:
+    environment: DOPPLER_TOKEN_ADMIN
 
 networks:
   tabit:

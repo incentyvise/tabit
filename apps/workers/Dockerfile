@@ -1,17 +1,15 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.12
 
 FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm" \
     PATH="/pnpm:$PATH" \
-    CI=true
+    CI=true \
+    TURBO_TELEMETRY_DISABLED=1
 RUN npm install -g pnpm@10.32.1 turbo@2.8.13 && npm cache clean --force
 WORKDIR /app
 
-# Doppler CLI only (curl/gnupg are dropped after install)
-FROM base AS doppler
-RUN apk add --no-cache --virtual .doppler-deps curl gnupg \
-    && curl -sLf --retry 3 https://cli.doppler.com/install.sh | sh \
-    && apk del .doppler-deps
+# Pinned Doppler CLI (a single static binary) instead of the curl install script
+FROM dopplerhq/cli:3.77.1 AS doppler
 
 # Stage 1: Prune monorepo for workers only
 FROM base AS prepare
@@ -26,10 +24,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY --from=prepare /app/out/full/ .
 
-# ARGs are visible to RUN as env vars without being persisted into the image config
+# TURBO_TOKEN is a build secret so it never shows up in logs or cache metadata
 ARG TURBO_TEAM
-ARG TURBO_TOKEN
-RUN pnpm exec turbo build --filter=workers...
+RUN --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
+    pnpm exec turbo build --filter=workers...
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --offline --store-dir /pnpm/store \
@@ -38,7 +36,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # Stage 3: Production
 FROM node:26-alpine AS prod
 RUN apk add --no-cache tini
-COPY --from=doppler /usr/local/bin/doppler /usr/local/bin/doppler
+COPY --from=doppler /bin/doppler /usr/local/bin/doppler
+# Fail at build time, not at container start, if the binary is missing or built for another platform.
+RUN doppler --version
 WORKDIR /app
 
 ENV NODE_ENV=production
