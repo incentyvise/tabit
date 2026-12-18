@@ -94,6 +94,7 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 - Cached data on the device, and changes made offline are sent when the connection returns
 - Passwordless sign-in with a one-time email code
 - Self-hostable, with an admin console for your instance
+- Export all your data at any time (profile → **Download my data**): a ZIP with a complete JSON file and a Splitwise-format CSV per tab, which imports back into Tab It or any app that reads Splitwise files. One tab can be exported as CSV from its Manage page. See the [export guide](https://tabit.in/guides/export-your-data)
 
 **Not yet:** receipt scanning, native app store apps, sending money inside the app.
 

@@ -45,7 +45,9 @@ import {
   type ParsedCsv,
   type ParsedCsvRow,
 } from "@/lib/csv-import";
-import { Upload, FileSpreadsheet, ExternalLink } from "lucide-react";
+import { Upload, FileSpreadsheet, ExternalLink, Download, Loader2 } from "lucide-react";
+import { downloadExport } from "@/lib/data-export";
+import { appConfig } from "@/src/config";
 import { UserAvatar } from "@/components/user-avatar";
 import { getDisplayName } from "@/lib/display-name";
 import { formatAmount } from "@/lib/format-amount";
@@ -138,8 +140,52 @@ export function TabManagePage() {
                 />
           </>
         )}
+        <ExportCsvCard tabIdOrEmpty={tabIdOrEmpty} />
       </div>
     </div>
+  );
+}
+
+function ExportCsvCard({ tabIdOrEmpty }: { tabIdOrEmpty: string }) {
+  const [loading, setLoading] = useState(false);
+
+  async function handleExport() {
+    setLoading(true);
+    const error = await downloadExport(
+      `/export/tabs/${encodeURIComponent(tabIdOrEmpty)}`,
+      "tabit-tab.csv",
+    );
+    setLoading(false);
+    if (error) toast.error(error);
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Export as spreadsheet</CardTitle>
+        <CardDescription>
+          Download every expense and payment in this tab as a CSV file, with
+          one column per person. It uses Splitwise&apos;s format, so it opens
+          in any spreadsheet and imports into {appConfig.name} or other apps.
+          To download all your tabs at once, go to your profile.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={handleExport}
+          disabled={loading}
+        >
+          {loading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="mr-2 h-4 w-4" />
+          )}
+          {loading ? "Preparing..." : "Download CSV"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
