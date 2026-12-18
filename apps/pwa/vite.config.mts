@@ -5,7 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
 import fs from "node:fs";
 
-const certDir = path.resolve(__dirname, "../../certs");
+const certDir = path.resolve(import.meta.dirname, "../../certs");
 const https =
   fs.existsSync(path.join(certDir, "cert.pem")) &&
   fs.existsSync(path.join(certDir, "key.pem"))
@@ -103,11 +103,15 @@ export default defineConfig({
       ],
     }),
   ],
+  build: {
+    // Skip gzip-size reporting; it only adds build time.
+    reportCompressedSize: false,
+  },
   resolve: {
     conditions: ["source"],
     alias: {
-      "@": path.resolve(__dirname, "."),
-      shared: path.resolve(__dirname, "../../packages/shared/src/index.ts"),
+      "@": path.resolve(import.meta.dirname, "."),
+      shared: path.resolve(import.meta.dirname, "../../packages/shared/src/index.ts"),
     },
   },
   preview: {
