@@ -1,3 +1,4 @@
+import { forgetUser } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { clear as clearOfflineQueue } from "@/lib/offline-queue";
 import { persister } from "@/src/lib/persister";
@@ -25,6 +26,7 @@ export async function signOutAndClear(): Promise<void> {
   try {
     await authClient.signOut();
   } finally {
+    forgetUser();
     await clearUserData();
     try {
       localStorage.removeItem(LAST_USER_KEY);
