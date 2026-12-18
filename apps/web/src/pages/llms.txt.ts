@@ -18,6 +18,7 @@ const about = `# Tab It
 - Open source: full source code at https://github.com/incentyvise/tabit. Self-hostable, so expense data can stay on your own server.
 - Platforms: web app that installs as a progressive web app (PWA) on iPhone, Android, macOS, Windows, and Linux.
 - Migration: imports Splitwise CSV exports, so existing expense history carries over. Friends who have not signed up can be added as placeholders during the import.
+- Data export: free and unlimited. Users can download all their data (every tab, expense, payment, recurring expense and edit history) as a ZIP with a complete JSON file and a Splitwise-format CSV per tab, or one tab as a CSV. The CSVs import back into Tab It or other apps that read Splitwise files.
 - Creator: Parth Koshti (https://parthkoshti.com).
 
 ## Features

@@ -128,6 +128,12 @@ All require a session unless noted.
 | `ai` | `draftExpense({text, tabId?, timeZone?, parsed?, answers?})`, `addExpense({text})` (older app versions only) |
 | `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
 
+### Data export (`apps/api/src/export.ts`)
+Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Redis rate limit (`consumeRateLimit`).
+- `GET /export`: the user's ZIP (5/hour). `GET /export/tabs/:tabId`: one tab's CSV (60/hour, member only, UTF-8 BOM for Excel).
+- Rows come from `userExport` in `packages/data/src/export.ts`: every tab the user is a member of, whole (all members' expenses, deleted expenses, settlements, recurring rules, audit logs, tab events, reactions), plus their profile, preferences, sign-in providers, sessions (no tokens), push devices (no endpoint/keys), connected apps, AI usage and friend requests. Other people are only ever selected as id, name and username.
+- Shaping is pure in `packages/services/src/export.ts` (`buildExportDocument`, `buildTabCsv`, `buildExportZip`), JSON `schemaVersion: 1`. CSV balances follow placeholder merges and match `getBalancesForTab`. Text cells starting with `= + - @` are prefixed with `'` so spreadsheets don't run them as formulas.
+
 ## 12. AI expense parsing (`packages/rpc/src/ai`, `packages/rpc/src/procedures/ai.ts`)
 AI in the app is only for recording expenses, because the project pays for each call.
 

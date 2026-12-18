@@ -177,6 +177,9 @@ importers:
       rpc:
         specifier: workspace:*
         version: link:../../packages/rpc
+      services:
+        specifier: workspace:*
+        version: link:../../packages/services
       shared:
         specifier: workspace:*
         version: link:../../packages/shared
@@ -777,6 +780,9 @@ importers:
       data:
         specifier: workspace:*
         version: link:../data
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       luxon:
         specifier: ^3.5.0
         version: 3.7.2
@@ -7050,6 +7056,9 @@ packages:
 
   fflate@0.7.5:
     resolution: {integrity: sha512-QieYf//cis6ywHNi5qW1+PXPQ4bC+XVJAtS4AXIML8P76GroEiOxm/oQtn1f02UkJY1+KsXMJcC+R2v/Eg4G3g==}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -16330,6 +16339,8 @@ snapshots:
       picomatch: 4.0.7
 
   fflate@0.7.5: {}
+
+  fflate@0.8.4: {}
 
   file-entry-cache@11.1.5:
     dependencies:

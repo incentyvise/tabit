@@ -103,3 +103,6 @@ export { oauthApp } from "./oauth-app.js";
 export type { ConnectedApp, OAuthClientInfo } from "./oauth-app.js";
 export { runWithWriteSource, currentWriteSource, writeSourceColumns } from "./write-source.js";
 export type { WriteSource } from "./write-source.js";
+
+export { userExport } from "./export.js";
+export type { UserExportRows, TabExportRows, ExportPersonRow } from "./export.js";
