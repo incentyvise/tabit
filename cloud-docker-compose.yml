@@ -120,6 +120,11 @@ services:
         - VITE_RYBBIT_SCRIPT_URL=${VITE_RYBBIT_SCRIPT_URL}
         - VITE_RYBBIT_SITE_ID=${VITE_RYBBIT_SITE_ID}
         - TURBO_TEAM=${TURBO_TEAM}
+        # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
+        # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
+        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        - DOPPLER_ENABLED=${DOPPLER_TOKEN_PWA:+1}
+        - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
       secrets:
         # Mounted as id=doppler_token in the Dockerfile.
         - source: doppler_token_pwa
@@ -144,6 +149,11 @@ services:
         - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}
         - NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}
         - TURBO_TEAM=${TURBO_TEAM}
+        # Build secrets don't change Docker's cache key. These rebuild the bundle when Doppler is
+        # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing the
+        # token or any VITE_* / NEXT_PUBLIC_* value in Doppler).
+        - DOPPLER_ENABLED=${DOPPLER_TOKEN_ADMIN:+1}
+        - DOPPLER_CONFIG_VERSION=${DOPPLER_CONFIG_VERSION:-}
       secrets:
         # Mounted as id=doppler_token in the Dockerfile.
         - source: doppler_token_admin

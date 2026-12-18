@@ -37,6 +37,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 FROM node:26-alpine AS prod
 RUN apk add --no-cache tini
 COPY --from=doppler /bin/doppler /usr/local/bin/doppler
+# Fail at build time, not at container start, if the binary is missing or built for another platform.
+RUN doppler --version
 WORKDIR /app
 
 ENV NODE_ENV=production

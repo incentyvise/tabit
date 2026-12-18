@@ -191,7 +191,7 @@ Optional:
 
 **Build-time values:** the PWA and admin are static bundles, so their `VITE_*` and `NEXT_PUBLIC_*` values are baked in when the image is built. Change them and you need to rebuild. The api and workers read their environment at runtime.
 
-**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_WORKERS`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used.
+**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_WORKERS`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
 
 ### 3. Build and start
 
