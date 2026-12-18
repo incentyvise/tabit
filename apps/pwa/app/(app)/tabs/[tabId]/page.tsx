@@ -54,6 +54,8 @@ import type { Balance, Expense } from "@/lib/domain-types";
 import { TabSettlementCard } from "@/components/tab-settlement-card";
 import { PaymentReminderDialog } from "@/components/payment-reminder-dialog";
 import { simplifyDebts } from "shared";
+import { cn } from "@/lib/utils";
+import { useAddedExpenseHighlight } from "./use-added-expense-highlight";
 
 function balancePartyLabel(
   b: Balance,
@@ -377,6 +379,24 @@ export function TabPage() {
         time(b.date) - time(a.date) || time(b.createdAt) - time(a.createdAt),
     );
   }, [expenses, filteredSettlements]);
+
+  const shownExpenseIds = useMemo(
+    () =>
+      expensesData && !tabPending
+        ? expensesAndSettlements.flatMap((i) =>
+            i.type === "expense" ? [i.id] : [],
+          )
+        : undefined,
+    [expensesData, tabPending, expensesAndSettlements],
+  );
+  const highlightedExpenseIds = useAddedExpenseHighlight(
+    shownExpenseIds,
+    !expensesFetching,
+    {
+      hasMore: !!hasMoreExpenses,
+      loadMore: () => void fetchNextExpenses(),
+    },
+  );
 
   // A failed query only matters while the current filter/search shows its rows.
   const settlementsFailed =
@@ -948,8 +968,19 @@ export function TabPage() {
                     key={`exp-${item.id}`}
                     index={i}
                   >
-                    <Link to={`/tabs/${tabIdOrEmpty}/expenses/${item.id}`}>
-                      <AnimatedCard>
+                    <Link
+                      to={`/tabs/${tabIdOrEmpty}/expenses/${item.id}`}
+                      data-expense-id={item.id}
+                      // Clear the top bar and the bottom bar when scrolled to after adding.
+                      className="block scroll-mt-[calc(var(--app-bar-height)+var(--safe-top)+1rem)] scroll-mb-[calc(var(--app-nav-body-height)+var(--safe-bottom)+1rem)]"
+                    >
+                      <AnimatedCard
+                        className={cn(
+                          "rounded-lg transition-shadow duration-700",
+                          highlightedExpenseIds.has(item.id) &&
+                            "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                        )}
+                      >
                         <TabExpenseCard
                           expense={item as unknown as Expense}
                           tabCurrency={tabCurrency}

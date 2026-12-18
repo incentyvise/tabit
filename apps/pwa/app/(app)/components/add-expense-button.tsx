@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { fabSpring } from "@/lib/animations";
+import { ADD_EXPENSE_FROM } from "@/lib/expense-added";
 
 export function AddExpenseButton() {
   const params = useParams<{ tabId?: string }>();
@@ -21,7 +22,11 @@ export function AddExpenseButton() {
           className="size-18 rounded-full border border-border/40 p-0 shadow-md ring-2 ring-background transition-all duration-200 hover:shadow-lg [&_svg]:size-7"
           asChild
         >
-          <Link to={href}>
+          {/* Remembered so saving can go back to this page instead of stacking a copy. */}
+          <Link
+            to={href}
+            state={(prev) => ({ ...prev, [ADD_EXPENSE_FROM]: pathname })}
+          >
             <Plus />
           </Link>
         </Button>
