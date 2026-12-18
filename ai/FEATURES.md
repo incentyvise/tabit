@@ -9,7 +9,7 @@ A running list of features in the app.
 - Release mismatch banner: When a new version is available, a banner appears with changelog and Update button
 - Blog (MDX file-based, routes /blog and /blog/[slug])
 - Onboarding: welcome screen, one email-code form for sign-up and sign-in, invite previews before signing up, profile with detected currency and timezone, guided first tab, install and notification steps per device, and a getting-started checklist
-- Optional Rybbit analytics in the app (signed-in people are identified by user id; no invite tokens, tab ids, names or emails sent)
+- Optional Rybbit analytics in the app (signed-in people are identified by email; no invite tokens, ids or names sent)
 
 ## Real-time
 
