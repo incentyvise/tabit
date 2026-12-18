@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, ShieldAlert, Loader2, Check, ExternalLink } from "lucide-react";
 import { orpcClient } from "@/src/lib/orpc-client";
 import { authClient, getAuthBaseUrl } from "@/lib/auth-client";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { getSignedOAuthQuery, submitOAuthConsent } from "@/lib/oauth-flow";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,7 @@ export function OAuthConsentPage() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const [submitting, setSubmitting] = useState<"allow" | "deny" | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  useHoldUpdates(submitting !== null);
 
   const context = useQuery({
     queryKey: ["oauth-consent", oauthQuery],

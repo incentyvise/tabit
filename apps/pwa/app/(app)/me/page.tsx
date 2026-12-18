@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useMemo, use, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
+import { enablePush, repairPush } from "@/lib/push";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -690,43 +691,21 @@ function PushNotificationsSection() {
   }
 
   async function handleEnable(forceResubscribe = false) {
-    if (!vapidKey || !("serviceWorker" in navigator)) {
-      setStatus("unsupported");
-      return;
-    }
     if (forceResubscribe) {
       setResubscribeLoading(true);
     } else {
       setStatus("loading");
     }
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const hasPushSupport = "PushManager" in window || "pushManager" in reg;
-      if (!hasPushSupport) {
-        setStatus("unsupported");
-        return;
+      if (forceResubscribe) {
+        await repairPush();
+      } else {
+        const next = await enablePush();
+        if (next !== "on") {
+          setStatus(next === "unsupported" ? "unsupported" : "idle");
+          return;
+        }
       }
-      const sub = await reg.pushManager.getSubscription();
-      if (sub && !forceResubscribe) {
-        setStatus("enabled");
-        return;
-      }
-      if (sub && forceResubscribe) {
-        await sub.unsubscribe();
-      }
-      const permission = forceResubscribe
-        ? "granted"
-        : await Notification.requestPermission();
-      if (permission !== "granted") {
-        if (forceResubscribe) setResubscribeLoading(false);
-        else setStatus("idle");
-        return;
-      }
-      const newSub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: vapidKey,
-      });
-      await api.push.subscribe(newSub.toJSON());
       setNeedsResubscription?.(false);
       setStatus("enabled");
     } catch {

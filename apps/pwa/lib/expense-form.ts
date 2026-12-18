@@ -1,4 +1,8 @@
-import { createExpenseSchema, type ExpenseDraft } from "models";
+import {
+  createExpenseSchema,
+  type ExpenseDraft,
+  type PendingRecurringRuleWithoutTemplate,
+} from "models";
 import {
   fieldError,
   formError,
@@ -68,6 +72,42 @@ type TabParticipant = {
   id: string;
   userId: string | null;
 };
+
+/** A half-filled form, as kept by `useFormDraft` (so plain JSON). */
+export type SavedExpenseForm = {
+  values: Omit<ExpenseFormValues, "expenseDate"> & { expenseDate: string };
+  payerParticipantId: string | null;
+  splitConfig: SplitConfig | null;
+  customSplit: Array<{ userId: string; amount: number }> | null;
+  pendingRecurring: PendingRecurringRuleWithoutTemplate | null;
+};
+
+/** The kept form, minus anyone who has left the tab since. */
+export function restoreExpenseForm(
+  saved: SavedExpenseForm,
+  tabParticipants: TabParticipant[],
+) {
+  const exists = (id: string | null) => tabParticipants.some((p) => p.id === id);
+  const participantIds = saved.values.participantIds.filter(exists);
+  const everyoneStillHere =
+    participantIds.length === saved.values.participantIds.length &&
+    participantIds.length > 0;
+  return {
+    values: {
+      ...saved.values,
+      expenseDate: new Date(saved.values.expenseDate),
+      participantIds: participantIds.length
+        ? participantIds
+        : tabParticipants.map((p) => p.id),
+    },
+    payerParticipantId: exists(saved.payerParticipantId)
+      ? saved.payerParticipantId
+      : null,
+    splitConfig: everyoneStillHere ? saved.splitConfig : null,
+    customSplit: everyoneStillHere ? saved.customSplit : null,
+    pendingRecurring: saved.pendingRecurring,
+  };
+}
 
 type ExpensePayerSource = {
   paidByParticipantId?: string | null;

@@ -2,7 +2,12 @@ import { toast } from "sonner";
 import { api } from "./api";
 import { invalidateMembership } from "./queries";
 import { queryClient } from "@/src/lib/query-client";
-import { dequeue, putBack, type OfflineAction } from "./offline-queue";
+import {
+  drainQueue,
+  outcomeForStatus,
+  type ActionOutcome,
+  type OfflineAction,
+} from "./offline-queue";
 
 type CallResult =
   | { success: true }
@@ -29,61 +34,48 @@ function run(action: OfflineAction): Promise<CallResult> {
   }
 }
 
-/** true = finished (succeeded or permanently rejected), false = retry later. */
-async function processAction(action: OfflineAction): Promise<boolean> {
+async function processAction(action: OfflineAction): Promise<ActionOutcome> {
   const result = await run(action);
-  if (result.success) return true;
-  // No HTTP status means the request never reached the server (offline, DNS,
-  // CORS…): keep it queued. 5xx may also be transient.
-  if (result.status === undefined || result.status >= 500) return false;
-  toast.error(result.error || LABELS[action.type]);
-  return true;
+  if (result.success) return "done";
+  const outcome = outcomeForStatus(result.status);
+  if (outcome === "done") toast.error(result.error || LABELS[action.type]);
+  return outcome;
 }
 
-let inFlight: Promise<void> | null = null;
+let inFlight: Promise<unknown> | null = null;
 
-/** Single-flight: `online` and the SW sync message can fire together. */
-export function processOfflineQueue(): Promise<void> {
-  inFlight ??= drain().finally(() => {
-    inFlight = null;
-  });
-  return inFlight;
-}
-
-async function drain(): Promise<void> {
-  const retryLater: OfflineAction[] = [];
-  let action = await dequeue();
-  while (action) {
-    let done = false;
-    try {
-      done = await processAction(action);
-    } catch {
-      done = false;
-    }
-    if (!done) retryLater.push(action);
-    action = await dequeue();
-  }
-  // Re-queue after draining so a failing action isn't retried in a tight loop.
-  for (const a of retryLater) await putBack(a);
+/** Single-flight: `online` and becoming visible can fire together. */
+export function processOfflineQueue(): void {
+  if (!navigator.onLine) return;
+  inFlight ??= drainQueue(processAction)
+    .catch((err: unknown) => {
+      console.error("Could not process the offline queue:", err);
+    })
+    .finally(() => {
+      inFlight = null;
+    });
 }
 
 export function registerOfflineSyncListeners(): () => void {
   if (typeof window === "undefined") return () => {};
 
-  const onOnline = () => void processOfflineQueue();
+  // Safari has no Background Sync, so opening the app has to be enough.
+  processOfflineQueue();
+  const onVisible = () => {
+    if (document.visibilityState === "visible") processOfflineQueue();
+  };
   const onMessage = (event: MessageEvent) => {
-    if (event.data?.type === "PROCESS_OFFLINE_QUEUE") {
-      void processOfflineQueue();
-    }
     // A push-notification action (accept/reject) ran in the service worker.
     if (event.data?.type === "MEMBERSHIP_CHANGED") {
       void invalidateMembership(queryClient);
     }
   };
-  window.addEventListener("online", onOnline);
+  window.addEventListener("online", processOfflineQueue);
+  document.addEventListener("visibilitychange", onVisible);
   navigator.serviceWorker?.addEventListener("message", onMessage);
   return () => {
-    window.removeEventListener("online", onOnline);
+    window.removeEventListener("online", processOfflineQueue);
+    document.removeEventListener("visibilitychange", onVisible);
     navigator.serviceWorker?.removeEventListener("message", onMessage);
   };
 }

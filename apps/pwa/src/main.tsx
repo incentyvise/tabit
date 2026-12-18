@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { queryClient } from "./lib/query-client";
 import { routeTree } from "./routeTree.gen";
 import { initServiceWorker } from "./lib/sw-update";
+import { initNotificationNavigation } from "./lib/notification-navigation";
 import { initCacheSync } from "./lib/cache-sync";
 import { captureInstallPrompt } from "@/lib/install-prompt";
 import { trackPageview } from "@/lib/analytics";
@@ -42,6 +43,8 @@ initServiceWorker({
     router.subscribe("onResolved", listener);
   },
 });
+
+initNotificationNavigation((href) => void router.navigate({ href }));
 
 declare module "@tanstack/react-router" {
   interface Register {

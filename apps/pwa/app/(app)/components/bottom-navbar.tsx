@@ -1,7 +1,6 @@
 import { Link, useLocation } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Users, Activity, User, ReceiptText } from "lucide-react";
-import { useUpdateBanner } from "@/app/(app)/context/update-banner-context";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,6 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
   const friendInviteCount = friendRequestsData?.length ?? 0;
   const tabInviteCount = tabInvitesData?.length ?? 0;
   const needsPushResubscription = useNeedsPushResubscription();
-  const { needRefresh } = useUpdateBanner();
   const keyboardOpen = useKeyboardOpen();
 
   const isReconnecting = connectionState === "reconnecting";
@@ -45,7 +43,6 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
         const showBadge =
           (href === "/friends" && friendInviteCount > 0) ||
           (href === "/tabs" && tabInviteCount > 0) ||
-          (href === "/activity" && needRefresh) ||
           (href === "/me" && needsPushResubscription);
         const badgeCount =
           href === "/friends"
@@ -54,7 +51,6 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
               ? tabInviteCount
               : 0;
         const isMeTab = href === "/me";
-        const isUpdateBadge = href === "/activity" && needRefresh;
         const showAvatar = isMeTab && session?.user?.id;
 
         return (
@@ -81,14 +77,12 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
                 {showBadge && (
                   <span
                     className={`absolute -right-2 -top-2 flex items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-foreground ${
-                      (href === "/me" && needsPushResubscription) ||
-                      isUpdateBadge
+                      href === "/me" && needsPushResubscription
                         ? "h-2 w-2 min-w-2"
                         : "h-4 min-w-4 px-1"
                     }`}
                   >
-                    {(href === "/me" && needsPushResubscription) ||
-                    isUpdateBadge
+                    {href === "/me" && needsPushResubscription
                       ? null
                       : badgeCount > 9
                         ? "9+"
@@ -108,7 +102,6 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
         const showBadge =
           (href === "/friends" && friendInviteCount > 0) ||
           (href === "/tabs" && tabInviteCount > 0) ||
-          (href === "/activity" && needRefresh) ||
           (href === "/me" && needsPushResubscription);
         const badgeCount =
           href === "/friends"
@@ -117,7 +110,6 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
               ? tabInviteCount
               : 0;
         const isMeTab = href === "/me";
-        const isUpdateBadge = href === "/activity" && needRefresh;
         const showAvatar = isMeTab && session?.user?.id;
 
         return (
@@ -144,14 +136,12 @@ export function BottomNavbar({ connectionState }: BottomNavbarProps) {
                 {showBadge && (
                   <span
                     className={`absolute -right-2 -top-2 flex items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-foreground ${
-                      (href === "/me" && needsPushResubscription) ||
-                      isUpdateBadge
+                      href === "/me" && needsPushResubscription
                         ? "h-2 w-2 min-w-2"
                         : "h-4 min-w-4 px-1"
                     }`}
                   >
-                    {(href === "/me" && needsPushResubscription) ||
-                    isUpdateBadge
+                    {href === "/me" && needsPushResubscription
                       ? null
                       : badgeCount > 9
                         ? "9+"

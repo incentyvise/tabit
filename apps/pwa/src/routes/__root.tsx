@@ -2,9 +2,8 @@ import { useEffect } from "react";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { Providers } from "../providers";
-import { UpdateGate } from "@/components/update-gate";
 import { Toaster } from "@/components/ui/sonner";
-import { VersionMismatchBanner } from "@/components/version-mismatch-banner";
+import { LeaveForNotificationDialog } from "@/components/leave-for-notification-dialog";
 import { registerOfflineSyncListeners } from "@/lib/offline-sync";
 
 export interface RouterContext {
@@ -20,13 +19,11 @@ function RootComponent() {
 
   return (
     <Providers>
-      <UpdateGate>
-        <div className="h-full overflow-hidden bg-background font-sans text-foreground">
-          <Outlet />
-        </div>
-        <VersionMismatchBanner />
-        <Toaster />
-      </UpdateGate>
+      <div className="h-full overflow-hidden bg-background font-sans text-foreground">
+        <Outlet />
+      </div>
+      <LeaveForNotificationDialog />
+      <Toaster />
     </Providers>
   );
 }

@@ -1,5 +1,7 @@
 # PWA update mechanism: investigation (2026-10)
 
+> Superseded by [pwa-seamless-updates-plan.md](pwa-seamless-updates-plan.md): updates no longer ask the user. Kept for the causes it found.
+
 Symptoms reported: after a deploy, users who installed Tab to the iOS home
 screen (1) are sometimes never prompted to update, and (2) sometimes hit a
 "404".

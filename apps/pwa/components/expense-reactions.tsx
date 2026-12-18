@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useState } from "react";
-import { useTheme } from "next-themes";
 import type { Theme } from "emoji-picker-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -110,9 +109,7 @@ export function ExpenseReactions({
   compact = false,
   getDisplayName,
 }: ExpenseReactionsProps) {
-  const { resolvedTheme } = useTheme();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const pickerTheme = (resolvedTheme === "light" ? "light" : "dark") as Theme;
 
   async function handleReactionClick(emoji: string) {
     const existing = reactions.find((r) => r.emoji === emoji);
@@ -220,7 +217,7 @@ export function ExpenseReactions({
             <div className="emoji-picker-app-theme min-w-0 overflow-hidden rounded-lg">
               <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
                 <EmojiPicker
-                  theme={pickerTheme}
+                  theme={"dark" as Theme}
                   onEmojiClick={(data) => handleReactionClick(data.emoji)}
                   previewConfig={{ showPreview: false }}
                   lazyLoadEmojis

@@ -11,8 +11,11 @@ import {
   draftFormDefaults,
   isExpenseFormSubmitDisabled,
   parseExpenseAmount,
+  restoreExpenseForm,
   validateExpenseFormValues,
+  type SavedExpenseForm,
 } from "@/lib/expense-form";
+import { notifyRestored, readDraft, useFormDraft } from "@/lib/form-drafts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -309,8 +312,20 @@ export function AddExpenseForm({
     }));
   }, [participants, members]);
 
-  const [draft] = useState(
-    () => initialDraft && draftFormDefaults(initialDraft, tabParticipants),
+  /** Drafts read from text aren't kept: the text they came from is. */
+  const savedFormKey =
+    initialDraft || !currentUserId ? null : `expense:${currentUserId}:${tabId}`;
+  const [restored] = useState(() => {
+    const saved = savedFormKey && readDraft<SavedExpenseForm>(savedFormKey);
+    return saved ? restoreExpenseForm(saved, tabParticipants) : undefined;
+  });
+  useEffect(() => {
+    if (restored) notifyRestored("expense");
+  }, [restored]);
+
+  /** What the form opened with, if not empty. Gone after "Save and add another". */
+  const [draft, setDraft] = useState(() =>
+    initialDraft ? draftFormDefaults(initialDraft, tabParticipants) : restored,
   );
 
   const derivedDefaultPayerParticipantId = useMemo((): string => {
@@ -362,7 +377,9 @@ export function AddExpenseForm({
   const [recurringTemplate, setRecurringTemplate] =
     useState<RecurringTemplatePayload | null>(null);
   const [pendingRecurring, setPendingRecurring] =
-    useState<PendingRecurringRuleWithoutTemplate | null>(null);
+    useState<PendingRecurringRuleWithoutTemplate | null>(
+      restored?.pendingRecurring ?? null,
+    );
 
   const form = useForm({
     // Otherwise a failed save blocks trying again until a field changes.
@@ -435,7 +452,14 @@ export function AddExpenseForm({
           onAddAnother();
           return;
         }
-        form.reset();
+        setDraft(undefined);
+        form.reset({
+          amount: "",
+          currency: tabCurrency,
+          description: "",
+          expenseDate: new Date(),
+          participantIds: [],
+        });
         form.setFieldValue("currency", tabCurrency);
         form.setFieldValue("expenseDate", new Date());
         if (tabParticipants.length > 0) {
@@ -445,6 +469,7 @@ export function AddExpenseForm({
           );
         }
         setSplitConfig(null);
+        setDraftCustomSplit(null);
         setPendingRecurring(null);
         queueMicrotask(() => descriptionRef.current?.focus());
         return;
@@ -596,6 +621,22 @@ export function AddExpenseForm({
       participantIds,
     }),
     [amount, currency, description, expenseDate, participantIds],
+  );
+
+  useFormDraft(
+    savedFormKey,
+    {
+      values: { ...expenseFormValues, expenseDate: expenseDate.toISOString() },
+      payerParticipantId: payerOverrideParticipantId,
+      splitConfig,
+      customSplit: draftCustomSplit,
+      pendingRecurring,
+    } satisfies SavedExpenseForm,
+    description !== "" ||
+      amount !== "" ||
+      splitConfig !== null ||
+      draftCustomSplit !== null ||
+      pendingRecurring !== null,
   );
 
   const submitDisabled = useMemo(

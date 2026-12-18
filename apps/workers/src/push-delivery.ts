@@ -1,6 +1,6 @@
 import webpush from "web-push";
 import { db, pushSubscription } from "db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { log as otelLog } from "otel";
 import { getPaymentReminderPushCopy } from "models";
 import type { NotificationPayload } from "models";
@@ -420,17 +420,18 @@ export function getNavigatePath(payload: {
 async function sendPushNotificationsInternal(
   userId: string,
   payload: unknown,
-): Promise<{ removedInvalidSubscriptions: boolean }> {
+): Promise<{ removedEndpoints: string[] }> {
   if (!vapidPublicKey || !vapidPrivateKey)
-    return { removedInvalidSubscriptions: false };
+    return { removedEndpoints: [] };
 
   const subs = await db
     .select()
     .from(pushSubscription)
     .where(eq(pushSubscription.userId, userId))
+    .orderBy(desc(pushSubscription.createdAt))
     .limit(10);
 
-  if (subs.length === 0) return { removedInvalidSubscriptions: false };
+  if (subs.length === 0) return { removedEndpoints: [] };
 
   const payloadObj =
     typeof payload === "string" ? JSON.parse(payload) : payload;
@@ -472,7 +473,7 @@ async function sendPushNotificationsInternal(
   );
   const fulfilled = results.filter((r) => r.status === "fulfilled").length;
   const rejected = results.filter((r) => r.status === "rejected").length;
-  let removedInvalidSubscriptions = false;
+  const removedEndpoints: string[] = [];
   if (rejected > 0) {
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
@@ -505,7 +506,7 @@ async function sendPushNotificationsInternal(
                 eq(pushSubscription.endpoint, sub.endpoint),
               ),
             );
-          removedInvalidSubscriptions = true;
+          removedEndpoints.push(sub.endpoint);
           log("info", "Removed invalid push subscription", {
             userId,
             endpoint: sub.endpoint.slice(0, 60),
@@ -516,14 +517,14 @@ async function sendPushNotificationsInternal(
     }
   }
   log("debug", "Push notifications sent", { userId, fulfilled, rejected });
-  return { removedInvalidSubscriptions };
+  return { removedEndpoints };
 }
 
 export async function sendPushNotifications(
   userId: string,
   payload: NotificationPayload,
   options?: { forcePush?: boolean },
-): Promise<{ removedInvalidSubscriptions: boolean }> {
+): Promise<{ removedEndpoints: string[] }> {
   const payloadWithForce = options?.forcePush
     ? { ...payload, forcePush: true as const }
     : payload;

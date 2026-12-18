@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { readDraft, useFormDraft } from "@/lib/form-drafts";
 import { useSearchParams } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,10 @@ export function LogExpenseAI({
   const { data: session } = authClient.useSession();
   const currentUserId = session?.user?.id ?? "";
 
-  const [aiInputText, setAiInputText] = useState("");
+  const draftKey = currentUserId ? `ai-text:${currentUserId}` : null;
+  const [aiInputText, setAiInputText] = useState(
+    () => (draftKey && readDraft<string>(draftKey)) || "",
+  );
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ kind: "input" });
@@ -54,7 +58,8 @@ export function LogExpenseAI({
   const tabId = searchParams.get("tabId") ?? undefined;
   const aiFormRef = useRef<HTMLFormElement>(null);
   const aiTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const voiceInputBaseRef = useRef("");
+  const voiceInputBaseRef = useRef(aiInputText);
+  const openedWithText = useRef(aiInputText !== "");
 
   const { settings: voiceSettings } = useSpeechRecognitionSettings();
 
@@ -73,11 +78,18 @@ export function LogExpenseAI({
   });
 
   useEffect(() => {
-    if (isSupported && voiceSettings.autoStart) {
+    if (isSupported && voiceSettings.autoStart && !openedWithText.current) {
       voiceInputBaseRef.current = "";
       startVoice();
     }
   }, [isSupported, startVoice, voiceSettings.autoStart]);
+
+  useFormDraft(
+    // Reading the text again after saving some of it would add those twice.
+    step.kind === "review" && step.drafts.length > 1 ? null : draftKey,
+    aiInputText,
+    aiInputText !== "" || isListening,
+  );
 
   const handleToggleVoice = () => {
     if (!isSupported) {
