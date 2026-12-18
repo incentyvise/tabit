@@ -1,70 +1,125 @@
 <img src="apps/pwa/public/icon-512x512.png" alt="Tab It logo" width="96" height="96">
 
-# Tab It
+# Tab It: free, open source Splitwise alternative
 
-Split expenses with friends. Open source, self-hostable, and built for the long run.
+**Tab It is a free, open source app for splitting expenses with friends, roommates, partners and travel groups.** It tracks who paid, who owes whom and the fewest payments needed to settle up. There are no ads, no daily expense limit and no paid tier. Use the free hosted version at [tabit.in](https://tabit.in), or self-host it with Docker.
 
-Tab It is an open source Splitwise alternative that puts you in control. Your data stays on your server. No paywalls, no feature limits, no surprises. Run it yourself or contribute to make it better.
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Hosted: tabit.in](https://img.shields.io/badge/hosted-tabit.in-2ea44f.svg)](https://tabit.in)
+[![MCP server](https://img.shields.io/badge/MCP-api.tabit.in%2Fmcp-8a2be2.svg)](https://tabit.in/mcp)
 
-## Hosted Version
-
-**A fully free**, donations-supported instance is available at [TabIt.in](https://tabit.in). No paywalls, no paid-only features. Free forever, as a way of giving back to the open source community. If it helps you, consider [supporting](https://tabit.in/support).
+[Open the app](https://app.tabit.in) · [Website](https://tabit.in) · [Compare alternatives](https://tabit.in/splitwise-alternative) · [Guides](https://tabit.in/guides) · [Self-host](#self-hosting-with-docker-compose) · [Support the project](https://tabit.in/support)
 
 <p>
-  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense split three ways" width="32%">
-  <img src="apps/web/src/assets/app/tab.png" alt="A tab with balances, a spending chart and recent expenses" width="32%">
-  <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up" width="32%">
+  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense in Tab It, split three ways" width="32%">
+  <img src="apps/web/src/assets/app/tab.png" alt="A Tab It group tab with balances, a spending chart and recent expenses" width="32%">
+  <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up in Tab It" width="32%">
 </p>
 
-## Why Tab It?
+## Sponsors
 
-Commercial expense-splitting apps can change the rules overnight. Free tiers get restricted. Features move behind paywalls. Your years of expense history become leverage.
+Tab It is free to use thanks to its sponsors:
 
-**Tab It is different.**
+<table>
+  <tr>
+    <td align="center" width="200">
+      <a href="https://snitchfeed.com"><img src="docs/brand/sponsors/snitchfeed.png" alt="SnitchFeed logo" width="56" height="56"><br><b>SnitchFeed</b></a><br>
+      <sub>Social listening for Reddit, X, LinkedIn, Bluesky and Hacker News</sub>
+    </td>
+    <td align="center" width="200">
+      <a href="https://unqueue.dev"><img src="docs/brand/sponsors/unqueue.svg" alt="unqueue logo" width="56" height="56"><br><b>unqueue</b></a><br>
+      <sub>Real-time monitoring dashboard for BullMQ</sub>
+    </td>
+  </tr>
+</table>
 
-- **Your data, your server** - Self-host and your expenses never leave your infrastructure. No third party has access to your financial data.
+Want to sponsor Tab It? See [tabit.in/support](https://tabit.in/support).
 
-- **No vendor lock-in** - Open source means you are never at the mercy of pricing changes or policy shifts. The code is yours to run, fork, and modify.
+## Contents
 
-- **Transparency** - You can read the code, audit the logic, and know exactly what is running. No black boxes.
+- [What is Tab It?](#what-is-tab-it)
+- [Features](#features)
+- [Tab It vs Splitwise and other apps](#tab-it-vs-splitwise-and-other-apps)
+- [Use Tab It from AI apps (MCP)](#use-tab-it-from-ai-apps-mcp)
+- [Self-hosting with Docker Compose](#self-hosting-with-docker-compose)
+- [Local development](#local-development)
+- [Architecture and tech stack](#architecture-and-tech-stack)
+- [FAQ](#faq)
+- [Contributing](#contributing) · [License](#license)
 
-- **Community-driven** - Features are built by users, for users. Report issues, suggest improvements, or contribute code. The project improves when the community contributes.
+## What is Tab It?
 
-- **Run it forever** - Even if the maintainers move on, the source remains. You or any developer can keep it running. No one can take it away.
+Tab It is a shared expense tracker, like Splitwise or Tricount, released as open source under the AGPL-3.0 license. You add an expense, choose who paid and how to split it, and Tab It keeps a running balance between everyone. It works for one-on-one tabs and groups, in any currency, and installs as an app on iPhone, Android and desktop from the browser.
+
+Why it exists: commercial splitting apps can change the rules at any time. Free tiers get daily caps, features move behind subscriptions, and years of expense history become leverage. Tab It is built so that can't happen:
+
+- **Free with no limits.** Unlimited expenses, tabs and friends. No ads. The hosted version at [tabit.in](https://tabit.in) is funded by optional [donations](https://tabit.in/support).
+- **Your data, your server.** Self-host it and your expenses never leave your infrastructure.
+- **No lock-in.** Import your Splitwise history in, and the code is yours to run, fork and audit.
+- **Built to last.** If the maintainers ever move on, anyone can keep running it.
 
 ## Features
 
-### Core Splitting
+### Splitting and balances
 
-- [x] 1-on-1 and group expense tracking
-- [x] Split types when adding or editing: equal (default), custom amounts per person, percentages (must total 100%), and shares; expense detail shows how each share was set
-- [x] Multi-currency tabs and expenses
-- [x] Recurring expenses per tab (interval, monthly, weekly weekdays), pause/resume, FX per occurrence, tab list shows recurring-linked expenses
-- [x] Splitwise CSV import
-- [x] Expense audit logs
+- One-on-one tabs and group tabs, with a running balance of who owes whom
+- Split equally, by exact amounts, by percentages or by shares; each expense shows how its split was set
+- Simplified debts: the fewest payments needed to settle a group
+- Multi-currency: each tab has a home currency, and expenses and payments in other currencies are converted at the rate for their date
+- Recurring expenses (every N days, monthly, or chosen weekdays) with pause and resume
+- Spending charts per tab, by payer and time range, and search across a tab's expenses
+- Full edit history on every expense; deleted expenses can be restored
 
-### Modern Experience
+### People and groups
 
-- [x] Progressive Web App (install on iOS, Android, desktop)
-- [x] AI expense entry by text or voice, with uneven splits, dates and currencies, checked by you before it saves
-- [x] Real-time notifications via Socket.IO and web push
-- [ ] Offline-first with IndexedDB persistence
-- [x] Emoji reactions on expenses
-- [x] **MCP server**: manage tabs, expenses, settlements and friends from Claude, ChatGPT, Cursor and other MCP clients (see [Use Tab It from AI apps](#use-tab-it-from-ai-apps-mcp))
+- **Placeholder friends**: add people to a group before they sign up. They count in splits, balances and recurring expenses, and the tab owner can merge a placeholder into the real account later with all history kept
+- Invite by QR code or link
+- Payment reminders on one-on-one tabs, with a choice of tone
+- Pokes and emoji reactions on expenses
+- Sort friends and tabs by name, recency or activity
 
-### Social and Collaboration
+### Moving from Splitwise
 
-- [x] **Placeholder friends** on group tabs: add named stand-ins before someone has an account or joins the tab; they count in splits, settlements, recurring rules, and balances like members. Tab owners can **merge** a placeholder into a real member in one step (history and ledger move over). Managed from the tab **Members** screen in the PWA.
-- [x] QR code invites for friends and tabs
-- [x] Poke friends for fun
-- [x] Payment reminders on direct tabs (Remind when you are owed; friend receives web push `payment_reminder`; choose tone in the PWA)
-- [x] Sort friends and tabs by name, recency, or activity
+- Import a Splitwise CSV export; friends who haven't joined yet come in as placeholders. See the [import guide](https://tabit.in/guides/import-from-splitwise)
 
-### Privacy and Control
+### AI
 
-- [x] Self-hostable
-- [x] Magic link authentication (no passwords to manage)
-- [x] Your data stays on your server
+- Add expenses by typing or speaking ("Alex paid 30 for pizza in Roomies"), including uneven splits, dates and currencies. You check the result before it saves
+- [MCP server](#use-tab-it-from-ai-apps-mcp) so Claude, ChatGPT, Cursor and other AI apps can read and manage your tabs
+
+### App and privacy
+
+- Progressive web app: install on iPhone, Android, macOS, Windows and Linux from the browser
+- Real-time sync over WebSockets and web push notifications
+- Cached data on the device, and changes made offline are sent when the connection returns
+- Passwordless sign-in with a one-time email code
+- Self-hostable, with an admin console for your instance
+
+**Not yet:** receipt scanning, native app store apps, sending money inside the app.
+
+## Tab It vs Splitwise and other apps
+
+| | Tab It | Splitwise free | Splitwise Pro | Tricount | Spliit |
+| --- | --- | --- | --- | --- | --- |
+| Price | Free | Free | About $40/year (US) | Free | Free |
+| Unlimited expenses | Yes | 4 a day | Yes | Yes | Yes |
+| No ads | Yes | No | Yes | Yes | Yes |
+| Automatic currency conversion | Yes | No | Yes | Yes | |
+| Search expenses | Yes | No | Yes | | Yes |
+| Spending charts | Yes | No | Yes | | |
+| Recurring expenses | Yes | Yes | Yes | Added by hand | Beta |
+| Imports Splitwise | Yes | | | Yes | No |
+| Receipt scanning | No | No | Yes | | Beta |
+| App store apps | Installs from browser | Yes | Yes | Yes | iPhone |
+| Open source | Yes (AGPL-3.0) | No | No | No | Yes (MIT) |
+| Self-hostable | Yes | No | No | No | Yes |
+
+Blank cells: the app's own pages don't say. Checked against each app's help pages and store listings in December 2026; sources and the full list (Venmo Groups, Splid, Settle Up, SplitPro, IHateMoney, Cospend) are on the website:
+
+- [Splitwise alternatives compared](https://tabit.in/splitwise-alternative)
+- [Open source Splitwise alternatives you can self-host](https://tabit.in/open-source-splitwise-alternative)
+- [Splitwise's free limit explained](https://tabit.in/guides/splitwise-free-limit) · [What Splitwise Pro costs](https://tabit.in/guides/splitwise-pro-cost)
+- [Tricount vs Splitwise](https://tabit.in/compare/tricount-vs-splitwise) · [Venmo Groups vs Splitwise](https://tabit.in/compare/venmo-groups-vs-splitwise)
 
 ## Use Tab It from AI apps (MCP)
 
@@ -74,59 +129,25 @@ Tab It ships a remote [Model Context Protocol](https://modelcontextprotocol.io) 
 - **Claude Code:** `claude mcp add --transport http tab https://api.tabit.in/mcp`, then run `/mcp` to sign in.
 - **ChatGPT, Cursor, VS Code and others:** add a remote MCP server with the same URL.
 
-You approve each app on a consent screen. Read access covers tabs, friends, balances, expenses and settlements; write access adds/edits expenses and settlements, manages tabs and recurring expenses, and can send friend requests, pokes and payment reminders. Anything an app adds shows as **“via MCP · <app>”** in history, the activity feed and notifications. Disconnect apps any time from **Profile → Connected apps**.
+Then ask in plain language: "add 60 for dinner in Lisbon trip, split with Sam and Priya", "how much did we spend on groceries in March?", "who should pay whom to settle the flat?".
+
+You approve each app on a consent screen. Read access covers tabs, friends, balances, expenses and settlements. Write access adds and edits expenses (up to 50 at once) and settlements, manages tabs and recurring expenses, and can send friend requests, pokes and payment reminders. Likely duplicates are flagged before they're added. Anything an app adds shows as **"via MCP · <app>"** in history, the activity feed and notifications. Disconnect apps any time from **Profile → Connected apps**. More at [tabit.in/mcp](https://tabit.in/mcp).
 
 Under the hood: Better Auth's `@better-auth/mcp` plugin makes the API an OAuth 2.1 authorization server (PKCE, dynamic client registration and Client ID Metadata Documents, audience-bound JWT access tokens, refresh tokens), and `packages/mcp` defines the tools on top of the existing services layer. Self-hosters get it by default; set `MCP_ENABLED=false` to turn it off. Sign-in happens on the PWA, so the API and PWA must share the session cookie (same host, or `BETTER_AUTH_COOKIE_DOMAIN` set to their parent domain).
 
-## Quick Start
+## Self-hosting with Docker Compose
 
-For local development:
+Tab It runs as four containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api**, **workers**, **pwa** and **admin**. You bring PostgreSQL and Redis.
 
-**Prerequisites:** Node.js 26+, pnpm 10, PostgreSQL, Redis, [Doppler CLI](https://docs.doppler.com/docs/install-cli) (dev scripts run through `doppler run`)
+### Requirements
 
-```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Build shared packages
-pnpm build:packages
-
-# 3. Configure environment
-cp .env.example .env
-# Edit .env with DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, SEQUENZY_API_KEY, CORS_ORIGIN, etc.
-# Or load the same values into Doppler with `doppler setup` in each app.
-
-# 4. Push the schema to your database
-pnpm db:push
-
-# 5. Start dev servers (api, workers, pwa)
-pnpm dev
-
-# 6. Run tests
-pnpm test
-```
-
-The app runs at:
-
-- PWA: http://localhost:3003
-- API: http://localhost:3001
-- Workers (Socket.IO realtime): http://localhost:3002
-- Admin console: http://localhost:3004 (`pnpm dev:admin`)
-- Landing page: http://localhost:3000 (`pnpm dev:web`)
-
-## Self-Hosting with Docker Compose
-
-Deploy Tab It on your own infrastructure. You provide PostgreSQL and Redis; Docker Compose builds and runs the api, workers, pwa, and admin services from [cloud-docker-compose.yml](cloud-docker-compose.yml).
-
-### Prerequisites
-
-- Docker and Docker Compose (BuildKit enabled)
-- PostgreSQL database (managed service like Neon, Supabase, or self-hosted)
+- A Linux server with Docker and Docker Compose (BuildKit, on by default since Docker 23). 2 GB of RAM is comfortable for building the images
+- PostgreSQL (managed, like Neon or Supabase, or your own)
 - Redis
-- Email service for magic links (Sequenzy)
-- Domain name (optional but recommended for production)
+- A domain with subdomains for the app, API and realtime server (for example `app.`, `api.` and `wrk.example.com`), plus `admin.` if you want the admin console
+- A [Sequenzy](https://sequenzy.com) API key to email sign-in codes. Without one, codes are printed to the API logs, which is fine for testing
 
-### Step 1: Clone and Configure
+### 1. Clone and configure
 
 ```bash
 git clone https://github.com/incentyvise/tabit.git
@@ -134,205 +155,271 @@ cd tabit
 cp .env.example .env
 ```
 
-### Step 2: Set Environment Variables
+### 2. Set environment variables
 
-Edit `.env` with your values. Required variables:
+Edit `.env`. The compose file reads it for both runtime variables and build arguments.
 
-| Variable              | Description                                              |
-| --------------------- | -------------------------------------------------------- |
-| Variable              | Description                                              |
-| --------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`        | PostgreSQL connection string                             |
-| `REDIS_URL`           | Redis connection string                                  |
-| `BETTER_AUTH_SECRET`  | Secret for auth (min 32 characters)                      |
-| `VITE_API_URL`        | API URL (e.g. https://api.yourdomain.com)                |
-| `VITE_REALTIME_URL`   | Workers Socket.IO URL (e.g. https://wrk.yourdomain.com)  |
-| `SEQUENZY_API_KEY`    | Sequenzy API key for OTP emails                          |
-| `CORS_ORIGIN`         | Allowed origins for API and workers (your PWA URL)       |
-| `NEXT_PUBLIC_PWA_URL` | Public PWA URL                                           |
-| `ADMIN_EMAILS`        | Emails allowed into the admin console                    |
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string |
+| `BETTER_AUTH_SECRET` | Random secret, at least 32 characters (`openssl rand -base64 32`) |
+| `BETTER_AUTH_COOKIE_DOMAIN` | Parent domain shared by the app and API, e.g. `.example.com` |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Your PWA URL, e.g. `https://app.example.com` |
+| `CORS_ORIGIN` | Your PWA URL (allowed origin for the API and workers) |
+| `VITE_API_URL` | Public API URL, e.g. `https://api.example.com` |
+| `VITE_REALTIME_URL` | Public workers URL, e.g. `https://wrk.example.com` |
+| `NEXT_PUBLIC_PWA_URL` | Public PWA URL |
+| `NEXT_PUBLIC_ADMIN_URL` | Public admin URL |
+| `APP_URL` | Public PWA URL, used for links in push notifications |
+| `SEQUENZY_API_KEY` | Sends sign-in codes by email |
+| `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
 
-The PWA and admin are static Vite bundles, so their `VITE_*` values are baked in at build time (via Doppler build args `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN`, or build args in the compose file). The api and workers read their env at runtime.
+The compose file defaults several of these to `tabit.in` addresses, so set every one for your domain.
 
-Optional: `MCP_ENABLED=false` to disable the MCP server (on by default), `MCP_RATE_LIMIT_PER_MIN` (default 120); `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` for web push; `DISCORD_WEBHOOK_URL` for ops alerts; `OPENROUTER_API_KEY` for AI expense parsing, limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100); `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` (PWA build args, both required) for [Rybbit](https://rybbit.io) analytics in the app; `TIMEZONE_IP_LOOKUP=0` on the API to skip optional IP-based timezone suggestion for profile preferences (proxy headers such as `CF-Timezone` are still honored when present).
+Optional:
 
-### Step 3: Start the Stack
+| Variable | Description |
+| --- | --- |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Web push notifications (`npx web-push generate-vapid-keys`) |
+| `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
+| `MCP_ENABLED` | `false` turns off the MCP server (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
+| `DISCORD_WEBHOOK_URL` | Ops alerts |
+| `OTEL_*` | OpenTelemetry export (SigNoz, etc.) |
+| `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
+| `TIMEZONE_IP_LOOKUP` | `0` skips the IP-based timezone suggestion (proxy headers like `CF-Timezone` are still used) |
+
+**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` and `NEXT_PUBLIC_*` values are baked in when the image is built. Change them and you need to rebuild. The api and workers read their environment at runtime.
+
+**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_WORKERS`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used.
+
+### 3. Build and start
 
 ```bash
 docker compose -f cloud-docker-compose.yml up -d --build
 ```
 
-The API container runs database migrations before it starts listening. The api and workers expose `/health` for container health checks.
+The api container runs database migrations before it starts listening. The api and workers expose `/health` for health checks.
 
-### Step 4: Access the App
+### 4. Put a reverse proxy in front
 
-The compose file exposes services on an internal network. To access the PWA:
-
-**Option A: Reverse proxy (recommended for production)**
-
-Place Caddy or Nginx in front. Route your domain to:
-
-- PWA: `pwa:3003` (e.g. app.yourdomain.com)
-- API: `api:3001` (e.g. api.yourdomain.com; serves oRPC at `/rpc` and Better Auth at `/api/auth`)
-- Workers: `workers:3002` (e.g. wrk.yourdomain.com; Socket.IO, needs WebSocket upgrade)
-- Admin: `admin:3004` (e.g. admin.yourdomain.com)
-
-**Option B: Port mapping (local testing)**
-
-In `cloud-docker-compose.yml`, add `ports` to the services you want to reach, for example under `pwa`:
+The services listen only on the internal `tabit` network. Route your domains to them with any reverse proxy that handles TLS and WebSockets. With [Caddy](https://caddyserver.com), save this as `caddy.yml` next to the compose file:
 
 ```yaml
-ports:
-  - "3003:3003"
+services:
+  caddy:
+    image: caddy:2
+    restart: always
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy-data:/data
+    networks: [tabit]
+volumes:
+  caddy-data:
 ```
 
-Then open http://localhost:3003
+and this as `Caddyfile`:
 
-### Architecture
+```caddyfile
+app.example.com {
+  reverse_proxy pwa:3003
+}
+api.example.com {
+  reverse_proxy api:3001
+}
+wrk.example.com {
+  reverse_proxy workers:3002
+}
+admin.example.com {
+  reverse_proxy admin:3004
+}
+```
+
+Then start both together:
+
+```bash
+docker compose -f cloud-docker-compose.yml -f caddy.yml up -d --build
+```
+
+Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc`, Better Auth at `/api/auth` and MCP at `/mcp`; the workers serve Socket.IO, which needs WebSocket upgrades (Caddy does this by default; on Nginx, pass the `Upgrade` and `Connection` headers).
+
+To try it locally without a proxy, add `ports: ["3003:3003"]` (and the same for api and workers) to the services and set the URLs to `http://localhost:<port>`.
+
+### 5. Sign in
+
+Open your app URL, enter your email and use the code from the email (or the API logs). Emails listed in `ADMIN_EMAILS` can also sign in to the admin console.
+
+### Updating
+
+```bash
+git pull
+docker compose -f cloud-docker-compose.yml up -d --build
+```
+
+Migrations run automatically when the api starts. The `pwa-assets` volume keeps the previous build's files, so installed apps on an older version keep working while they update.
+
+### Production checklist
+
+- TLS on every subdomain, and `BETTER_AUTH_COOKIE_DOMAIN` set to the shared parent domain
+- Automated PostgreSQL backups (expense history lives there; Redis holds only queues and caches)
+- VAPID keys set, so people get push notifications
+- Optional: `OTEL_*` for logs and traces
+- The hosted instance runs this same compose file on [Dokploy](https://dokploy.com), which works well if you want a UI for deploys
+
+### Deployment architecture
 
 ```mermaid
 graph LR
-    User[User Browser] --> PWA[PWA:3003]
-    PWA --> API[API:3001]
-    PWA --> Workers[Workers:3002]
-    Admin[Admin:3004] --> API
-    API --> Redis[(Redis)]
+    User[Browser or installed PWA] --> Proxy[Reverse proxy, TLS]
+    Proxy --> PWA[pwa :3003]
+    Proxy --> API[api :3001]
+    Proxy --> Workers[workers :3002]
+    Proxy --> Admin[admin :3004]
     API --> DB[(PostgreSQL)]
-    Workers --> Redis
+    API --> Redis[(Redis)]
     Workers --> DB
+    Workers --> Redis
 ```
 
-### Production Considerations
+## Local development
 
-- Use a reverse proxy (Caddy, Nginx) with SSL/TLS
-- Set `BETTER_AUTH_COOKIE_DOMAIN` and `BETTER_AUTH_TRUSTED_ORIGINS` for your domain
-- Configure backups for PostgreSQL
-- Consider `OTEL_*` variables for observability (SigNoz, etc.)
+**Prerequisites:** Node.js 26+, pnpm 10, PostgreSQL, Redis. The dev scripts run through the [Doppler CLI](https://docs.doppler.com/docs/install-cli) (`doppler run`), so either set up Doppler in each app with `doppler setup` or load the same values into your shell.
 
-## Development
+```bash
+pnpm install          # install dependencies
+pnpm build:packages   # build shared packages
+cp .env.example .env  # then fill in DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, CORS_ORIGIN...
+pnpm db:push          # push the schema to your database
+pnpm dev              # start api, workers and pwa
+```
 
-### Project Structure
+| Service | URL | Command |
+| --- | --- | --- |
+| PWA | http://localhost:3003 | `pnpm dev` |
+| API | http://localhost:3001 | `pnpm dev` |
+| Workers (Socket.IO) | http://localhost:3002 | `pnpm dev` |
+| Admin console | http://localhost:3004 | `pnpm dev:admin` |
 
-Monorepo (Turborepo):
-
-- `apps/pwa` - Main expense app (Vite + React), port 3003
-- `apps/api` - Hono + oRPC API, port 3001
-- `apps/workers` - Socket.IO realtime, notification queue, web push, and cron jobs (recurring expenses, FX rates), port 3002
-- `apps/admin` - Admin console (Vite + React), port 3004
-- `apps/web` - Website (Astro, static, hosted on Cloudflare Workers), port 3000. See [apps/web/README.md](apps/web/README.md)
-- `packages/services` - Business logic
-- `packages/data` - Data access layer
-- `packages/db` - Drizzle schema and migrations
-- `packages/rpc` - oRPC router and procedures
-- `packages/mcp` - MCP server tools (mounted by the API at `/mcp`)
-- `packages/auth` - Better Auth setup
-- `packages/models` - Shared types and Zod schemas
-- `packages/queue` - BullMQ queues
-- `packages/otel` - OpenTelemetry logging and tracing
-- `packages/shared` - Shared utilities
+Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HTTPS on the local PWA (needed to test install and push on some devices), run `pnpm generate-https-certs` (requires [mkcert](https://github.com/FiloSottile/mkcert)).
 
 ### Commands
 
 ```bash
-pnpm dev              # Start api, workers, and pwa
-pnpm dev:admin        # Start the admin console
-pnpm dev:web          # Start the landing page
-pnpm test             # Run all tests
-pnpm check            # TypeScript check
+pnpm dev              # api, workers and pwa
+pnpm dev:admin        # admin console
+pnpm check            # TypeScript
 pnpm lint             # ESLint
-pnpm build            # Build for production
+pnpm test             # Vitest
+pnpm build            # production build
 ```
 
-### HTTPS for Local PWA
+### Project structure
 
-```bash
-pnpm generate-https-certs   # Requires mkcert
-```
+Turborepo monorepo:
 
-## Architecture
+| Path | What it is |
+| --- | --- |
+| `apps/pwa` | The expense app (Vite + React), port 3003 |
+| `apps/api` | Hono + oRPC API, Better Auth and the MCP endpoint, port 3001 |
+| `apps/workers` | Socket.IO realtime, notification queue, web push, cron jobs (recurring expenses, FX rates), port 3002 |
+| `apps/admin` | Admin console (Vite + React), port 3004 |
+| `apps/web` | The tabit.in website |
+| `packages/services` | Business logic: validation, authorization, notifications |
+| `packages/data` | Data access layer |
+| `packages/db` | Drizzle schema and migrations |
+| `packages/rpc` | oRPC router and procedures |
+| `packages/mcp` | MCP server tools |
+| `packages/auth` | Better Auth setup |
+| `packages/models` | Shared types and Zod schemas |
+| `packages/queue` | BullMQ queues |
+| `packages/otel` | OpenTelemetry logging and tracing |
+| `packages/shared` | Shared utilities |
+
+## Architecture and tech stack
 
 ```mermaid
 graph TB
-    subgraph client [Client Layer]
+    subgraph client [Clients]
         PWA[PWA - Vite + React]
         Admin[Admin - Vite + React]
-        Web[Website - Astro, static]
+        AIApps[AI apps via MCP]
     end
 
-    subgraph backend [Backend Services]
-        API[API - Hono + oRPC]
+    subgraph backend [Backend]
+        API[API - Hono + oRPC + MCP]
         Workers[Workers - Socket.IO, queue, cron]
     end
 
-    subgraph data [Data Layer]
-        Services[Services Package]
-        Data[Data Package]
+    subgraph data [Data]
+        Services[Services package]
+        Data[Data package]
         DB[(PostgreSQL)]
-    end
-
-    subgraph infra [Infrastructure]
-        Redis[Redis]
+        Redis[(Redis)]
     end
 
     PWA --> API
     PWA --> Workers
     Admin --> API
+    AIApps --> API
     API --> Services
     Workers --> Services
-    Workers --> Redis
-    API --> Redis
     Services --> Data
     Data --> DB
+    API --> Redis
+    Workers --> Redis
 ```
 
-- Service layer for business logic (validation, authorization, notifications)
-- Data layer for database queries
-- Notifications go through a BullMQ queue to the workers, which deliver them over Socket.IO and web push
-- PWA with offline-first IndexedDB cache
+Business logic lives in the services layer and database access in the data layer, shared by the API, MCP server and workers. Notifications go through a BullMQ queue to the workers, which deliver them over Socket.IO and web push. The PWA persists its query cache to IndexedDB.
 
-## Tech Stack
+- **Frontend:** React 19, Vite, TanStack Router, TanStack Query (IndexedDB persistence), Zustand, service worker
+- **Backend:** Hono, oRPC, Better Auth (email one-time codes, OAuth 2.1 for MCP), Drizzle ORM, PostgreSQL, Redis, BullMQ, Socket.IO, Web Push
+- **Infrastructure:** Docker Compose (on Dokploy), Turborepo, Vitest, optional Doppler and OpenTelemetry
+- **Integrations:** OpenRouter for AI expense entry, Sequenzy for email
 
-**Frontend**
+## FAQ
 
-- React 19 + Vite
-- TanStack Router + TanStack Query (IndexedDB persistence)
-- Zustand for UI state
-- PWA with service workers
+### Is Tab It really free?
 
-**Backend**
+Yes. The hosted version at [tabit.in](https://tabit.in) has no paid plan, no ads and no limit on expenses, tabs or friends. It's paid for by optional donations. Self-hosting is free too; you pay only for your own server.
 
-- Hono + oRPC
-- Better Auth (magic links only)
-- Drizzle ORM + PostgreSQL
-- Redis + BullMQ for queues and caching
-- Socket.IO for realtime, Web Push for notifications
+### Is Tab It a good Splitwise alternative?
 
-**Infrastructure**
+It covers what most people use Splitwise for: group and one-on-one balances, uneven splits, recurring bills, multiple currencies and simplified debts. Features that need Splitwise Pro, such as currency conversion, search and charts, are free in Tab It. It doesn't scan receipts and isn't in the app stores (it installs from the browser instead). See the [full comparison](https://tabit.in/splitwise-alternative).
 
-- Docker + Docker Compose (Dokploy)
-- Doppler for secrets
-- Turborepo monorepo
-- Vitest for testing
-- OpenTelemetry (optional)
+### Can I move my data from Splitwise?
 
-**Integrations**
+Yes. Export a CSV from Splitwise and import it in Tab It. Friends who haven't signed up come in as placeholders, and you can merge them into their accounts once they join. [Step-by-step guide](https://tabit.in/guides/import-from-splitwise).
 
-- OpenRouter (DeepSeek) for AI expense parsing
-- Sequenzy for transactional emails
+### Is there a Tab It app for iPhone or Android?
 
-## Open Source Shoutouts
+Tab It is a progressive web app. Open [app.tabit.in](https://app.tabit.in) in Safari or Chrome and choose "Add to Home Screen" or "Install". It then runs full screen with push notifications, like a store app.
 
-Tab It and related projects (Snitchfeed, Conncord) are built with and deployed using these open source tools:
+### Can I self-host Tab It?
 
-- [Sequenzy](https://sequenzy.com/) - Email platform for transactional and marketing email.
-- [SigNoz](https://signoz.io) - Open-source observability platform. Logs, traces, and metrics in one place.
-- [Dokploy](https://dokploy.com) - Self-hosted PaaS for deploying applications with Docker Compose.
-- [Bull Board](https://github.com/felixmosh/bull-board) - Queue background jobs inspector for Bull and BullMQ.
+Yes. It runs on Docker Compose with PostgreSQL and Redis; follow [Self-hosting with Docker Compose](#self-hosting-with-docker-compose). Your instance includes the MCP server and admin console.
+
+### Does Tab It work with ChatGPT or Claude?
+
+Yes, through its [MCP server](#use-tab-it-from-ai-apps-mcp). Connect it once and you can add expenses, total up spending and check who owes whom by asking.
+
+### Are there open source alternatives to Tab It?
+
+Yes: Spliit, SplitPro, IHateMoney and Cospend. Tab It is the one that imports Splitwise history and has accounts, recurring bills and an MCP server. [Comparison of open source Splitwise alternatives](https://tabit.in/open-source-splitwise-alternative).
 
 ## Contributing
 
-Contributions are welcome. Open an issue to report bugs or suggest features. Pull requests should include tests where applicable.
+Contributions are welcome. Open an [issue](https://github.com/incentyvise/tabit/issues) to report a bug or suggest a feature. Pull requests should include tests where they make sense, and pass `pnpm check`, `pnpm lint`, `pnpm test` and `pnpm build`.
+
+## Shoutouts
+
+Tab It and related projects (Snitchfeed, Conncord) are built with and deployed using these tools:
+
+- [SigNoz](https://signoz.io): open source observability, with logs, traces and metrics in one place
+- [Dokploy](https://dokploy.com): self-hosted PaaS for deploying apps with Docker Compose
 
 ## License
 
-Tab It is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You are free to use, self-host, modify, and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.
+Tab It is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You're free to use, self-host, modify and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.
+
+Created by [Parth Koshti](https://parthkoshti.com).
