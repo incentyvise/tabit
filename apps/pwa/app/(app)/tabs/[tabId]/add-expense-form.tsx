@@ -48,14 +48,14 @@ import { CURATED_CURRENCIES, getCurrency } from "shared";
 import type { ExpenseDraft, PendingRecurringRuleWithoutTemplate } from "models";
 import { formatAmount } from "@/lib/format-amount";
 import {
-  ExpenseAddedDialog,
-  type ExpenseCreatedCloseReason,
-} from "@/components/expense-added-dialog";
+  showExpenseAddedToast,
+  type CreatedExpense,
+} from "@/lib/expense-added";
+import { useNavigate } from "@/lib/navigation";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -271,23 +271,28 @@ export function AddExpenseForm({
   onExpenseCreated,
   initialDraft,
   onAddAnother,
-  skipCreatedDialog = false,
+  showAddAnother = true,
 }: {
   tabId: string;
   tabCurrency: string;
   members: Member[];
   participants: TabParticipant[];
   currentUserId: string;
-  onSuccess?: () => void;
-  /** Called once the expense is saved (before the success dialog). Use to refresh lists outside this tab. */
+  /**
+   * After "Add expense" saves. The caller moves on (and tells the user);
+   * the form only toasts for "Save and add another", where it stays.
+   */
+  onSuccess?: (created: CreatedExpense) => void;
+  /** Called once the expense is saved, either way. Use to refresh lists outside this tab. */
   onExpenseCreated?: () => void;
   /** Fills the form in for the user to check. Read once: give each draft its own `key`. */
   initialDraft?: ExpenseDraft;
-  /** Replaces clearing the form when the user chooses "Add another expense". */
+  /** Replaces clearing the form after "Save and add another". */
   onAddAnother?: () => void;
-  /** Go straight to `onSuccess` after saving, when more drafts are waiting. */
-  skipCreatedDialog?: boolean;
+  /** Offer "Save and add another" (hidden while more drafts are waiting). */
+  showAddAnother?: boolean;
 }) {
+  const navigate = useNavigate();
 
   const tabParticipants = useMemo((): TabParticipant[] => {
     if (participants.length > 0) return participants;
@@ -345,22 +350,9 @@ export function AddExpenseForm({
   effectivePayerRef.current = effectivePayerParticipantId;
 
   const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [createdExpense, setCreatedExpense] = useState<{
-    expenseId: string;
-    tabId: string;
-    amount: number;
-    description: string;
-    tabName: string;
-    currency?: string;
-    participants: Array<{
-      userId: string;
-      name: string | null;
-      paid?: number;
-      owes?: number;
-    }>;
-  } | null>(null);
-  const [partialSuccessOpen, setPartialSuccessOpen] = useState(false);
-  const skipPartialSheetClose = useRef(false);
+  /** Set by the button that submitted: stay and clear the form after saving. */
+  const addAnotherRef = useRef(false);
+  const [addingAnother, setAddingAnother] = useState(false);
   const descriptionRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -416,17 +408,23 @@ export function AddExpenseForm({
         ...(createRecurringRule ? { createRecurringRule } : {}),
       });
 
-      if (
-        result.success &&
-        result.expenseId &&
-        result.tabId &&
-        result.amount != null &&
-        result.description &&
-        result.tabName
-      ) {
-        if (skipCreatedDialog) {
-          onExpenseCreated?.();
-          onSuccess?.();
+      if (result.success) {
+        // A reply without the details still saved: land on this tab, unhighlighted.
+        const created: CreatedExpense = {
+          tabId: result.tabId || tabId,
+          expenseId: result.expenseId || undefined,
+          description: result.description || undefined,
+          amount: result.amount ?? undefined,
+          currency: result.currency ?? undefined,
+        };
+        onExpenseCreated?.();
+        if (!addAnotherRef.current) {
+          onSuccess?.(created);
+          return;
+        }
+        showExpenseAddedToast(created, navigate);
+        if (onAddAnother) {
+          onAddAnother();
           return;
         }
         form.reset();
@@ -440,33 +438,7 @@ export function AddExpenseForm({
         }
         setSplitConfig(null);
         setPendingRecurring(null);
-        onExpenseCreated?.();
-        setCreatedExpense({
-          expenseId: result.expenseId,
-          tabId: result.tabId,
-          amount: result.amount,
-          description: result.description,
-          tabName: result.tabName,
-          currency: result.currency,
-          participants: result.participants ?? [],
-        });
-        return;
-      }
-
-      if (result.success) {
-        form.reset();
-        form.setFieldValue("currency", tabCurrency);
-        form.setFieldValue("expenseDate", new Date());
-        if (tabParticipants.length > 0) {
-          form.setFieldValue(
-            "participantIds",
-            tabParticipants.map((p) => p.id),
-          );
-        }
-        setSplitConfig(null);
-        setPendingRecurring(null);
-        onExpenseCreated?.();
-        setPartialSuccessOpen(true);
+        queueMicrotask(() => descriptionRef.current?.focus());
         return;
       }
 
@@ -700,19 +672,6 @@ export function AddExpenseForm({
     }
   }
 
-  function handleCreatedClose(reason: ExpenseCreatedCloseReason) {
-    setCreatedExpense(null);
-    // "edit" navigates in ExpenseAddedDialog; onSuccess would navigate("/tabs") and override that.
-    if (reason === "dismiss") {
-      onSuccess?.();
-    }
-    if (reason === "add-another" && onAddAnother) {
-      onAddAnother();
-    } else if (reason === "add-another") {
-      queueMicrotask(() => descriptionRef.current?.focus());
-    }
-  }
-
   return (
     <>
       {tabTotalForSplit != null && parsedAmountForSplit != null ? (
@@ -729,21 +688,6 @@ export function AddExpenseForm({
           onConfirm={setSplitConfig}
         />
       ) : null}
-      <ExpenseAddedDialog
-        open={!!createdExpense}
-        onOpenChange={(open) => {
-          if (!open) setCreatedExpense(null);
-        }}
-        expenseId={createdExpense?.expenseId ?? ""}
-        tabId={createdExpense?.tabId ?? ""}
-        amount={createdExpense?.amount ?? 0}
-        description={createdExpense?.description ?? ""}
-        tabName={createdExpense?.tabName ?? ""}
-        currency={createdExpense?.currency}
-        participants={createdExpense?.participants ?? []}
-        currentUserId={currentUserId}
-        onCloseReason={handleCreatedClose}
-      />
       <MakeRecurringExpenseDialog
         open={recurringSetupOpen}
         onOpenChange={(open) => {
@@ -756,48 +700,11 @@ export function AddExpenseForm({
         draft={pendingRecurring}
         onConfirm={setPendingRecurring}
       />
-      <Dialog
-        open={partialSuccessOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPartialSuccessOpen(false);
-            if (!skipPartialSheetClose.current) {
-              onSuccess?.();
-            }
-            skipPartialSheetClose.current = false;
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md" showCloseButton>
-          <DialogHeader>
-            <DialogTitle>Expense added</DialogTitle>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                skipPartialSheetClose.current = true;
-                setPartialSuccessOpen(false);
-              }}
-            >
-              Add another expense
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setPartialSuccessOpen(false);
-              }}
-            >
-              Done
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          addAnotherRef.current = false;
           void form.handleSubmit();
         }}
         className="space-y-4"
@@ -1060,9 +967,24 @@ export function AddExpenseForm({
           disabled={submitDisabled}
           className="w-full gap-2"
         >
-          {isSubmitting ? "Adding..." : "Add expense"}
+          {isSubmitting && !addingAnother ? "Adding..." : "Add expense"}
           <CornerDownLeft className="h-4 w-4" />
         </Button>
+        {showAddAnother ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={submitDisabled}
+            className="-mt-2 w-full"
+            onClick={() => {
+              addAnotherRef.current = true;
+              setAddingAnother(true);
+              void form.handleSubmit().finally(() => setAddingAnother(false));
+            }}
+          >
+            {isSubmitting && addingAnother ? "Adding..." : "Save and add another"}
+          </Button>
+        ) : null}
       </form>
     </>
   );

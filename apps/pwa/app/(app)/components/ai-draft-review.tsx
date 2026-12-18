@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ExpenseDraft } from "models";
 import { ArrowLeft } from "lucide-react";
-import { toast } from "sonner";
+import {
+  showExpenseAddedToast,
+  type CreatedExpense,
+} from "@/lib/expense-added";
+import { useNavigate } from "@/lib/navigation";
 import { FormPageSkeleton } from "@/components/page-skeletons";
 import { QueryErrorCard } from "@/components/query-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,15 +26,18 @@ export function AiDraftReview({
   currentUserId: string;
   onBack: () => void;
   onAddAnother: () => void;
-  onDone: () => void;
+  /** With every expense saved, in order (none if all were skipped). */
+  onDone: (saved: CreatedExpense[]) => void;
 }) {
+  const navigate = useNavigate();
   const [index, setIndex] = useState(0);
+  const [saved, setSaved] = useState<CreatedExpense[]>([]);
   const draft = drafts[index]!;
   const isLast = index === drafts.length - 1;
   const { data: tab, isLoading, refetch } = useQuery(tabQuery(draft.tabId));
 
-  function next() {
-    if (isLast) onDone();
+  function next(all: CreatedExpense[] = saved) {
+    if (isLast) onDone(all);
     else setIndex(index + 1);
   }
 
@@ -48,7 +55,7 @@ export function AiDraftReview({
         {drafts.length > 1 ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {index + 1} of {drafts.length}
-            <Button type="button" variant="ghost" size="sm" onClick={next}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => next()}>
               Skip
             </Button>
           </div>
@@ -79,11 +86,13 @@ export function AiDraftReview({
           participants={tab.participants ?? []}
           currentUserId={currentUserId}
           initialDraft={draft}
-          skipCreatedDialog={!isLast}
+          showAddAnother={isLast}
           onAddAnother={onAddAnother}
-          onSuccess={() => {
-            if (!isLast) toast.success("Expense added");
-            next();
+          onSuccess={(created) => {
+            const all = [...saved, created];
+            setSaved(all);
+            if (!isLast) showExpenseAddedToast(created, navigate);
+            next(all);
           }}
         />
       ) : isLoading ? (

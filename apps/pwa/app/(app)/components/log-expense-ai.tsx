@@ -17,6 +17,7 @@ import { vibrate } from "@/lib/vibrate";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AiQuestion } from "./ai-question";
 import { AiDraftReview } from "./ai-draft-review";
+import type { CreatedExpense } from "@/lib/expense-added";
 import { AI_TEXT_MAX, type AiParsedExpense, type DraftQuestion, type ExpenseDraft } from "models";
 
 /** Where the user is: typing, answering a question, or checking drafts. */
@@ -31,7 +32,8 @@ type Step =
   | { kind: "review"; drafts: ExpenseDraft[] };
 
 type LogExpenseAIProps = {
-  onSuccess: () => void;
+  /** After the last draft, with every expense saved (none if all were skipped). */
+  onSuccess: (saved: CreatedExpense[]) => void;
   onCancel?: () => void;
   showCancelButton?: boolean;
 };

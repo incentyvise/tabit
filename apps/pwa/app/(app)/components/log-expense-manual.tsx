@@ -15,9 +15,10 @@ import { StaggerItem } from "@/components/motion/stagger-item";
 import { StaggerList } from "@/components/motion/stagger-list";
 import { QueryErrorCard, QueryErrorInline } from "@/components/query-error";
 import { friendsQuery, tabQuery, tabsQuery } from "@/lib/queries";
+import type { CreatedExpense } from "@/lib/expense-added";
 
 type LogExpenseManualProps = {
-  onSuccess: () => void;
+  onSuccess: (created: CreatedExpense) => void;
 };
 
 export function LogExpenseManual({ onSuccess }: LogExpenseManualProps) {
