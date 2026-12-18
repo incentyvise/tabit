@@ -4,6 +4,8 @@
 # PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles); api/workers use tokens at runtime.
 # Tokens needed at build time (Doppler, TURBO_TOKEN) are passed as BuildKit secrets, not build args,
 # so they never appear in the build log or the build cache. Images use BuildKit cache mounts.
+# All four images come from docker/Dockerfile (one target each). api/workers share one builder
+# stage and pwa/admin share another, so BuildKit installs and compiles shared code once.
 
 x-logging: &default-logging
   driver: json-file
@@ -15,7 +17,8 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: docker/Dockerfile
+      target: api
       args:
         - TURBO_TEAM=${TURBO_TEAM}
       secrets:
@@ -66,7 +69,8 @@ services:
   workers:
     build:
       context: .
-      dockerfile: apps/workers/Dockerfile
+      dockerfile: docker/Dockerfile
+      target: workers
       args:
         - TURBO_TEAM=${TURBO_TEAM}
       secrets:
@@ -108,7 +112,8 @@ services:
   pwa:
     build:
       context: .
-      dockerfile: apps/pwa/Dockerfile
+      dockerfile: docker/Dockerfile
+      target: pwa
       args:
         # Vite public env is baked at build time via Doppler (not runtime); the token is a build secret below.
         # Used when DOPPLER_TOKEN_PWA is empty (Doppler values win when set).
@@ -143,7 +148,8 @@ services:
   admin:
     build:
       context: .
-      dockerfile: apps/admin/Dockerfile
+      dockerfile: docker/Dockerfile
+      target: admin
       args:
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
         - NEXT_PUBLIC_PWA_URL=${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}
@@ -169,7 +175,7 @@ services:
 volumes:
   pwa-assets:
 
-# Build secrets, read from the deploy environment. Each Dockerfile mounts them by id.
+# Build secrets, read from the deploy environment. docker/Dockerfile mounts them by id.
 secrets:
   turbo_token:
     environment: TURBO_TOKEN

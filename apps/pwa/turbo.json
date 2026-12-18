@@ -1,0 +1,13 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // Vite bundles the internal packages from source ("source" export condition), so the
+      // build doesn't need their dist. "transit" still ties this task's hash to their source.
+      "dependsOn": ["transit"],
+      // Framework inference only hashes VITE_* for Vite apps; these are baked in too.
+      "env": ["NEXT_PUBLIC_*"]
+    }
+  }
+}
