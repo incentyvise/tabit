@@ -9,13 +9,14 @@ export const push = {
     auth: string;
     userAgent?: string | null;
   }): Promise<void> => {
-    await db.insert(pushSubscription).values({
-      userId: params.userId,
-      endpoint: params.endpoint,
-      p256dh: params.p256dh,
-      auth: params.auth,
-      userAgent: params.userAgent,
-    });
+    const { endpoint, ...rest } = params;
+    // An endpoint is one browser. Whoever signed in there last owns it, and the
+    // newest rows are the devices still in use (the app registers on launch).
+    const current = { ...rest, createdAt: new Date() };
+    await db
+      .insert(pushSubscription)
+      .values({ endpoint, ...current })
+      .onConflictDoUpdate({ target: pushSubscription.endpoint, set: current });
   },
 
   deleteByUserAndEndpoint: async (

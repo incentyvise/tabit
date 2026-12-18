@@ -18,6 +18,7 @@ import {
 } from "@/lib/device-setup";
 import { clearPendingInvite, getPendingInvite } from "@/lib/pending-invite";
 import { needsProfileSetup } from "@/lib/profile";
+import { useHoldUpdates } from "@/lib/update-guard";
 import {
   InstallStep,
   NotificationsStep,
@@ -64,6 +65,8 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { refetch } = authClient.useSession();
+  // The step they're on isn't in the URL.
+  useHoldUpdates(true);
 
   const requestedReturn = safeInternalPath(searchParams.get("returnTo"), "/tabs");
   const [destination, setDestination] = useState(

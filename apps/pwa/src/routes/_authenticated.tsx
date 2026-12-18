@@ -12,7 +12,11 @@ import { useIdentifyUser } from "@/lib/use-identify-user";
 import { useNotifications } from "@/lib/use-notifications";
 import { useAppBadge } from "@/lib/use-app-badge";
 import { usePeriodicSync } from "@/lib/use-periodic-sync";
-import { PushResubscriptionProvider } from "@/app/(app)/context/push-resubscription-context";
+import {
+  PushResubscriptionProvider,
+  useSetPushResubscriptionRequired,
+} from "@/app/(app)/context/push-resubscription-context";
+import { syncPush } from "@/lib/push";
 import { TopNavbar } from "@/app/(app)/components/top-navbar";
 import { BottomNavbar } from "@/app/(app)/components/bottom-navbar";
 import { LoadingScreen } from "@/app/(app)/components/loading-screen";
@@ -48,11 +52,16 @@ function AuthenticatedLayoutContent() {
   }, [pathname, setDisplayPathname]);
 
   const userId = session?.user?.id;
+  const setNeedsResubscription = useSetPushResubscriptionRequired();
   useEffect(() => {
     if (!userId) return;
     void ensureCacheOwner(userId);
     void requestPersistentStorage();
-  }, [userId]);
+    syncPush().then(
+      () => setNeedsResubscription?.(false),
+      (err: unknown) => console.error("Could not sync push subscription:", err),
+    );
+  }, [userId, setNeedsResubscription]);
 
   useIdentifyUser();
   const connectionState = useNotifications(!!session?.user);

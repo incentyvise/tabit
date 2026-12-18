@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import type { NotificationPayload } from "models";
+import { repairPush } from "@/lib/push";
 import { useSetPushResubscriptionRequired } from "@/app/(app)/context/push-resubscription-context";
 import {
   invalidateAfterReconnect,
@@ -39,19 +40,23 @@ export function useNotifications(enabled: boolean): ConnectionState {
         const qc = queryClientRef.current;
         const setResub = setNeedsResubscriptionRef.current;
 
-        if (
-          (payload as { type: string }).type === "push_resubscription_required"
-        ) {
-          setResub?.(true);
-          toast("Push notifications need to be re-enabled", {
-            description: "Your push subscription is no longer valid.",
-            action: {
-              label: "Settings",
-              onClick: () => {
-                void routerRef.current.navigate({ href: "/me" });
-              },
+        const event = payload as { type: string; endpoints?: string[] };
+        if (event.type === "push_resubscription_required") {
+          repairPush(event.endpoints).then(
+            () => setResub?.(false),
+            () => {
+              setResub?.(true);
+              toast("Push notifications need to be re-enabled", {
+                description: "Your push subscription is no longer valid.",
+                action: {
+                  label: "Settings",
+                  onClick: () => {
+                    void routerRef.current.navigate({ href: "/me" });
+                  },
+                },
+              });
             },
-          });
+          );
           return;
         }
 

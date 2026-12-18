@@ -111,15 +111,17 @@ async function deliverNotification(
 
   if (skipPush && !forcePush) return;
 
-  const { removedInvalidSubscriptions } = await sendPushNotifications(
+  const { removedEndpoints } = await sendPushNotifications(
     userId,
     payload,
     { forcePush },
   );
 
-  if (removedInvalidSubscriptions) {
+  if (removedEndpoints.length > 0) {
     io.to(`user:${userId}`).emit("notification", {
       type: "push_resubscription_required",
+      // So that only the device it happened to subscribes again.
+      endpoints: removedEndpoints,
     });
   }
 }

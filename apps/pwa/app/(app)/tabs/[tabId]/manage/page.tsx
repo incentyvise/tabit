@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "@/lib/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -381,6 +382,7 @@ function ImportCsvForm({
   const [previewFilter, setPreviewFilter] = useState<
     "all" | "duplicate" | "error"
   >("all");
+  useHoldUpdates(parsed !== null || loading);
 
   // The tab may not have refetched yet (or the refetch failed) when the import
   // is tried again, so remember the placeholders made here.

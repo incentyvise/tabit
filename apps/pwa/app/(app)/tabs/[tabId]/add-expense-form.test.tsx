@@ -3,13 +3,21 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ExpenseDraft } from "models";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { stubLocalStorage } from "@/lib/test-storage";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), fxPreview: vi.fn(), toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  fxPreview: vi.fn(),
+  toast: vi.fn(),
+  notice: vi.fn(),
+}));
 vi.mock("@/lib/api-client", () => ({
   api: { expenses: { create: mocks.create, fxPreview: mocks.fxPreview } },
 }));
 vi.mock("@/lib/navigation", () => ({ useNavigate: () => vi.fn() }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toast } }));
+vi.mock("sonner", () => ({
+  toast: Object.assign(mocks.notice, { success: mocks.toast }),
+}));
 vi.mock("@/components/make-recurring-expense-dialog", () => ({ MakeRecurringExpenseDialog: () => null }));
 
 const { AddExpenseForm } = await import("./add-expense-form");
@@ -62,6 +70,7 @@ const save = async () => {
 };
 
 beforeEach(() => {
+  stubLocalStorage();
   mocks.create.mockResolvedValue({ success: true });
   mocks.fxPreview.mockResolvedValue({ success: true, amountTab: 108.01, tabCurrency: "USD" });
 });
@@ -213,4 +222,45 @@ test("Save and add another can hand over instead of clearing, and can be hidden"
   await waitFor(() => expect(onAddAnother).toHaveBeenCalledOnce());
   view.rerender(form(draft({}), participants, "me", { showAddAnother: false }));
   expect(screen.queryByRole("button", { name: "Save and add another" })).toBeNull();
+});
+
+test("an unsaved form comes back after the page dies, and 'add another' starts empty", async () => {
+  localStorage.setItem(
+    "tabit:draft:expense:me:t1",
+    JSON.stringify({
+      savedAt: Date.now(),
+      value: {
+        values: {
+          amount: "42.00",
+          currency: "USD",
+          description: "Taxi",
+          expenseDate: new Date(2026, 11, 3, 12).toISOString(),
+          // "p-gone" has left the tab since.
+          participantIds: ["p-me", "p-mei", "p-gone"],
+        },
+        payerParticipantId: "p-mei",
+        splitConfig: null,
+        customSplit: null,
+        pendingRecurring: null,
+      },
+    }),
+  );
+  render(form());
+  expect(mocks.notice).toHaveBeenCalled();
+  const description = screen.getByPlaceholderText("Dinner") as HTMLInputElement;
+  expect(description.value).toBe("Taxi");
+
+  fireEvent.click(screen.getByRole("button", { name: "Save and add another" }));
+  await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+  expect(mocks.create.mock.calls[0]![1]).toMatchObject({
+    amount: 42,
+    paidById: "mei",
+    participantIds: ["p-me", "p-mei"],
+  });
+  await waitFor(() => expect(description.value).toBe(""));
+  expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("");
+  expect(localStorage.getItem("tabit:draft:expense:me:t1")).toBeNull();
+
+  fireEvent.change(description, { target: { value: "Lunch" } });
+  expect(localStorage.getItem("tabit:draft:expense:me:t1")).toContain("Lunch");
 });

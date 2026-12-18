@@ -380,7 +380,8 @@ export const pushSubscription = pgTable("push_subscription", {
   userId: text("userId")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  endpoint: text("endpoint").notNull(),
+  /** One browser on one device, so it belongs to one account at a time. */
+  endpoint: text("endpoint").notNull().unique(),
   p256dh: text("p256dh").notNull(),
   auth: text("auth").notNull(),
   userAgent: text("userAgent"),

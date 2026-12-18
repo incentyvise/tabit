@@ -1,7 +1,13 @@
-import { get, set, createStore } from "idb-keyval";
+import { createStore, get, set, update } from "idb-keyval";
 
+/**
+ * Actions to replay once there's a connection. Shared by the page and the
+ * service worker (Accept/Reject on a push notification), so nothing here may
+ * depend on `window`.
+ */
 const STORE_NAME = "tabit-offline-queue";
 const QUEUE_KEY = "queue";
+const LOCK_NAME = "tabit-offline-queue";
 
 export type OfflineActionType =
   | "accept_friend_request"
@@ -17,62 +23,52 @@ export type OfflineAction = {
   retries: number;
 };
 
+/**
+ * - `done`: succeeded, or the server said no for good
+ * - `failed`: the server had a problem; try again a limited number of times
+ * - `unreachable`: not sent (offline, signed out); keep it for as long as it takes
+ */
+export type ActionOutcome = "done" | "failed" | "unreachable";
+
 const MAX_RETRIES = 3;
 
+/** What to do with an action after the server's answer (no status: no answer). */
+export function outcomeForStatus(status: number | undefined): ActionOutcome {
+  if (status === undefined || status === 401) return "unreachable";
+  if (status >= 500 || status === 408 || status === 429) return "failed";
+  return "done";
+}
+
 function getStore() {
-  if (typeof window === "undefined") return null;
+  if (typeof indexedDB === "undefined") return null;
   return createStore(STORE_NAME, "actions");
 }
 
-async function getQueue(): Promise<OfflineAction[]> {
-  const store = getStore();
-  if (!store) return [];
-  const queue = await get<OfflineAction[]>(QUEUE_KEY, store);
-  return queue ?? [];
-}
-
-async function setQueue(queue: OfflineAction[]): Promise<void> {
+/** One read-and-write step, so the page and the worker can't undo each other. */
+async function updateQueue(
+  change: (queue: OfflineAction[]) => OfflineAction[],
+): Promise<void> {
   const store = getStore();
   if (!store) return;
-  await set(QUEUE_KEY, queue, store);
+  await update<OfflineAction[]>(QUEUE_KEY, (queue) => change(queue ?? []), store);
 }
 
 export async function enqueue(
   action: Omit<OfflineAction, "id" | "timestamp" | "retries">,
 ): Promise<void> {
-  const store = getStore();
-  if (!store) return;
-
-  const queue = await getQueue();
-  const newAction: OfflineAction = {
+  const added: OfflineAction = {
     ...action,
     id: crypto.randomUUID(),
     timestamp: Date.now(),
     retries: 0,
   };
-  queue.push(newAction);
-  await setQueue(queue);
-}
-
-export async function dequeue(): Promise<OfflineAction | null> {
-  const queue = await getQueue();
-  if (queue.length === 0) return null;
-  const [action, ...rest] = queue;
-  await setQueue(rest);
-  return action;
-}
-
-export async function putBack(action: OfflineAction): Promise<void> {
-  const queue = await getQueue();
-  action.retries += 1;
-  if (action.retries < MAX_RETRIES) {
-    queue.push(action);
-    await setQueue(queue);
-  }
+  await updateQueue((queue) => [...queue, added]);
 }
 
 export async function getAll(): Promise<OfflineAction[]> {
-  return getQueue();
+  const store = getStore();
+  if (!store) return [];
+  return (await get<OfflineAction[]>(QUEUE_KEY, store)) ?? [];
 }
 
 export async function clear(): Promise<void> {
@@ -82,7 +78,35 @@ export async function clear(): Promise<void> {
 }
 
 export async function remove(actionId: string): Promise<void> {
-  const queue = await getQueue();
-  const filtered = queue.filter((a) => a.id !== actionId);
-  await setQueue(filtered);
+  await updateQueue((queue) => queue.filter((a) => a.id !== actionId));
+}
+
+async function countRetry(actionId: string): Promise<void> {
+  await updateQueue((queue) =>
+    queue
+      .map((a) => (a.id === actionId ? { ...a, retries: a.retries + 1 } : a))
+      .filter((a) => a.retries < MAX_RETRIES),
+  );
+}
+
+/**
+ * Run every queued action once, oldest first. Only one page or worker does this
+ * at a time, and an action stays queued until it's finished, so being killed
+ * halfway loses nothing. Resolves to how many are left to retry.
+ */
+export async function drainQueue(
+  run: (action: OfflineAction) => Promise<ActionOutcome>,
+): Promise<number> {
+  const drain = async () => {
+    for (const action of await getAll()) {
+      const outcome = await run(action).catch((): ActionOutcome => "failed");
+      if (outcome === "unreachable") break;
+      if (outcome === "done") await remove(action.id);
+      else await countRetry(action.id);
+    }
+    return (await getAll()).length;
+  };
+  return typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request(LOCK_NAME, drain)
+    : drain();
 }

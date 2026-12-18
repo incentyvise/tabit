@@ -286,9 +286,6 @@ importers:
       models:
         specifier: workspace:*
         version: link:../../packages/models
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       papaparse:
         specifier: ^5.5.3
         version: 5.5.3

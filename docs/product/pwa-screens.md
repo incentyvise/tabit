@@ -22,20 +22,20 @@ Screen-by-screen reference for `apps/pwa`, read from source (November 2026, upda
   - Signed out → `/login?callbackURL=<path+query>`. Exception: opening `/` on a device that has never signed in → `/welcome`.
   - `needsProfileSetup(user)` (`lib/profile.ts`: empty name **or** username) → `/onboarding?returnTo=…`.
   - Session loading → `LoadingScreen` (centered 128px app icon).
-  - Starts the realtime socket (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; requests persistent storage.
+  - Starts the realtime socket (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; `syncPush` re-registers this device for push if permission was given; requests persistent storage.
 - `/` → `/tabs`. Unknown routes → `app/not-found.tsx` (checks for a newer build first, else "404 / Page not found / Go home").
 - Route loaders prefetch without blocking (`src/lib/route-loaders.ts`); links preload on intent. View Transitions cross-fade (off under reduced motion). Scroll restored on back/forward.
 
 ### Root wrappers (`src/routes/__root.tsx`, `src/providers.tsx`)
-- `ThemeProvider` (next-themes) `defaultTheme="dark"`, `enableSystem`. No theme control is rendered (`components/theme-toggle.tsx` is unused).
+- Dark mode only: `class="dark"` on `<html>` in `index.html`, one set of colours in `src/globals.css`.
 - React Query cache persisted to IndexedDB for 7 days (`src/lib/query-client.ts`, `src/lib/persister.ts`); invite tokens are never persisted. `staleTime` 5 min, refetch on focus, no retry on 4xx.
 - Every write through `lib/api.ts` `mutate()` reports a change kind (`tab`, `reaction`, `tabList`, `membership`, `recurringRule`, `preferences`, `profile`) and invalidates matching queries (`src/lib/cache-sync.ts`).
 - Global tap haptic (`lib/vibrate.ts`): 15 ms vibration on Android, hidden-switch Taptic trick on iOS 17.4+; opt out with `[data-no-haptic]`.
-- `VersionMismatchBanner`, Sonner `Toaster`, `registerOfflineSyncListeners()`.
+- `LeaveForNotificationDialog`, Sonner `Toaster`, `registerOfflineSyncListeners()`.
 
 ### Top navbar (`app/(app)/components/top-navbar.tsx`, `lib/stores/nav-store.ts`)
 - **Logo mode** on `/tabs`, `/friends`, `/activity`: logo → `/tabs`; right side **"+ Tab"** (`/tabs`) or **"+ Friend"** (`/friends`).
-- **Title mode** elsewhere: back arrow (history or page fallback), animated centered title (tab pages add an icon and up to 2 member avatars + "3+" chip), right side ⚙ "Manage tab" on `/tabs/:id` or red **"Log Out"** on `/me` (no confirmation; clears cache and offline queue).
+- **Title mode** elsewhere: back arrow (history or page fallback), animated centered title (tab pages add an icon and up to 2 member avatars + "3+" chip), right side ⚙ "Manage tab" on `/tabs/:id` or red **"Log Out"** on `/me` (no confirmation; stops push on this device, clears cache, offline queue and unsaved forms).
 
 ### Bottom navbar (`app/(app)/components/bottom-navbar.tsx`)
 Floating frosted pill: **Friends · Tabs · (+) · Activity · Me (avatar)**.
@@ -45,17 +45,17 @@ Floating frosted pill: **Friends · Tabs · (+) · Activity · Me (avatar)**.
 | --- | --- | --- |
 | Friends | red count (max "9+") | pending incoming friend requests |
 | Tabs | red count | pending tab invites |
-| Activity | red dot | an app update is waiting |
-| Me | red dot | push needs re-enabling |
+| Me | red dot | push needs re-enabling (automatic repair failed) |
 
 - Animated ring around the pill while the socket is reconnecting.
 
 ### Offline, updates, realtime
 - **Offline banner** (`offline-banner.tsx`): "You’re offline · showing saved data". Failed navigations fall back to `public/offline.html`.
-- **Update** (`components/version-mismatch-banner.tsx`, `src/lib/sw-update.ts`): non-dismissable **"Update available"** dialog → **"Update now"**. Checks on focus, `pageshow`, visibility, reconnect, route change (≤1/min), every 30 min. Chunk-load failures trigger update/reload (≤1 per 30 s).
-- **Realtime** (`src/lib/realtime-manager.ts`): Socket.IO, unlimited reconnects (1-30 s). Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect. No in-app toasts for events, except `push_resubscription_required` ("Push notifications need to be re-enabled" + **Settings**).
+- **Update** (`src/lib/sw-update.ts`, `lib/update-guard.ts`): silent, no UI. A new build downloads in the background and is applied with a reload right after opening or resuming (first 5 s, if untouched), when the app goes to the background, or on a screen change (unless a toast is showing). Never while a save is running, a dialog or file picker is open, or something typed is unsaved. Checks on focus, `pageshow`, visibility, reconnect, route change (≤1/min), every 30 min. Chunk-load failures trigger update/reload (≤1 per 30 s).
+- **Realtime** (`src/lib/realtime-manager.ts`): Socket.IO, unlimited reconnects (1-30 s). Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect. No in-app toasts for events. On `push_resubscription_required` the affected device subscribes again by itself; only if that fails: "Push notifications need to be re-enabled" + **Settings**.
+- **Unsaved forms** (`lib/form-drafts.ts`): a new expense, the AI text and a new settlement are kept in localStorage for 24 h in case the page dies (iOS closing the app, a notification tap that reloads). Reopening the form fills it in: "We kept your unsaved expense/settlement". Leaving the form inside the app discards it.
 - **Optimistic updates:** only Poke. Everything else waits for the server.
-- **Offline queue** (`lib/offline-queue.ts`, `lib/offline-sync.ts`, `src/sw.ts`): only the Accept/Reject buttons on push notifications. Queued in IndexedDB, replayed on reconnect or background sync, max 3 retries. Expenses/settlements are not queued.
+- **Offline queue** (`lib/offline-queue.ts`, `lib/offline-sync.ts`, `src/sw.ts`): only the Accept/Reject buttons on push notifications. Queued in IndexedDB, replayed on launch, on resume, on reconnect or by background sync; given up after 3 server errors (being offline or signed out doesn't count). Expenses/settlements are not queued.
 - **App badge:** pending friend requests + tab invites (each excluded while you're on its page).
 - **Periodic sync:** `check-notifications` every ≥12 h (Chromium installed apps); calls `notifications.listMissed` and shows local notifications for missed requests/invites.
 
@@ -218,7 +218,6 @@ Landing for scanned friend codes: "Adding friend…" → `addByToken` once → d
 | `onboarding` | `user_preference` | `{v, intent?, dismissedAt?}` | onboarding, checklist |
 | Device setup asked | localStorage `tabit:deviceSetupSeen:<platform>` | — | onboarding (browser and installed app count separately) |
 | Voice language, auto-start | localStorage `speech_recognition_settings` | — | `/me` |
-| Theme | localStorage (next-themes) | dark default | no UI |
 
 List sorts, filters and chart settings are not persisted.
 
@@ -242,3 +241,7 @@ Copy and deep links: `apps/workers/src/push-delivery.ts`. Payloads: `packages/mo
 | settlement_changed | "Payment recorded/edited/removed: {payer} paid {payee} {amt}" | `/tabs/{tabId}` |
 
 Push is sent on every notification even when the app is open; there is no notification inbox.
+
+Tapping one opens the deep link in the running app without reloading it. With something unfinished on screen it asks first: **"Open the notification?"** → **Stay here** / **Discard and open**. On iOS 18.4+ the system opens the link itself (declarative web push), which reloads the app; unsaved forms are kept.
+
+A browser's push endpoint belongs to one account: whoever signed in there last. Logging out removes it.

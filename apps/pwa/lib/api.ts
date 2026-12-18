@@ -1,3 +1,4 @@
+import { holdUpdates } from "@/lib/update-guard";
 import { ORPCError } from "@orpc/client";
 import type { OnboardingState } from "models";
 import { trackEvent, type EventProperties } from "@/lib/analytics";
@@ -90,7 +91,9 @@ async function mutate<T extends Record<string, unknown>>(
   change: ApiChange | ((data: T) => ApiChange | null),
   event?: CallEvent<T>,
 ): ReturnType<typeof call<T>> {
-  const result = await call(fn, event);
+  // A reload for an app update must not cut off a save.
+  const release = holdUpdates();
+  const result = await call(fn, event).finally(release);
   if (result.success) {
     const c =
       typeof change === "function" ? change(result as unknown as T) : change;

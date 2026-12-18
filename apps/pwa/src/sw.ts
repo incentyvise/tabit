@@ -15,6 +15,13 @@ import { CacheFirst } from "workbox-strategies";
 import type { WorkboxPlugin } from "workbox-core";
 import { getLastCheckTime, setLastCheckTime } from "../lib/periodic-sync-store";
 import { RpcHttpError, rpcCall } from "../lib/rpc-fetch";
+import {
+  drainQueue,
+  enqueue,
+  outcomeForStatus,
+  type ActionOutcome,
+  type OfflineActionType,
+} from "../lib/offline-queue";
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -23,7 +30,9 @@ if (import.meta.env.DEV) {
 }
 
 const PERIODIC_SYNC_TAG = "check-notifications";
-const OFFLINE_SYNC_TAG = "sync-offline-mutations";
+const SYNC_TAG = "sync-notifications";
+/** Generous: a suspended app has to wake up before it can answer. */
+const NAVIGATE_ANSWER_MS = 5_000;
 
 clientsClaim();
 
@@ -149,18 +158,59 @@ self.addEventListener("push", function (event) {
   event.waitUntil(show);
 });
 
-async function processSyncQueue(): Promise<void> {
-  const clients = await self.clients.matchAll({ type: "window" });
-  for (const client of clients) {
-    client.postMessage({ type: "PROCESS_OFFLINE_QUEUE" });
+const ACTION_PROCEDURES: Record<OfflineActionType, string[]> = {
+  accept_friend_request: ["friends", "acceptRequest"],
+  reject_friend_request: ["friends", "rejectRequest"],
+  accept_tab_invite: ["tabInvites", "acceptRequest"],
+  reject_tab_invite: ["tabInvites", "rejectRequest"],
+};
+
+/** Open windows still hold the old friends/tabs/requests cache. */
+async function announceMembershipChange(): Promise<void> {
+  const windows = await self.clients.matchAll({ type: "window" });
+  for (const w of windows) w.postMessage({ type: "MEMBERSHIP_CHANGED" });
+}
+
+async function runAction(
+  type: OfflineActionType,
+  payload: Record<string, unknown>,
+): Promise<{ ok: boolean; outcome: ActionOutcome }> {
+  try {
+    await rpcCall(ACTION_PROCEDURES[type], payload);
+  } catch (err) {
+    const status = err instanceof RpcHttpError ? err.status : undefined;
+    return { ok: false, outcome: outcomeForStatus(status) };
   }
+  await announceMembershipChange();
+  return { ok: true, outcome: "done" };
+}
+
+function showActionFeedback(title: string, body: string): Promise<void> {
+  return self.registration.showNotification(title, {
+    body,
+    icon: "/icon-192x192.png",
+    tag: "action-feedback",
+  });
+}
+
+async function processSyncQueue(): Promise<void> {
+  const left = await drainQueue(async (action) => {
+    const { ok, outcome } = await runAction(action.type, action.payload);
+    if (!ok && outcome === "done") {
+      await showActionFeedback(
+        "Couldn't send your response",
+        "This request is no longer available.",
+      );
+    }
+    return outcome;
+  });
+  // Failing the event makes the browser try again later.
+  if (left > 0) throw new Error(`${left} queued actions left`);
 }
 
 self.addEventListener("sync", (event: Event) => {
   const e = event as ExtendableEvent & { tag: string };
-  if (e.tag === "sync-notifications" || e.tag === OFFLINE_SYNC_TAG) {
-    e.waitUntil(processSyncQueue());
-  }
+  if (e.tag === SYNC_TAG) e.waitUntil(processSyncQueue());
 });
 
 async function processPeriodicSync(): Promise<void> {
@@ -233,119 +283,127 @@ self.addEventListener("periodicsync", (event: Event) => {
   }
 });
 
-self.addEventListener("notificationclick", function (event) {
-  event.notification.close();
-  const data = event.notification.data ?? {};
-  const action = event.action;
-  const requestId = data.requestId;
+/**
+ * Show `targetUrl` in the app. An open window is asked to go there itself: a
+ * reload would lose a half-filled form (src/lib/notification-navigation.ts).
+ */
+async function openInApp(targetUrl: string): Promise<void> {
+  const windows = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  const client = windows[0];
+  if (!client) {
+    await self.clients.openWindow(targetUrl);
+    return;
+  }
+  const answered = new Promise<boolean>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve(true);
+    setTimeout(() => resolve(false), NAVIGATE_ANSWER_MS);
+    client.postMessage({ type: "NAVIGATE", url: targetUrl }, [channel.port2]);
+  });
+  await client.focus().catch(() => undefined);
+  if (await answered) return;
+  // A page too broken or too old to answer. Uncontrolled ones can't be navigated.
+  await client
+    .navigate(targetUrl)
+    .catch(() => self.clients.openWindow(targetUrl));
+}
 
-  if (
-    requestId &&
-    (action === "accept" || action === "reject") &&
-    (data.type === "friend_request" || data.type === "tab_invite")
-  ) {
-    const isFriend = data.type === "friend_request";
-    const procedure = [
-      isFriend ? "friends" : "tabInvites",
-      action === "accept" ? "acceptRequest" : "rejectRequest",
-    ];
-    const queueType =
-      data.type === "friend_request"
-        ? action === "accept"
-          ? "accept_friend_request"
-          : "reject_friend_request"
-        : action === "accept"
-          ? "accept_tab_invite"
-          : "reject_tab_invite";
+function notificationUrl(data: { url?: unknown }): string {
+  const url = typeof data.url === "string" ? data.url : "/friends";
+  return new URL(url, self.location.origin).href;
+}
 
-    event.waitUntil(
-      (async () => {
-        let executed = false;
-        let rejected = false;
-        if (navigator.onLine) {
-          try {
-            await rpcCall(procedure, { requestId });
-            executed = true;
-            // Open windows still hold the old friends/tabs/requests cache.
-            const windows = await self.clients.matchAll({ type: "window" });
-            for (const w of windows)
-              w.postMessage({ type: "MEMBERSHIP_CHANGED" });
-          } catch (err) {
-            // A 4xx (already handled, expired, …) won't succeed later either.
-            rejected =
-              err instanceof RpcHttpError && err.status >= 400 && err.status < 500;
-          }
-        }
-
-        if (!executed && !rejected) {
-          const { enqueue } = await import("../lib/offline-queue");
-          await enqueue({
-            type: queueType,
-            payload: { requestId },
-          });
-          if ("sync" in self.registration) {
-            await (
-              self.registration as ServiceWorkerRegistration & {
-                sync: { register: (tag: string) => Promise<void> };
-              }
-            ).sync.register("sync-notifications");
-          }
-        }
-
-        const title =
-          action === "accept" ? "Request accepted" : "Request rejected";
-        const body = executed
-          ? "Done."
-          : rejected
-            ? "This request is no longer available."
-            : "Your response will sync when you're back online.";
-        await self.registration.showNotification(title, {
-          body,
-          icon: "/icon-192x192.png",
-          tag: "action-feedback",
-        });
-
-        const url = data.url || new URL("/friends", self.location.origin).href;
-        const targetUrl = url.startsWith("http")
-          ? url
-          : new URL(url, self.location.origin).href;
-        const clientList = await self.clients.matchAll({
-          type: "window",
-          includeUncontrolled: true,
-        });
-        for (const client of clientList) {
-          if (client.url.includes(self.location.origin) && "focus" in client) {
-            await client.navigate(targetUrl);
-            await client.focus();
-            return;
-          }
-        }
-        if (self.clients.openWindow) {
-          await self.clients.openWindow(targetUrl);
-        }
-      })(),
+/** Accept or reject from the notification itself, now or when back online. */
+async function respondToRequest(
+  kind: "friend_request" | "tab_invite",
+  action: "accept" | "reject",
+  requestId: string,
+): Promise<void> {
+  const type: OfflineActionType = `${action}_${kind}`;
+  const { ok, outcome } = await runAction(type, { requestId });
+  if (ok) {
+    await showActionFeedback(
+      action === "accept" ? "Request accepted" : "Request rejected",
+      "Done.",
     );
     return;
   }
+  if (outcome === "done") {
+    await showActionFeedback(
+      "Couldn't send your response",
+      "This request is no longer available.",
+    );
+    return;
+  }
+  await enqueue({ type, payload: { requestId } });
+  // Without Background Sync the app sends it when it's next opened.
+  if ("sync" in self.registration) {
+    await (
+      self.registration as ServiceWorkerRegistration & {
+        sync: { register: (tag: string) => Promise<void> };
+      }
+    ).sync
+      .register(SYNC_TAG)
+      .catch(() => undefined);
+  }
+  await showActionFeedback(
+    "Response saved",
+    "It will be sent when you're back online.",
+  );
+}
 
-  const url = data.url || new URL("/friends", self.location.origin).href;
-  const targetUrl = url.startsWith("http")
-    ? url
-    : new URL(url, self.location.origin).href;
-  event.waitUntil(
-    self.clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then(async function (clientList) {
-        for (const client of clientList) {
-          if (client.url.includes(self.location.origin) && "focus" in client) {
-            client.navigate(targetUrl);
-            await client.focus();
-            return;
-          }
-        }
-        if (self.clients.openWindow) {
-          await self.clients.openWindow(targetUrl);
-        }
-      }),
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data ?? {};
+  const { action } = event;
+  const targetUrl = notificationUrl(data);
+
+  if (
+    typeof data.requestId === "string" &&
+    (action === "accept" || action === "reject") &&
+    (data.type === "friend_request" || data.type === "tab_invite")
+  ) {
+    event.waitUntil(
+      Promise.all([
+        respondToRequest(data.type, action, data.requestId),
+        // Right away: browsers only allow opening a window shortly after the tap.
+        openInApp(targetUrl),
+      ]),
+    );
+    return;
+  }
+  event.waitUntil(openInApp(targetUrl));
+});
+
+/** The browser replaced or dropped this device's subscription. */
+self.addEventListener("pushsubscriptionchange", (event: Event) => {
+  const e = event as ExtendableEvent & {
+    oldSubscription?: PushSubscription | null;
+    newSubscription?: PushSubscription | null;
+  };
+  e.waitUntil(
+    (async () => {
+      const applicationServerKey = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+      if (!applicationServerKey) return;
+      const subscription =
+        e.newSubscription ??
+        (await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        }));
+      const { endpoint, keys } = subscription.toJSON();
+      await rpcCall(["push", "subscribe"], { endpoint, keys });
+      if (e.oldSubscription && e.oldSubscription.endpoint !== endpoint) {
+        await rpcCall(["push", "unsubscribe"], {
+          endpoint: e.oldSubscription.endpoint,
+        });
+      }
+    })().catch((err: unknown) => {
+      // Offline or signed out: the app registers it again when it's next opened.
+      console.error("[SW] push resubscription failed:", err);
+    }),
   );
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
@@ -84,6 +85,8 @@ export function AuthForm() {
   const { data: session, isPending } = authClient.useSession();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  // They leave for their email app here and come back to type the code.
+  useHoldUpdates(step === "code");
   const [resendIn, setResendIn] = useState(0);
   const [resendError, setResendError] = useState<string | null>(null);
 

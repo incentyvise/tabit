@@ -2,6 +2,7 @@
 
 @plugin "tailwindcss-animate";
 
+/* The app is always dark (class on <html> in index.html). */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -270,46 +271,47 @@ body,
 }
 
 :root {
+  color-scheme: dark;
   --radius: 0.5rem;
-  /* Linear light mode - Mercury White, Nordic Gray */
-  --background: #f4f5f8;
-  --foreground: #222326;
-  --card: #ffffff;
-  --card-foreground: #222326;
-  --popover: #ffffff;
-  --popover-foreground: #222326;
+  /* Linear dark mode palette */
+  --background: #08090a;
+  --foreground: #ffffff;
+  --card: #1a1c1f;
+  --card-foreground: #ffffff;
+  --popover: #1a1c1f;
+  --popover-foreground: #ffffff;
   --primary: #5e6ad2;
   --primary-foreground: #ffffff;
-  --secondary: #e8ebf8;
-  --secondary-foreground: #3d4a9e;
-  --muted: #e8e9ec;
+  --secondary: #1e2233;
+  --secondary-foreground: #b4bcd0;
+  --muted: #1a1c1f;
   --muted-foreground: #8a8f98;
-  --accent: #e8e9ec;
-  --accent-foreground: #222326;
+  --accent: #1a1c1f;
+  --accent-foreground: #b4bcd0;
   --destructive: #eb5757;
   --positive: #3a9a6a;
   --negative: #e67e22;
   --warning: #d97706;
   --tab-icon: #5e6ad2;
-  --border: #d1d3d8;
-  --border-subtle: rgba(34, 35, 38, 0.12);
-  --input: #d1d3d8;
-  --input-bg: transparent;
+  --border: #282a2f;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --input: #282a2f;
+  --input-bg: rgba(255, 255, 255, 0.05);
   --ring: #5e6ad2;
   --chart-1: #5e6ad2;
   --chart-2: #4ea7fc;
   --chart-3: #4cb782;
   --chart-4: #eb5757;
   --chart-5: #f2c94c;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #222326;
+  --sidebar: #1a1c1f;
+  --sidebar-foreground: #ffffff;
   --sidebar-primary: #5e6ad2;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e9ec;
-  --sidebar-accent-foreground: #222326;
-  --sidebar-border: #d1d3d8;
-  --ring-offset: #f4f5f8;
+  --sidebar-accent: #1a1c1f;
+  --sidebar-accent-foreground: #b4bcd0;
+  --sidebar-border: #282a2f;
   --sidebar-ring: #5e6ad2;
+  --ring-offset: #08090a;
 }
 
 /* Emoji picker - match app design tokens, constrain to container */
@@ -365,46 +367,4 @@ body,
   --epr-dark-skin-tone-picker-menu-color: var(--card);
   --epr-dark-skin-tone-inner-border-color: var(--border);
   --epr-dark-skin-tone-outer-border-color: var(--border);
-}
-
-.dark {
-  /* Linear dark mode palette */
-  --background: #08090a;
-  --foreground: #ffffff;
-  --card: #1a1c1f;
-  --card-foreground: #ffffff;
-  --popover: #1a1c1f;
-  --popover-foreground: #ffffff;
-  --primary: #5e6ad2;
-  --primary-foreground: #ffffff;
-  --secondary: #1e2233;
-  --secondary-foreground: #b4bcd0;
-  --muted: #1a1c1f;
-  --muted-foreground: #8a8f98;
-  --accent: #1a1c1f;
-  --accent-foreground: #b4bcd0;
-  --destructive: #eb5757;
-  --positive: #3a9a6a;
-  --negative: #e67e22;
-  --warning: #d97706;
-  --tab-icon: #5e6ad2;
-  --border: #282a2f;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --input: #282a2f;
-  --input-bg: rgba(255, 255, 255, 0.05);
-  --ring: #5e6ad2;
-  --chart-1: #5e6ad2;
-  --chart-2: #4ea7fc;
-  --chart-3: #4cb782;
-  --chart-4: #eb5757;
-  --chart-5: #f2c94c;
-  --sidebar: #1a1c1f;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #5e6ad2;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a1c1f;
-  --sidebar-accent-foreground: #b4bcd0;
-  --sidebar-border: #282a2f;
-  --sidebar-ring: #5e6ad2;
-  --ring-offset: #08090a;
 }

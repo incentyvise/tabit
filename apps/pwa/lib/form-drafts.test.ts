@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { cleanup, renderHook } from "@testing-library/react";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { clearDrafts, readDraft, useFormDraft } from "./form-drafts";
+import { stubLocalStorage } from "./test-storage";
+import { hasUnsavedWork } from "./update-guard";
+
+const open = (text: string, key: string | null = "k") =>
+  renderHook(({ text, key }) => useFormDraft(key, { text }, text !== ""), {
+    initialProps: { text, key },
+    wrapper: StrictMode,
+  });
+
+beforeEach(stubLocalStorage);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+test("keeps the form while it's open, for a page that dies", () => {
+  const form = open("");
+  expect(readDraft("k")).toBeNull();
+  form.rerender({ text: "din", key: "k" });
+  expect(readDraft("k")).toEqual({ text: "din" });
+  expect(hasUnsavedWork()).toBe(true);
+  form.rerender({ text: "", key: "k" });
+  expect(readDraft("k")).toBeNull();
+  expect(hasUnsavedWork()).toBe(false);
+});
+
+test("leaving the form inside the app discards it", () => {
+  const form = open("dinner");
+  expect(readDraft("k")).toEqual({ text: "dinner" });
+  form.unmount();
+  expect(readDraft("k")).toBeNull();
+  expect(hasUnsavedWork()).toBe(false);
+});
+
+test("without a key nothing is stored, but updates still wait", () => {
+  open("dinner", null);
+  expect(localStorage.length).toBe(0);
+  expect(hasUnsavedWork()).toBe(true);
+});
+
+test("expires after a day, survives bad data, and clears on sign-out", () => {
+  vi.useFakeTimers();
+  open("dinner");
+  localStorage.setItem("tabit:draft:bad", "{");
+  localStorage.setItem("other", "1");
+  expect(readDraft("bad")).toBeNull();
+  vi.advanceTimersByTime(25 * 60 * 60_000);
+  expect(readDraft("k")).toBeNull();
+  clearDrafts();
+  expect(Object.keys(localStorage)).toEqual(["other"]);
+});

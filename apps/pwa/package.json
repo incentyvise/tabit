@@ -47,7 +47,6 @@
     "ios-vibrator-pro-max": "^2.0.2",
     "lucide-react": "^0.577.0",
     "models": "workspace:*",
-    "next-themes": "^0.4.6",
     "papaparse": "^5.5.3",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",

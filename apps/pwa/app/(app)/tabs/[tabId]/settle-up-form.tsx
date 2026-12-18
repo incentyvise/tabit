@@ -34,6 +34,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { getDisplayName } from "@/lib/display-name";
 import { UserAvatar } from "@/components/user-avatar";
 import { toast } from "sonner";
+import { notifyRestored, readDraft, useFormDraft } from "@/lib/form-drafts";
 import { formatAmount } from "@/lib/format-amount";
 import { formatAbsoluteDate } from "@/lib/format-date";
 import { CURATED_CURRENCIES, getCurrency, simplifyDebts } from "shared";
@@ -148,6 +149,15 @@ function defaultSettleUpValues(
   };
 }
 
+/** A half-filled form, as kept by `useFormDraft` (so plain JSON). */
+type SavedSettlementForm = {
+  fromParticipantId: string;
+  toParticipantId: string;
+  settlementDate: string;
+  amount: string;
+  currency: string;
+};
+
 export function SettleUpForm({
   tabId,
   currentUserId,
@@ -173,10 +183,22 @@ export function SettleUpForm({
     tabCurrency,
   );
 
+  const draftKey = `settlement:${currentUserId}:${tabId}`;
+  const [restored] = useState(() => {
+    const saved = readDraft<SavedSettlementForm>(draftKey);
+    const exists = (id: string) => !id || participants.some((p) => p.id === id);
+    return saved && exists(saved.fromParticipantId) && exists(saved.toParticipantId)
+      ? { ...saved, settlementDate: new Date(saved.settlementDate) }
+      : null;
+  });
+  useEffect(() => {
+    if (restored) notifyRestored("settlement");
+  }, [restored]);
+
   const form = useForm({
     // Otherwise a failed save blocks trying again until a field changes.
     canSubmitWhenInvalid: true,
-    defaultValues: {
+    defaultValues: restored ?? {
       fromParticipantId: defaults.fromParticipantId,
       toParticipantId: defaults.toParticipantId,
       settlementDate: new Date(),
@@ -262,8 +284,23 @@ export function SettleUpForm({
   });
 
   useEffect(() => {
+    if (restored) return;
     form.setFieldValue("currency", tabCurrency);
-  }, [tabCurrency, form]);
+  }, [tabCurrency, form, restored]);
+
+  const values = useStore(form.store, (s) => s.values);
+  useFormDraft(
+    draftKey,
+    {
+      ...values,
+      settlementDate: values.settlementDate.toISOString(),
+    } satisfies SavedSettlementForm,
+    values.fromParticipantId !== defaults.fromParticipantId ||
+      values.toParticipantId !== defaults.toParticipantId ||
+      values.amount !== defaults.amount ||
+      values.currency !== tabCurrency ||
+      values.settlementDate.toDateString() !== new Date().toDateString(),
+  );
 
   return (
     <form

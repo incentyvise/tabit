@@ -1,6 +1,5 @@
 import "ios-vibrator-pro-max";
 import { useEffect } from "react";
-import { ThemeProvider } from "next-themes";
 import { MotionConfig } from "framer-motion";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { defaultShouldDehydrateQuery } from "@tanstack/react-query";
@@ -19,27 +18,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => registerGlobalTapHaptic(), []);
 
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="dark"
-      enableSystem
-      disableTransitionOnChange
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: PERSIST_MAX_AGE,
+        buster: CACHE_BUSTER,
+        dehydrateOptions: {
+          shouldDehydrateQuery: (query) =>
+            defaultShouldDehydrateQuery(query) &&
+            !NON_PERSISTED_KEY_ROOTS.has(query.queryKey[0]),
+        },
+      }}
     >
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={{
-          persister,
-          maxAge: PERSIST_MAX_AGE,
-          buster: CACHE_BUSTER,
-          dehydrateOptions: {
-            shouldDehydrateQuery: (query) =>
-              defaultShouldDehydrateQuery(query) &&
-              !NON_PERSISTED_KEY_ROOTS.has(query.queryKey[0]),
-          },
-        }}
-      >
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
-      </PersistQueryClientProvider>
-    </ThemeProvider>
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+    </PersistQueryClientProvider>
   );
 }

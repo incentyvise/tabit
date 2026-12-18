@@ -1,4 +1,5 @@
 import { trackEvent } from "@/lib/analytics";
+import { holdUpdates } from "@/lib/update-guard";
 import { isNetworkError, OFFLINE_MESSAGE } from "@/lib/network-error";
 
 /** File name from a Content-Disposition header, preferring the UTF-8 form. */
@@ -21,6 +22,15 @@ export function fileNameFromDisposition(header: string | null, fallback: string)
  * Returns an error message, or null when the file was handed to the browser.
  */
 export async function downloadExport(path: string, fallbackName: string): Promise<string | null> {
+  const release = holdUpdates();
+  try {
+    return await fetchAndSave(path, fallbackName);
+  } finally {
+    release();
+  }
+}
+
+async function fetchAndSave(path: string, fallbackName: string): Promise<string | null> {
   let res: Response;
   try {
     // Same base as the RPC client: empty in dev, where Vite proxies to the API.
