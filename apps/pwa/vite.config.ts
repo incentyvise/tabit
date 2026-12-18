@@ -62,7 +62,7 @@ export default defineConfig({
         id: "/",
         name: "Tab - Split expenses with friends",
         short_name: "Tab",
-        description: "A simple way to split expenses with friends and tabs",
+        description: "Split expenses with friends. Open source and free forever, with no limits.",
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -77,6 +77,12 @@ export default defineConfig({
           { src: "/icon-1024x1024.png", sizes: "1024x1024", type: "image/png", purpose: "any" },
           // Logo inset into the 80% safe zone for Android adaptive icons.
           { src: "/icon-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+        // Shown in Chrome's install dialog on Android.
+        screenshots: [
+          { src: "/screenshots/tab.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "A tab with balances, a spending chart and recent expenses" },
+          { src: "/screenshots/add-expense.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "Adding an expense split three ways" },
+          { src: "/screenshots/settle-up.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "Recording a payment to settle up" },
         ],
       },
       injectManifest: {
