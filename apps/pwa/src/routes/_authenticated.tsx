@@ -6,6 +6,7 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router";
+import { identifyUser } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { needsProfileSetup } from "@/lib/profile";
 import { useNotifications } from "@/lib/use-notifications";
@@ -52,6 +53,14 @@ function AuthenticatedLayoutContent() {
     void ensureCacheOwner(userId);
     void requestPersistentStorage();
   }, [userId]);
+
+  // An admin impersonating someone must not be counted as that person.
+  const impersonating = !!(
+    session?.session as { impersonatedBy?: string | null } | undefined
+  )?.impersonatedBy;
+  useEffect(() => {
+    if (userId && !impersonating) identifyUser(userId);
+  }, [userId, impersonating]);
 
   const connectionState = useNotifications(!!session?.user);
   useAppBadge(!!session?.user);

@@ -159,8 +159,9 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
 - Sign-up links go to `app.tabit.in/signup?ref=…` (`signupUrl` in `src/lib/config.ts`): `landing-{nav,home,import,cta,blog}`, `alt-splitwise`, `alt-open-source`, `guide-{import,free-limit,pro-cost,how-splitwise,splitwise-safe,best-apps,split-rent,roommate-agreement}`, `compare-{tricount,venmo}-splitwise`, `mcp`, `calc-{bill,rent,trip}`. "Sign in" goes to `app.tabit.in`.
 
 ## 15. Analytics and observability
-- **Marketing site:** Rybbit script (when env is set).
+- **Marketing site:** Rybbit script (when env is set). Visitors are not identified.
 - **PWA:** Rybbit events via `apps/pwa/lib/analytics.ts`, off unless both `VITE_RYBBIT_SCRIPT_URL` and `VITE_RYBBIT_SITE_ID` are set at build time. Use a separate Rybbit site from the marketing one.
-  - Rybbit's own script is **not** loaded: it sends full URLs, and ours carry invite tokens and OAuth parameters. The app posts to the same server's `track` endpoint with the route template (`/tabs/:tabId`), only `ref`/`utm_*` query parameters, and the origin of external referrers. No user id, email or names.
+  - Rybbit's own script is **not** loaded: it sends full URLs, and ours carry invite tokens and OAuth parameters. The app posts to the same server's `track` endpoint with the route template (`/tabs/:tabId`), only `ref`/`utm_*` query parameters, and the origin of external referrers. No email or names.
+  - Signed-in people are identified by user id (`identify` endpoint, then `user_id` on every event). The id is kept in local storage, so events sent before the session loads carry it, and removed on sign-out. Admin impersonation sessions are not identified.
   - Events: pageviews; `onboarding_step_viewed` / `_completed` / `_skipped` `{step, entry, platform}`; `invite_link_shared` `{kind, method}`.
 - **API and workers** have no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.
