@@ -29,9 +29,8 @@ if (vapidPublicKey && vapidPrivateKey) {
 }
 
 const appBaseUrl =
-  process.env.NEXT_PUBLIC_PWA_URL ??
-  process.env.NEXT_PUBLIC_WEB_URL ??
-  process.env.APP_URL ??
+  process.env.PWA_URL ??
+  process.env.WEB_URL ??
   "https://localhost:3003";
 
 export function getPushTitle(payload: {

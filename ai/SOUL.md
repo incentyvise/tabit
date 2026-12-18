@@ -99,14 +99,14 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fallback: root `.env` / `.env.local`. See `.env.example`.
 
-**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` / `NEXT_PUBLIC_*` into the static bundle). `TURBO_TOKEN` is a build secret too. API/workers use Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
+**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` into the static bundle). `TURBO_TOKEN` is a build secret too. API/workers use Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
 
 - `DATABASE_URL` — PostgreSQL
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_COOKIE_DOMAIN`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `VITE_API_URL` — API origin for PWA + auth `baseURL` (e.g. `https://api.tabit.in`)
 - `VITE_REALTIME_URL` — Socket.IO workers origin (e.g. `https://wrk.tabit.in`)
 - `REDIS_URL` — BullMQ + shared Redis
-- `CORS_ORIGIN`, `NEXT_PUBLIC_PWA_URL`, `NEXT_PUBLIC_WEB_URL`
+- `CORS_ORIGIN`, `PWA_URL`, `WEB_URL`
 - `VAPID_*` / `VITE_VAPID_PUBLIC_KEY` — Web push
 - `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` — Rybbit analytics in the PWA (build time, off unless both are set). Never send raw URLs or ids: go through `apps/pwa/lib/analytics.ts`
 - `DISCORD_WEBHOOK_URL` — Cron/job failure alerts in workers

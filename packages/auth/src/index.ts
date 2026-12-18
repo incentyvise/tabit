@@ -245,10 +245,10 @@ export const auth = betterAuth({
   ],
   baseURL: getApiBaseUrl(),
   trustedOrigins: parseCorsOrigins(
-    process.env.NEXT_PUBLIC_PWA_URL,
+    process.env.PWA_URL,
     process.env.BETTER_AUTH_TRUSTED_ORIGINS,
     process.env.CORS_ORIGIN,
-    process.env.NEXT_PUBLIC_ADMIN_URL,
+    process.env.ADMIN_URL,
     "https://app.tabit.in",
     "https://admin.tabit.in",
     "https://wrk.tabit.in",

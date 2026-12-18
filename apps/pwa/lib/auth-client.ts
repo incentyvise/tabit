@@ -7,7 +7,7 @@ export function getAuthBaseUrl(): string {
   const apiBase = import.meta.env.VITE_API_URL ?? import.meta.env.VITE_BACKEND_URL;
   if (apiBase) return apiBase.replace(/\/$/, "");
   if (typeof window !== "undefined") return window.location.origin;
-  return import.meta.env.NEXT_PUBLIC_PWA_URL ?? "http://localhost:3003";
+  return import.meta.env.VITE_PWA_URL ?? "http://localhost:3003";
 }
 
 export const authClient = createAuthClient({

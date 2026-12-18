@@ -51,9 +51,9 @@ Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonat
 | Var | Where | Notes |
 | --- | --- | --- |
 | `ADMIN_EMAILS` | api | Required. Comma-separated allowlist |
-| `NEXT_PUBLIC_ADMIN_URL` | api, admin build | e.g. `https://admin.tabit.in`; added to CORS + trusted origins |
+| `ADMIN_URL` (`VITE_ADMIN_URL` in the admin build) | api, admin build | e.g. `https://admin.tabit.in`; added to CORS + trusted origins |
 | `VITE_API_URL` | admin build | API base; dev uses the Vite proxy when unset |
-| `NEXT_PUBLIC_PWA_URL` | admin build | Target for "Open app" while impersonating |
+| `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating |
 | `WORKERS_HEALTH_URL` | api | Optional, e.g. `http://workers:3002/health` for `/system` |
 
 ## Dev

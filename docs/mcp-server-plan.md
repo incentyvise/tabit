@@ -119,7 +119,7 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 
 const MCP_RESOURCE = `${apiBaseUrl}/mcp`;           // https://api.tabit.in/mcp
-const PWA_URL = process.env.NEXT_PUBLIC_PWA_URL;    // https://app.tabit.in
+const PWA_URL = process.env.PWA_URL;    // https://app.tabit.in
 
 betterAuth({
   // …existing…

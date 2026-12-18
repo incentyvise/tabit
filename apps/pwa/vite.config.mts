@@ -21,7 +21,7 @@ const useDevProxy = !process.env.VITE_API_URL;
 
 function getAllowedHosts(): string[] {
   const hosts = ["localhost"];
-  const pwaUrl = process.env.NEXT_PUBLIC_PWA_URL;
+  const pwaUrl = process.env.VITE_PWA_URL;
   if (pwaUrl) {
     try {
       const host = new URL(pwaUrl).hostname;
@@ -34,7 +34,6 @@ function getAllowedHosts(): string[] {
 }
 
 export default defineConfig({
-  envPrefix: ["VITE_", "NEXT_PUBLIC_"],
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
