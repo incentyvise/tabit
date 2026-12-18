@@ -12,3 +12,4 @@ export {
   warmLatestRatesForBases,
   type ConvertToTabInput,
 } from "./fx-rate.js";
+export { exportService } from "./export.js";

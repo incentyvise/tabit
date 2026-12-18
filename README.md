@@ -65,6 +65,7 @@ Commercial expense-splitting apps can change the rules overnight. Free tiers get
 - [x] Self-hostable
 - [x] Magic link authentication (no passwords to manage)
 - [x] Your data stays on your server
+- [x] Export all your data (profile → **Download my data**): a ZIP with a complete JSON file and a Splitwise-format CSV per tab, which imports back into Tab It or any app that reads Splitwise files. One tab can be exported as CSV from its Manage page.
 
 ## Use Tab It from AI apps (MCP)
 

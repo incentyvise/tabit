@@ -10,6 +10,7 @@ import { resolveCorsOrigins } from "shared";
 import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
+import { mountExport } from "./export.js";
 
 const app = new Hono();
 
@@ -44,6 +45,8 @@ const appCors = cors({
     "Origin",
     "X-Requested-With",
   ],
+  // Export downloads name their file here.
+  exposeHeaders: ["Content-Disposition"],
 });
 
 app.use("*", (c, next) => (isMcpPublicPath(c.req.path) ? next() : appCors(c, next)));
@@ -89,6 +92,7 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 mountMcp(app);
+mountExport(app);
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 

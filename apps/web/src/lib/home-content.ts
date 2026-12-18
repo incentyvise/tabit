@@ -27,6 +27,11 @@ export const faqs = [
       "Yes. Export your expenses from Splitwise as a CSV file and import it into Tab It. Your history comes with you, and friends who haven't signed up yet can be added as placeholders, so nobody has to join first.",
   },
   {
+    question: "Can I export my data from Tab It?",
+    answer:
+      "Yes, all of it, for free, whenever you want. Download your data from your profile to get every tab, expense, payment, recurring bill and edit as a JSON file, plus a spreadsheet for each tab in Splitwise's format. You can also download a single tab as a CSV from its Manage tab page.",
+  },
+  {
     question: "Is Tab It open source? Can I self-host it?",
     answer:
       "Yes. The full source code is on GitHub. You can read it, audit it, contribute to it, or run your own instance on your own server so your expense data never leaves your infrastructure.",
@@ -118,6 +123,11 @@ export const featureGroups = [
         title: "Edit history",
         description:
           "See who changed an expense, and when. Restore one that was deleted by mistake.",
+      },
+      {
+        title: "Export everything",
+        description:
+          "Download all your tabs as JSON and spreadsheets, free, whenever you like.",
       },
     ],
   },

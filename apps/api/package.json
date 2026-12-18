@@ -23,6 +23,7 @@
     "otel": "workspace:*",
     "queue": "workspace:*",
     "rpc": "workspace:*",
+    "services": "workspace:*",
     "shared": "workspace:*"
   },
   "devDependencies": {

@@ -43,8 +43,9 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 - **Social:** friend requests by username, friend QR/link, tab invites by username or link/QR, pokes, payment reminders, emoji reactions.
 - **History:** audit logs on every expense and settlement; global Activity feed.
 - **Import:** Splitwise CSV import into a group tab (map people to members or placeholders, duplicate detection, preview).
+- **Export:** "Download my data" on `/me` (ZIP: complete `tabit-data.json` + a Splitwise-format CSV per tab + README), and "Download CSV" for one tab on its Manage page. The CSVs re-import with the Splitwise importer.
 - **Platform:** installable PWA, web push (with Accept/Reject actions for requests), realtime via Socket.IO, app badge, periodic background sync, offline read cache (IndexedDB), update prompt.
-- **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, friend QR, bust cache.
+- **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, connected apps, data export, friend QR, bust cache.
 - **Onboarding:** `/welcome`, invite previews, guided first tab, install and notification steps per device, getting-started checklist.
 - **AI apps:** MCP server with OAuth; manage access under **Connected apps** on `/me` (see the root README).
 - **Ops:** admin console (`admin.tabit.in`) with funnel, users, tabs, queue, AI usage, system health.
