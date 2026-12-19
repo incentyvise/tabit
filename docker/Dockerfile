@@ -10,7 +10,7 @@
 #
 # BuildKit runs a stage that several targets share only once per build.
 
-FROM node:26-alpine AS base
+FROM node:26.15.1-alpine AS base
 ENV PNPM_HOME="/pnpm" \
     PATH="/pnpm:$PATH" \
     CI=true \
@@ -54,7 +54,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --store-dir /pnpm/store
 
 # Shared by the api and workers images, so its layers are written once.
-FROM node:26-alpine AS server-runtime
+FROM node:26.15.1-alpine AS server-runtime
 RUN apk add --no-cache tini
 COPY --from=doppler /bin/doppler /usr/local/bin/doppler
 # Fail at build time, not at container start, if the binary is missing or built for another platform.
