@@ -13,13 +13,14 @@
     "db:migrate": "doppler run -- drizzle-kit migrate",
     "db:migrate:prod": "doppler run -- drizzle-kit migrate",
     "db:push": "doppler run -- drizzle-kit push",
-    "db:studio": "doppler run -- drizzle-kit studio"
+    "db:studio": "doppler run -- drizzle-kit studio",
+    "migrations:check": "export DATABASE_URL=\"${DATABASE_URL:-postgres://localhost/unused}\" && drizzle-kit check && drizzle-kit generate && git diff --quiet --exit-code -- drizzle && test -z \"$(git ls-files --others --exclude-standard -- drizzle)\" || { echo \"Schema and migrations are out of sync: commit the generated migration (pnpm db:generate).\" >&2; exit 1; }"
   },
   "dependencies": {
+    "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
-    "shared": "workspace:*",
     "pg": "^8.13.0",
-    "drizzle-kit": "^0.31.11"
+    "shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

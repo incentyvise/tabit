@@ -39,7 +39,8 @@
     "db:push": "turbo db:push",
     "dev:admin": "turbo dev --filter=admin",
     "start:admin": "pnpm --filter=admin start",
-    "build:admin": "turbo build --filter=admin"
+    "build:admin": "turbo build --filter=admin",
+    "db:check": "turbo build --filter=db && pnpm --filter db migrations:check"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.6",
