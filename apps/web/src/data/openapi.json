@@ -1,0 +1,3909 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tab API",
+    "version": "1.0.0",
+    "summary": "Read-only API for a person's shared expenses, with a change feed and webhooks.",
+    "description": "Read access to a person's shared-expense ledger, for apps that mirror it (budgeting tools and the like).\n\n**Conventions**\n\n- **Money** is a decimal string in the tab's currency (`\"1210.00\"`), next to an ISO 4217 `currency`. Never a float. A balance is the caller's net: positive means they are owed.\n- **Dates** are `YYYY-MM-DD` in the user's timezone (see `GET /me`); **timestamps** are RFC 3339 UTC.\n- **Ids** are opaque and never reused. **Cursors** are opaque too: pass them back unchanged.\n- **Pagination**: `limit` (default 50, max 200) and `cursor`; `nextCursor` is null on the last page.\n- **Versions**: every expense, settlement and tab has a `version` that changes whenever the caller would see a difference.\n- **Names** (tabs, people) are live display names. Look them up when you show them; do not store them.\n- **Caching**: GET responses carry an `ETag`; send `If-None-Match` to get `304`.\n- **Errors**: `{ \"error\": { \"code\", \"message\", \"requestId\" } }` with the matching HTTP status. Branch on `code`.\n- **Rate limits**: per user and app, advertised in `RateLimit-Policy` and `RateLimit`. Over the limit: `429` with `Retry-After`.\n\n**Staying in sync**: read each tab's ledger, keep `changesCursor` from the first page, then follow `GET /changes` from it. Use a webhook only as a wake-up signal. If the feed answers `410 cursor_expired`, read the ledgers again.\n\n**Authentication** is OAuth 2.1: authorization code with PKCE, dynamic client registration, refresh tokens. Discovery: `/.well-known/oauth-authorization-server/api/auth`. A token only ever sees tabs its user belongs to; anything else is `404`.",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "identifier": "AGPL-3.0-only"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.tabit.in/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Identity",
+      "description": "Who the token acts for."
+    },
+    {
+      "name": "Tabs",
+      "description": "Group tabs and 1:1 tabs, with balances."
+    },
+    {
+      "name": "Ledger",
+      "description": "Expenses and settlements of one tab, as one ordered stream."
+    },
+    {
+      "name": "Expenses",
+      "description": "Expense detail: who owes and who paid how much."
+    },
+    {
+      "name": "Settlements",
+      "description": "Settlement detail."
+    },
+    {
+      "name": "Sync",
+      "description": "The change feed for incremental sync."
+    },
+    {
+      "name": "Webhooks",
+      "description": "A wake-up signal so clients do not have to poll."
+    }
+  ],
+  "security": [
+    {
+      "oauth2": []
+    }
+  ],
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "operationId": "getOpenApiDocument",
+        "summary": "This document",
+        "tags": [
+          "Identity"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "The signed-in user",
+        "description": "Who the access token acts for. The same person is marked `isMe` in every tab.",
+        "tags": [
+          "Identity"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tabs:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                },
+                "example": {
+                  "id": "usr_Lm4xR8vNc2",
+                  "name": "Asha Mehta",
+                  "currency": "INR",
+                  "timezone": "Asia/Kolkata"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tabs": {
+      "get": {
+        "operationId": "listTabs",
+        "summary": "List tabs",
+        "description": "The caller's tabs, newest first. **Group tabs only unless you pass `includeDirect=true`**, which adds 1:1 tabs with friends (`kind: direct`). Names are live display names: do not store them.",
+        "tags": [
+          "Tabs"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tabs:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "includeDirect",
+            "in": "query",
+            "required": false,
+            "description": "Include 1:1 tabs with friends (`kind: direct`). Defaults to false: only group tabs are listed unless you ask.",
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "description": "Tabs cannot be archived yet: `true` lists none.",
+            "schema": {
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size. Default 50, maximum 200.",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque. Pass it back unchanged.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of tabs.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "tab_5Hj7cB2nQe",
+                      "name": "Goa trip",
+                      "kind": "group",
+                      "currency": "INR",
+                      "memberCount": 3,
+                      "expenseCount": 18,
+                      "lastActivity": "2026-12-15T18:42:10.000Z",
+                      "balance": "2800.00",
+                      "archived": false
+                    },
+                    {
+                      "id": "tab_1Bw9eTz4Ls",
+                      "name": "Flat 4B",
+                      "kind": "group",
+                      "currency": "INR",
+                      "memberCount": 4,
+                      "expenseCount": 212,
+                      "lastActivity": "2026-12-19T07:12:44.000Z",
+                      "balance": "-640.50",
+                      "archived": false
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}": {
+      "get": {
+        "operationId": "getTab",
+        "summary": "Get a tab",
+        "description": "One tab with everyone in it and each person's balance. Someone who is not a member gets 404.",
+        "tags": [
+          "Tabs"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tabs:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tab.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tab"
+                },
+                "example": {
+                  "id": "tab_5Hj7cB2nQe",
+                  "name": "Goa trip",
+                  "kind": "group",
+                  "currency": "INR",
+                  "memberCount": 3,
+                  "expenseCount": 18,
+                  "lastActivity": "2026-12-15T18:42:10.000Z",
+                  "balance": "2800.00",
+                  "archived": false,
+                  "members": [
+                    {
+                      "participantId": "pt_asha",
+                      "name": "You",
+                      "isMe": true,
+                      "kind": "member",
+                      "balance": "2800.00"
+                    },
+                    {
+                      "participantId": "pt_ravi",
+                      "name": "Ravi",
+                      "isMe": false,
+                      "kind": "member",
+                      "balance": "-1400.00"
+                    },
+                    {
+                      "participantId": "pt_meera",
+                      "name": "Meera",
+                      "isMe": false,
+                      "kind": "placeholder",
+                      "balance": "-1400.00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tab not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}/ledger": {
+      "get": {
+        "operationId": "getTabLedger",
+        "summary": "Tab ledger",
+        "description": "Expenses and settlements that involve the caller, in one stream ordered by date, then type (expenses first), then id; the order never changes, so a cursor never skips or repeats an item. `balanceAsOf.amount` plus the effect of every item from `from` onward equals `balance`. Deleted items are not listed: read tombstones from `GET /changes`.",
+        "tags": [
+          "Ledger"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "expenses:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day to include; also yields `balanceAsOf`.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day to include. `balance` stays the balance now.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size. Default 50, maximum 200.",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque. Pass it back unchanged.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the ledger.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ledger"
+                },
+                "example": {
+                  "tab": {
+                    "id": "tab_5Hj7cB2nQe",
+                    "name": "Goa trip",
+                    "kind": "group",
+                    "currency": "INR"
+                  },
+                  "balance": "2800.00",
+                  "balanceAsOf": {
+                    "date": "2026-12-14",
+                    "amount": "0.00"
+                  },
+                  "changesCursor": "184233",
+                  "items": [
+                    {
+                      "type": "settlement",
+                      "id": "set_3Zp8wLn1Ra",
+                      "version": "a91f03c6d7e4b258",
+                      "date": "2026-12-15",
+                      "amount": "1400.00",
+                      "currency": "INR",
+                      "from": {
+                        "participantId": "pt_ravi",
+                        "name": "Ravi",
+                        "isMe": false
+                      },
+                      "to": {
+                        "participantId": "pt_asha",
+                        "name": "You",
+                        "isMe": true
+                      },
+                      "note": "UPI",
+                      "deleted": false
+                    },
+                    {
+                      "type": "expense",
+                      "id": "exp_9Qk2mT7xVd",
+                      "version": "4c1e9a07b2d3f580",
+                      "date": "2026-12-14",
+                      "description": "Dinner at Fisherman's Wharf",
+                      "total": "4200.00",
+                      "currency": "INR",
+                      "paidBy": {
+                        "participantId": "pt_asha",
+                        "name": "You",
+                        "isMe": true
+                      },
+                      "myShare": "1400.00",
+                      "splitType": "equal",
+                      "deleted": false
+                    }
+                  ],
+                  "nextCursor": "p_eyJvIjoyfQ"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tab not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expenses/{expenseId}": {
+      "get": {
+        "operationId": "getExpense",
+        "summary": "Get an expense",
+        "description": "Everything in the ledger item plus who owes and who paid how much. Replaces the MCP tool `get_expense_breakdown`. A deleted expense, or one in a tab the caller is not in, is 404.",
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "expenses:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expenseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The expense.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseDetail"
+                },
+                "example": {
+                  "type": "expense",
+                  "id": "exp_9Qk2mT7xVd",
+                  "version": "4c1e9a07b2d3f580",
+                  "date": "2026-12-14",
+                  "description": "Dinner at Fisherman's Wharf",
+                  "total": "4200.00",
+                  "currency": "INR",
+                  "paidBy": {
+                    "participantId": "pt_asha",
+                    "name": "You",
+                    "isMe": true
+                  },
+                  "myShare": "1400.00",
+                  "splitType": "equal",
+                  "deleted": false,
+                  "tab": {
+                    "id": "tab_5Hj7cB2nQe",
+                    "name": "Goa trip"
+                  },
+                  "createdAt": "2026-12-14T20:31:05.000Z",
+                  "updatedAt": "2026-12-14T20:31:05.000Z",
+                  "createdBy": {
+                    "participantId": "pt_asha",
+                    "name": "You",
+                    "isMe": true
+                  },
+                  "category": null,
+                  "notes": null,
+                  "receipt": null,
+                  "shares": [
+                    {
+                      "participantId": "pt_asha",
+                      "name": "You",
+                      "isMe": true,
+                      "amount": "1400.00"
+                    },
+                    {
+                      "participantId": "pt_ravi",
+                      "name": "Ravi",
+                      "isMe": false,
+                      "amount": "1400.00"
+                    },
+                    {
+                      "participantId": "pt_meera",
+                      "name": "Meera",
+                      "isMe": false,
+                      "amount": "1400.00"
+                    }
+                  ],
+                  "payers": [
+                    {
+                      "participantId": "pt_asha",
+                      "name": "You",
+                      "isMe": true,
+                      "amount": "4200.00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Expense not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/expenses:batchGet": {
+      "post": {
+        "operationId": "batchGetExpenses",
+        "summary": "Get several expenses",
+        "description": "Up to 50 expenses in one call, for lists that show a split per row. Ids that do not exist, or that the caller cannot see, come back in `missing`. Order follows the request. This is a read: it is safe to retry.",
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "expenses:read"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "Expense ids, at most 50."
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ids": [
+                  "exp_9Qk2mT7xVd",
+                  "exp_gone000000"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The expenses found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseBatch"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "type": "expense",
+                      "id": "exp_9Qk2mT7xVd",
+                      "version": "4c1e9a07b2d3f580",
+                      "date": "2026-12-14",
+                      "description": "Dinner at Fisherman's Wharf",
+                      "total": "4200.00",
+                      "currency": "INR",
+                      "paidBy": {
+                        "participantId": "pt_asha",
+                        "name": "You",
+                        "isMe": true
+                      },
+                      "myShare": "1400.00",
+                      "splitType": "equal",
+                      "deleted": false,
+                      "tab": {
+                        "id": "tab_5Hj7cB2nQe",
+                        "name": "Goa trip"
+                      },
+                      "createdAt": "2026-12-14T20:31:05.000Z",
+                      "updatedAt": "2026-12-14T20:31:05.000Z",
+                      "createdBy": {
+                        "participantId": "pt_asha",
+                        "name": "You",
+                        "isMe": true
+                      },
+                      "category": null,
+                      "notes": null,
+                      "receipt": null,
+                      "shares": [
+                        {
+                          "participantId": "pt_asha",
+                          "name": "You",
+                          "isMe": true,
+                          "amount": "1400.00"
+                        },
+                        {
+                          "participantId": "pt_ravi",
+                          "name": "Ravi",
+                          "isMe": false,
+                          "amount": "1400.00"
+                        },
+                        {
+                          "participantId": "pt_meera",
+                          "name": "Meera",
+                          "isMe": false,
+                          "amount": "1400.00"
+                        }
+                      ],
+                      "payers": [
+                        {
+                          "participantId": "pt_asha",
+                          "name": "You",
+                          "isMe": true,
+                          "amount": "4200.00"
+                        }
+                      ]
+                    }
+                  ],
+                  "missing": [
+                    "exp_gone000000"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/settlements/{settlementId}": {
+      "get": {
+        "operationId": "getSettlement",
+        "summary": "Get a settlement",
+        "tags": [
+          "Settlements"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "expenses:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "settlementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The settlement.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementDetail"
+                },
+                "example": {
+                  "type": "settlement",
+                  "id": "set_3Zp8wLn1Ra",
+                  "version": "a91f03c6d7e4b258",
+                  "date": "2026-12-15",
+                  "amount": "1400.00",
+                  "currency": "INR",
+                  "from": {
+                    "participantId": "pt_ravi",
+                    "name": "Ravi",
+                    "isMe": false
+                  },
+                  "to": {
+                    "participantId": "pt_asha",
+                    "name": "You",
+                    "isMe": true
+                  },
+                  "note": "UPI",
+                  "deleted": false,
+                  "tab": {
+                    "id": "tab_5Hj7cB2nQe",
+                    "name": "Goa trip"
+                  },
+                  "createdAt": "2026-12-15T18:42:10.000Z",
+                  "updatedAt": "2026-12-15T18:42:10.000Z"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Settlement not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/changes": {
+      "get": {
+        "operationId": "listChanges",
+        "summary": "Change feed",
+        "description": "What changed in the caller's tabs since `cursor`, one entry per entity in its latest state. Without `cursor` it returns no items and a `nextCursor` meaning \"now\". Deletions are tombstones (`op: deleted`), and so is losing access to a tab (`kind: tab`, `op: deleted`). The caller's own changes are included: de-duplicate by `id` and `version`. Expense and settlement entries need the `expenses:read` scope. A cursor older than the retained history returns `410` with `cursor_expired`.",
+        "tags": [
+          "Sync"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "tabs:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque. Pass it back unchanged.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size. Default 50, maximum 200.",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of changes.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "kind": "expense",
+                      "op": "created",
+                      "id": "exp_9Qk2mT7xVd",
+                      "tabId": "tab_5Hj7cB2nQe",
+                      "version": "4c1e9a07b2d3f580",
+                      "occurredAt": "2026-12-14T20:31:05.000Z"
+                    },
+                    {
+                      "kind": "settlement",
+                      "op": "created",
+                      "id": "set_3Zp8wLn1Ra",
+                      "tabId": "tab_5Hj7cB2nQe",
+                      "version": "a91f03c6d7e4b258",
+                      "occurredAt": "2026-12-15T18:42:10.000Z"
+                    },
+                    {
+                      "kind": "expense",
+                      "op": "deleted",
+                      "id": "exp_7Rt1uYb5Hc",
+                      "tabId": "tab_5Hj7cB2nQe",
+                      "version": null,
+                      "occurredAt": "2026-12-16T08:03:51.000Z"
+                    }
+                  ],
+                  "nextCursor": "184251",
+                  "hasMore": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The cursor is older than the retained history. Do a full resync.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "cursor_expired",
+                    "message": "That cursor is older than the change feed keeps. Read the ledgers again.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/subscription": {
+      "put": {
+        "operationId": "putWebhookSubscription",
+        "summary": "Create or update the webhook subscription",
+        "description": "One subscription per user and app; saving again updates it and re-enables a disabled one. Before anything is stored, Tab POSTs a signed `verification` event to the URL, which must answer `2xx` with `{ \"challenge\": <the challenge> }` within 5 seconds. `secret` is returned only on creation. Deliveries carry no personal data: fetch details with the API.",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "description": "HTTPS URL on a host registered for your OAuth client. Must answer the verification challenge."
+                  },
+                  "events": {
+                    "description": "Event types to receive. Defaults to all.",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "expense.created",
+                        "expense.updated",
+                        "expense.deleted",
+                        "settlement.created",
+                        "settlement.updated",
+                        "settlement.deleted",
+                        "tab.created",
+                        "tab.updated",
+                        "tab.deleted"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "url": "https://example.com/hooks/tab",
+                "events": [
+                  "expense.created",
+                  "expense.updated",
+                  "expense.deleted"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated. `secret` is null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSubscriptionSaved"
+                },
+                "example": {
+                  "id": "whs_2Dv6yKf9Pt",
+                  "url": "https://example.com/hooks/tab",
+                  "events": [
+                    "expense.created",
+                    "expense.updated",
+                    "expense.deleted"
+                  ],
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "secret": null
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created. Includes the signing `secret`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSubscriptionSaved"
+                },
+                "example": {
+                  "id": "whs_2Dv6yKf9Pt",
+                  "url": "https://example.com/hooks/tab",
+                  "events": [
+                    "expense.created",
+                    "expense.updated",
+                    "expense.deleted"
+                  ],
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "secret": "whsec_4b1f0c9d2a7e83165fd0b6c2a9e47d31"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getWebhookSubscription",
+        "summary": "Get the webhook subscription",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "An `ETag` from an earlier response.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The subscription.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSubscription"
+                },
+                "example": {
+                  "id": "whs_2Dv6yKf9Pt",
+                  "url": "https://example.com/hooks/tab",
+                  "events": [
+                    "expense.created",
+                    "expense.updated",
+                    "expense.deleted"
+                  ],
+                  "status": "active",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "lastDeliveryAt": "2026-12-15T18:42:11.000Z",
+                  "lastStatus": "succeeded"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` matched the current `ETag`."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subscription not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhookSubscription",
+        "summary": "Delete the webhook subscription",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subscription not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/subscription/rotate-secret": {
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "summary": "Rotate the signing secret",
+        "description": "The old secret stops working at once.",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSecret"
+                },
+                "example": {
+                  "secret": "whsec_9e03a7d5c1b84f26a0d7e35b8c1f4a62"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subscription not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/deliveries": {
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "summary": "Delivery log",
+        "description": "Recent deliveries, newest first (kept for 14 days). One delivery is one attempt sequence for a batch of events, so `eventId` is the batch's id, not the id of each event inside it.",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "webhooks:manage"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size. Default 50, maximum 200.",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque. Pass it back unchanged.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of deliveries.",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookDeliveryPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "dlv_8Fq3sXe6Wm",
+                      "eventId": "evt_3f9a1c0b7d2e4a6f8b1c5d9e",
+                      "tabId": "tab_5Hj7cB2nQe",
+                      "status": "succeeded",
+                      "attempts": 1,
+                      "lastStatusCode": 200,
+                      "lastError": null,
+                      "createdAt": "2026-12-15T18:42:11.000Z"
+                    },
+                    {
+                      "id": "dlv_1Ka5vNj2Gd",
+                      "eventId": "evt_a07be14c92d85f3016e8b2c7",
+                      "tabId": "tab_5Hj7cB2nQe",
+                      "status": "retrying",
+                      "attempts": 3,
+                      "lastStatusCode": 503,
+                      "lastError": "HTTP 503",
+                      "createdAt": "2026-12-14T20:31:06.000Z"
+                    }
+                  ],
+                  "nextCursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter or the body is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_request",
+                    "message": "Invalid request.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "issues": [
+                        {
+                          "path": "limit",
+                          "message": "Too big: expected number to be <=200"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token, or the user disconnected the app.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "Missing or invalid access token.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token lacks the scope this endpoint needs.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WwwAuthenticate"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_scope",
+                    "message": "This token cannot do that.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+                    "details": {
+                      "requiredScopes": [
+                        "expenses:read"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Subscription not found, or not visible to the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "Not found.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded. See `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limited",
+                    "message": "Too many requests. Retry after 12 seconds.",
+                    "requestId": "req_Kq7mX2vTn9Lb4Hs1"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "event": {
+      "post": {
+        "operationId": "receiveWebhookEvent",
+        "summary": "An event Tab sends to your webhook URL",
+        "description": "Signed with `Tab-Signature: t=<unix>,v1=<hex HMAC-SHA256 of \"<t>.<raw body>\">`. Answer `2xx` quickly and do the work afterwards. Any other status is retried with exponential backoff for about 24 hours; `410` deletes the subscription. Events carry ids and versions only, never names or amounts: fetch details with the API. De-duplicate on `id` (also the `Tab-Event-Id` header).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookEvent"
+              },
+              "example": {
+                "id": "evt_3f9a1c0b7d2e4a6f8b1c5d9e",
+                "type": "expense.updated",
+                "createdAt": "2026-12-15T18:42:11.000Z",
+                "data": {
+                  "tabId": "tab_5Hj7cB2nQe",
+                  "entityId": "exp_9Qk2mT7xVd",
+                  "version": "4c1e9a07b2d3f580"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Person": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Person",
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The person within the tab. Null only when it can no longer be resolved."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name, resolved live. The caller is always \"You\"."
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "participantId",
+          "name",
+          "isMe"
+        ],
+        "additionalProperties": false
+      },
+      "Me": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Me",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "ISO 4217 currency code."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user's default currency, when set."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone used for calendar dates. UTC when the user has not set one."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "timezone"
+        ],
+        "additionalProperties": false
+      },
+      "TabSummary": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/TabSummary",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "name": {
+            "type": "string",
+            "description": "Live display name. For a direct tab, the friend's name."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "group",
+              "direct"
+            ],
+            "description": "`direct` is a 1:1 tab with a friend."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expenseCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lastActivity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "RFC 3339 instant, UTC."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Newest expense or settlement; null for an empty tab."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The caller's net in this tab. Positive: they are owed. Negative: they owe."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Tabs cannot be archived yet, so this is always false."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "currency",
+          "memberCount",
+          "expenseCount",
+          "lastActivity",
+          "balance",
+          "archived"
+        ],
+        "additionalProperties": false
+      },
+      "TabMember": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/TabMember",
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "name": {
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "member",
+              "placeholder"
+            ],
+            "description": "A placeholder is a person without a Tab account."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "That person's net in the tab. Positive: they are owed."
+          }
+        },
+        "required": [
+          "participantId",
+          "name",
+          "isMe",
+          "kind",
+          "balance"
+        ],
+        "additionalProperties": false
+      },
+      "Tab": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Tab",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "name": {
+            "type": "string",
+            "description": "Live display name. For a direct tab, the friend's name."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "group",
+              "direct"
+            ],
+            "description": "`direct` is a 1:1 tab with a friend."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "memberCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expenseCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lastActivity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "RFC 3339 instant, UTC."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Newest expense or settlement; null for an empty tab."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The caller's net in this tab. Positive: they are owed. Negative: they owe."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Tabs cannot be archived yet, so this is always false."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabMember"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "currency",
+          "memberCount",
+          "expenseCount",
+          "lastActivity",
+          "balance",
+          "archived",
+          "members"
+        ],
+        "additionalProperties": false
+      },
+      "TabList": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/TabList",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabSummary"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque. Pass it back unchanged."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "LedgerExpense": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/LedgerExpense",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "expense"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day, YYYY-MM-DD, in the viewer's timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "paidBy": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "myShare": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The caller's part of the total. \"0.00\" when they paid but are not in the split."
+          },
+          "splitType": {
+            "type": "string",
+            "description": "How the expense is divided, e.g. `equal`, `exact`, `percentage`, `shares`."
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": false,
+            "description": "Always false here. Deletions arrive as tombstones in the change feed."
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version",
+          "date",
+          "description",
+          "total",
+          "currency",
+          "paidBy",
+          "myShare",
+          "splitType",
+          "deleted"
+        ],
+        "additionalProperties": false
+      },
+      "LedgerSettlement": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/LedgerSettlement",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "settlement"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day, YYYY-MM-DD, in the viewer's timezone."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "from": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version",
+          "date",
+          "amount",
+          "currency",
+          "from",
+          "to",
+          "note",
+          "deleted"
+        ],
+        "additionalProperties": false
+      },
+      "LedgerItem": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/LedgerItem",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LedgerExpense"
+          },
+          {
+            "$ref": "#/components/schemas/LedgerSettlement"
+          }
+        ]
+      },
+      "Ledger": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Ledger",
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "group",
+                  "direct"
+                ],
+                "description": "`direct` is a 1:1 tab with a friend."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "ISO 4217 currency code."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The caller's balance now."
+          },
+          "balanceAsOf": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Calendar day, YYYY-MM-DD, in the viewer's timezone."
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$",
+                    "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+                  }
+                },
+                "required": [
+                  "date",
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The balance before `from` (events dated strictly earlier). Null when `from` is omitted. `balanceAsOf.amount` plus the effect of every item from `from` on equals `balance`."
+          },
+          "changesCursor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Position of the change feed read before this snapshot. Start `GET /changes` from the one on the first page; anything that changed since is delivered again."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerItem"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque. Pass it back unchanged."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tab",
+          "balance",
+          "balanceAsOf",
+          "changesCursor",
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "ExpenseDetail": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ExpenseDetail",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "expense"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day, YYYY-MM-DD, in the viewer's timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "paidBy": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "myShare": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The caller's part of the total. \"0.00\" when they paid but are not in the split."
+          },
+          "splitType": {
+            "type": "string",
+            "description": "How the expense is divided, e.g. `equal`, `exact`, `percentage`, `shares`."
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": false,
+            "description": "Always false here. Deletions arrive as tombstones in the change feed."
+          },
+          "tab": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Person"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who entered it, when known."
+          },
+          "category": {
+            "description": "Reserved: Tab has no categories yet, always null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Reserved: Tab has no notes yet, always null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reserved: Tab has no receipts yet, always null."
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "participantId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Opaque identifier. Never reused."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The person within the tab. Null only when it can no longer be resolved."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Display name, resolved live. The caller is always \"You\"."
+                },
+                "isMe": {
+                  "type": "boolean"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+                }
+              },
+              "required": [
+                "participantId",
+                "name",
+                "isMe",
+                "amount"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who owes how much. Amounts sum to `total`."
+          },
+          "payers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "participantId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Opaque identifier. Never reused."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The person within the tab. Null only when it can no longer be resolved."
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Display name, resolved live. The caller is always \"You\"."
+                },
+                "isMe": {
+                  "type": "boolean"
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$",
+                  "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+                }
+              },
+              "required": [
+                "participantId",
+                "name",
+                "isMe",
+                "amount"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who paid how much. Amounts sum to `total`."
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version",
+          "date",
+          "description",
+          "total",
+          "currency",
+          "paidBy",
+          "myShare",
+          "splitType",
+          "deleted",
+          "tab",
+          "createdAt",
+          "updatedAt",
+          "createdBy",
+          "category",
+          "notes",
+          "receipt",
+          "shares",
+          "payers"
+        ],
+        "additionalProperties": false
+      },
+      "SettlementDetail": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/SettlementDetail",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "settlement"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day, YYYY-MM-DD, in the viewer's timezone."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "Decimal string in the tab's currency using its minor unit (\"1210.00\", \"1210\" for JPY). Never a float."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 currency code."
+          },
+          "from": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": false
+          },
+          "tab": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version",
+          "date",
+          "amount",
+          "currency",
+          "from",
+          "to",
+          "note",
+          "deleted",
+          "tab",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExpenseBatch": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ExpenseBatch",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpenseDetail"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Opaque identifier. Never reused."
+            },
+            "description": "Requested ids that do not exist or that the caller cannot see."
+          }
+        },
+        "required": [
+          "items",
+          "missing"
+        ],
+        "additionalProperties": false
+      },
+      "Change": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Change",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "settlement",
+              "tab"
+            ]
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "deleted"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "tabId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for `deleted`."
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          }
+        },
+        "required": [
+          "kind",
+          "op",
+          "id",
+          "tabId",
+          "version",
+          "occurredAt"
+        ],
+        "additionalProperties": false
+      },
+      "ChangesPage": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/ChangesPage",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Store this; it never goes backwards."
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Keep calling with `nextCursor` while true."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "hasMore"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookSubscription": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookSubscription",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "expense.created",
+                "expense.updated",
+                "expense.deleted",
+                "settlement.created",
+                "settlement.updated",
+                "settlement.deleted",
+                "tab.created",
+                "tab.updated",
+                "tab.deleted"
+              ]
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "failing",
+              "disabled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "lastDeliveryAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "RFC 3339 instant, UTC."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastStatus": {
+            "description": "`succeeded`, `retrying`, `failed`, … of the newest delivery.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "status",
+          "createdAt",
+          "lastDeliveryAt",
+          "lastStatus"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookSubscriptionSaved": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookSubscriptionSaved",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "expense.created",
+                "expense.updated",
+                "expense.deleted",
+                "settlement.created",
+                "settlement.updated",
+                "settlement.deleted",
+                "tab.created",
+                "tab.updated",
+                "tab.deleted"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "secret": {
+            "description": "The signing secret. Returned only when the subscription is created.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "events",
+          "createdAt",
+          "secret"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookSecret": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookSecret",
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookDelivery": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookDelivery",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque identifier. Never reused."
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "`Tab-Event-Id`, stable across retries."
+          },
+          "tabId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending`, `retrying`, `succeeded`, `failed`, `dropped` or `gone`."
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lastStatusCode": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          }
+        },
+        "required": [
+          "id",
+          "eventId",
+          "tabId",
+          "status",
+          "attempts",
+          "lastStatusCode",
+          "lastError",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookDeliveryPage": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookDeliveryPage",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookDelivery"
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque. Pass it back unchanged."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookEvent": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/WebhookEvent",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Same as the `Tab-Event-Id` header. De-duplicate on it."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense.created",
+              "expense.updated",
+              "expense.deleted",
+              "settlement.created",
+              "settlement.updated",
+              "settlement.deleted",
+              "tab.created",
+              "tab.updated",
+              "tab.deleted"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "RFC 3339 instant, UTC."
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "tabId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              "entityId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Opaque identifier. Never reused."
+              },
+              "version": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Opaque. Changes whenever the entity changes in a way the caller can see; equal versions mean nothing changed."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tabId",
+              "entityId",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "createdAt",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "#/components/schemas/Error",
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_request",
+                  "invalid_cursor",
+                  "unauthorized",
+                  "forbidden",
+                  "insufficient_scope",
+                  "not_found",
+                  "method_not_allowed",
+                  "conflict",
+                  "payload_too_large",
+                  "cursor_expired",
+                  "rate_limited",
+                  "internal_error"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "For humans. Do not parse it."
+              },
+              "requestId": {
+                "type": "string",
+                "description": "Quote it when reporting a problem. Also in `X-Request-Id`."
+              },
+              "details": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "Validator for `If-None-Match`.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "WwwAuthenticate": {
+        "description": "RFC 6750 challenge; includes `resource_metadata` for discovery and, for scope errors, the missing `scope`.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. The MCP scopes `tab:read` and `tab:write` do not apply to this API.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://api.tabit.in/api/auth/oauth2/authorize",
+            "tokenUrl": "https://api.tabit.in/api/auth/oauth2/token",
+            "refreshUrl": "https://api.tabit.in/api/auth/oauth2/token",
+            "scopes": {
+              "tabs:read": "Tabs",
+              "expenses:read": "Expenses",
+              "webhooks:manage": "Webhooks"
+            }
+          }
+        }
+      }
+    }
+  }
+}

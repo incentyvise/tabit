@@ -1,0 +1,57 @@
+---
+import { render } from "astro:content";
+import Callout from "@/components/docs/Callout.astro";
+import Json from "@/components/docs/Json.astro";
+import Docs from "@/layouts/Docs.astro";
+import { type Doc, docPath, getDocs } from "@/lib/docs";
+import { site } from "@/lib/config";
+import { isoDate } from "@/lib/blog";
+
+interface Props {
+  doc: Doc;
+}
+
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc);
+const path = docPath(doc.id);
+const sections = headings.filter(({ depth }) => depth === 2).map(({ slug, text }) => ({ slug, text }));
+const all = await getDocs();
+const index = all.findIndex((d) => d.id === doc.id);
+const previous = all[index - 1];
+const next = all[index + 1];
+---
+
+<Docs
+  title={`${doc.data.title} | Tab It API`}
+  description={doc.data.description}
+  path={path}
+  heading={doc.data.title}
+  lead={doc.data.description}
+  sections={sections}
+  updated={doc.data.updated}
+  jsonLd={{
+    "@type": "TechArticle",
+    headline: doc.data.title,
+    description: doc.data.description,
+    url: new URL(path, site.url).href,
+    dateModified: isoDate(doc.data.updated),
+    author: { "@type": "Person", name: site.creator.name },
+  }}
+>
+  <div class="prose"><Content components={{ Callout, Json }} /></div>
+
+  <nav aria-label="Pages" class="mt-16 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
+    {previous ? (
+      <a href={docPath(previous.id)} class="rounded-xl border border-line px-5 py-4 hover:bg-panel">
+        <span class="block text-xs text-muted">Previous</span>
+        <span class="mt-0.5 block font-semibold text-text">{previous.data.title}</span>
+      </a>
+    ) : <span />}
+    {next && (
+      <a href={docPath(next.id)} class="rounded-xl border border-line px-5 py-4 hover:bg-panel sm:text-right">
+        <span class="block text-xs text-muted">Next</span>
+        <span class="mt-0.5 block font-semibold text-text">{next.data.title}</span>
+      </a>
+    )}
+  </nav>
+</Docs>

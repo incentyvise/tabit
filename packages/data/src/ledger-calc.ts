@@ -36,6 +36,8 @@ export type LedgerExpense = {
   splitType: string;
   expenseDate: Date;
   deletedAt: Date | null;
+  /** Set by loaders that need it (REST detail, change ops). */
+  createdAt?: Date;
   splits: LedgerSplit[];
 };
 
@@ -48,6 +50,7 @@ export type LedgerSettlement = {
   toParticipantId: string | null;
   amount: string;
   settlementDate: Date;
+  createdAt?: Date;
 };
 
 export type PersonRef = { participantId: string | null; name: string; isMe: boolean };
@@ -222,25 +225,35 @@ export function computeBalanceCents(
   return total;
 }
 
-/** Items on or after `from` (or all), involving the caller, oldest first. */
+/** Items dated from `from` to `to` inclusive (either may be omitted), involving the caller, oldest first. */
 export function buildItems(
   expenses: readonly LedgerExpense[],
   settlements: readonly LedgerSettlement[],
   ctx: LedgerContext,
   from?: string,
+  to?: string,
 ): LedgerItem[] {
+  const inRange = (date: string) => (from === undefined || date >= from) && (to === undefined || date <= to);
   const items: LedgerItem[] = [];
   for (const e of expenses) {
     if (e.deletedAt || !expenseInvolvesMe(e, ctx)) continue;
     const item = expenseItem(e, ctx);
-    if (from === undefined || item.date >= from) items.push(item);
+    if (inRange(item.date)) items.push(item);
   }
   for (const s of settlements) {
     if (!settlementInvolvesMe(s, ctx)) continue;
     const item = settlementItem(s, ctx);
-    if (from === undefined || item.date >= from) items.push(item);
+    if (inRange(item.date)) items.push(item);
   }
   return items.sort(compareItems);
+}
+
+/** How one ledger item moves the caller's balance, in cents (what `balanceAsOf` + items must add up to). */
+export function itemBalanceDeltaCents(item: LedgerItem): number {
+  if (item.type === "expense") {
+    return (item.paidBy.isMe ? toCents(item.total) : 0) - toCents(item.myShare);
+  }
+  return (item.from.isMe ? toCents(item.amount) : 0) - (item.to.isMe ? toCents(item.amount) : 0);
 }
 
 const TYPE_ORDER = { expense: 0, settlement: 1 } as const;

@@ -157,6 +157,8 @@ export type RawChange = {
   entityId: string;
   op: ChangeOp | "tab_deleted";
   subjectUserId: string | null;
+  /** When the writing transaction started (`now()`), the same instant a new row's own `createdAt` has. */
+  createdAt: Date;
 };
 
 /**
@@ -212,6 +214,7 @@ export async function listChangesForUser(input: {
       entityId: r.entityId,
       op: r.op as ChangeOp,
       subjectUserId: r.subjectUserId,
+      createdAt: r.createdAt,
     })),
     ...tombstones.map((t) => ({
       seq: t.seq,
@@ -220,6 +223,7 @@ export async function listChangesForUser(input: {
       entityId: t.tabId,
       op: "tab_deleted" as const,
       subjectUserId: t.userId,
+      createdAt: t.createdAt,
     })),
   ];
   merged.sort((a, b) => a.seq - b.seq);

@@ -13,5 +13,11 @@ export {
   type ConvertToTabInput,
 } from "./fx-rate.js";
 export { exportService } from "./export.js";
-export { webhookService, registerWebhookFanoutListener } from "./webhook.js";
+export {
+  webhookService,
+  registerWebhookFanoutListener,
+  WEBHOOK_EVENT_TYPES,
+  type WebhookEventType,
+  type WebhookEventV1,
+} from "./webhook.js";
 export { signWebhook, verifyWebhookSignature } from "./webhook-sign.js";

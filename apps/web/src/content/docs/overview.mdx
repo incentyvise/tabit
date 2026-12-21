@@ -1,0 +1,70 @@
+---
+title: "Tab API"
+description: "Read a person's shared expenses from your own app: tabs, balances, expenses and settlements, with a change feed and signed webhooks. REST, JSON and OAuth."
+order: 1
+group: Start
+updated: 2026-12-21
+---
+
+The Tab API gives an app read access to a person's tabs, balances, expenses and settlements, **after that person approves it**. It is built for apps that mirror or analyse a ledger: budgeting tools, spreadsheets, dashboards and your own scripts. It is free, and so is Tab It.
+
+- **REST and JSON.** Predictable URLs, standard status codes, an [OpenAPI 3.1 document](/docs/api/openapi.json) you can generate a client from.
+- **OAuth 2.1.** Authorization code with PKCE, dynamic client registration and refresh tokens. The same sign-in as the [MCP server](/mcp).
+- **Built for sync.** A [change feed](/docs/api/syncing) with deletions, versions on everything, and [webhooks](/docs/api/webhooks) so you do not have to poll.
+- **Read-only.** v1 cannot create or change expenses. Nothing here can move money.
+
+<Callout title="Base URL">
+`https://api.tabit.in/api/v1`. On a self-hosted Tab It it is `/api/v1` on your API's address.
+</Callout>
+
+## Make a first request
+
+Once you have an access token ([how to get one](/docs/api/authentication)):
+
+```bash
+curl https://api.tabit.in/api/v1/me \
+  -H "Authorization: Bearer $TAB_TOKEN"
+```
+
+```json
+{
+  "id": "usr_Lm4xR8vNc2",
+  "name": "Asha Mehta",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata"
+}
+```
+
+List the tabs, then read one tab's ledger:
+
+```bash
+curl "https://api.tabit.in/api/v1/tabs?includeDirect=true" -H "Authorization: Bearer $TAB_TOKEN"
+curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=50" -H "Authorization: Bearer $TAB_TOKEN"
+```
+
+## What you can read
+
+| Resource | Endpoints | Scope |
+| --- | --- | --- |
+| Account | [`GET /me`](/docs/api/reference#getMe) | `tabs:read` |
+| Tabs | [`GET /tabs`](/docs/api/reference#listTabs), [`GET /tabs/{tabId}`](/docs/api/reference#getTab) | `tabs:read` |
+| Ledger | [`GET /tabs/{tabId}/ledger`](/docs/api/reference#getTabLedger) | `tabs:read` |
+| Expenses | [`GET /expenses/{expenseId}`](/docs/api/reference#getExpense), [`POST /expenses:batchGet`](/docs/api/reference#batchGetExpenses) | `expenses:read` |
+| Settlements | [`GET /settlements/{settlementId}`](/docs/api/reference#getSettlement) | `expenses:read` |
+| Change feed | [`GET /changes`](/docs/api/reference#listChanges) | `tabs:read` |
+| Webhooks | [`/webhooks/subscription`](/docs/api/reference#putWebhookSubscription) and friends | `webhooks:manage` |
+
+## Good to know
+
+- **A token sees only what its user sees.** Tabs the person is not in do not exist as far as the API is concerned: they answer `404`, never `403`.
+- **Consent is checked on every request.** When the person disconnects your app in Tab It, its tokens and webhooks stop working at once.
+- **Names are live, and not for storing.** Display names change; look them up when you show them. Webhook payloads never contain them.
+- **Money is a decimal string** next to a currency code, never a float. See [Conventions](/docs/api/conventions).
+
+## Where to go next
+
+1. [Authentication](/docs/api/authentication): get a token.
+2. [Conventions](/docs/api/conventions), [Pagination](/docs/api/pagination), [Rate limits](/docs/api/rate-limits) and [Errors](/docs/api/errors).
+3. [Keeping a copy in sync](/docs/api/syncing), if you mirror a ledger.
+4. The [API reference](/docs/api/reference), for every endpoint.
+

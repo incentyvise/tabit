@@ -142,5 +142,18 @@ export {
 } from "./webhook.js";
 
 export { ledgerSync, LedgerSyncError } from "./ledger-sync.js";
-export type { TabLedger, ChangeEntry, ChangesPage, LedgerSyncErrorCode } from "./ledger-sync.js";
+export type {
+  TabLedger,
+  ChangeEntry,
+  ChangesPage,
+  LedgerSyncErrorCode,
+  TabSummary,
+  TabDetail,
+  ExpenseDetail,
+  SettlementDetail,
+} from "./ledger-sync.js";
+export { itemBalanceDeltaCents } from "./ledger-calc.js";
+export type { LedgerItem, PersonRef } from "./ledger-calc.js";
 export { getSafeHeadSeq, changeFeedSafetySeconds } from "./change-log.js";
+export { toApiChanges, tabVersion } from "./api-changes.js";
+export type { ApiChange } from "./api-changes.js";

@@ -1,0 +1,57 @@
+---
+title: "Pagination"
+description: "Page through tabs, ledgers, changes and deliveries with limit and cursor. Cursors are opaque and stay stable while data changes underneath."
+order: 2
+group: Concepts
+updated: 2026-12-21
+---
+
+List endpoints take two query parameters and return one field.
+
+| | |
+| --- | --- |
+| `limit` | Page size. Default `50`, maximum `200`. |
+| `cursor` | The `nextCursor` of the previous page. Leave it out for the first page. |
+| `nextCursor` | In the response. `null` means this was the last page. |
+
+```bash
+curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=100" \
+  -H "Authorization: Bearer $TAB_TOKEN"
+```
+
+```ts
+async function* ledgerPages(tabId: string) {
+  let cursor: string | null = null;
+  do {
+    const url = new URL(`https://api.tabit.in/api/v1/tabs/${tabId}/ledger`);
+    url.searchParams.set("limit", "200");
+    if (cursor) url.searchParams.set("cursor", cursor);
+    const page = await (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).json();
+    yield page;
+    cursor = page.nextCursor;
+  } while (cursor);
+}
+```
+
+## Cursors are stable
+
+A cursor marks a position in a sort order, not an offset. If expenses are added, edited or deleted while you page, you will not see an item twice or skip one that was already there, which an offset (`page=3`) cannot promise. Items that change after you passed them are the [change feed](/docs/api/syncing)'s job.
+
+Rules for cursors:
+
+- They are **opaque**. Never build, parse or compare them.
+- They belong to **the endpoint and filters that produced them**. Use a cursor only with the same endpoint and the same query parameters. One that cannot be read is `400 invalid_cursor`.
+- They are not for storing long term. The exception is the change feed, whose cursor is built to be kept: it expires only after the retention window, then answers `410 cursor_expired`.
+
+## Ordering
+
+| Endpoint | Order |
+| --- | --- |
+| `GET /tabs` | Newest tab first |
+| `GET /tabs/{tabId}/ledger` | Newest first, by date, then by creation |
+| `GET /changes` | Oldest first: the order things happened |
+| `GET /webhooks/deliveries` | Newest first |
+
+## The change feed is different
+
+`GET /changes` returns `hasMore` as well as `nextCursor`. **Keep calling while `hasMore` is true**, then store `nextCursor` and stop. Unlike a list, `nextCursor` is never `null`: it is where you pick up next time, even when the page was empty.

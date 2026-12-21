@@ -1,0 +1,19 @@
+---
+title: "Changelog"
+description: "What changed in the Tab API, newest first."
+order: 2
+group: More
+updated: 2026-12-21
+---
+
+Changes within v1 are additive; see [Versioning](/docs/api/conventions#versioning).
+
+## 2026-12-21: v1.0.0
+
+The first public release.
+
+- Read endpoints: `GET /me`, `/tabs`, `/tabs/{tabId}`, `/tabs/{tabId}/ledger`, `/expenses/{expenseId}`, `POST /expenses:batchGet`, `/settlements/{settlementId}`.
+- Change feed: `GET /changes`, with created, updated and deleted operations, tombstones, and `410` for expired cursors.
+- Webhooks: `PUT`, `GET` and `DELETE /webhooks/subscription`, `POST /webhooks/subscription/rotate-secret`, `GET /webhooks/deliveries`. One signed event per entity.
+- Scopes `tabs:read`, `expenses:read` and `webhooks:manage`.
+- OpenAPI 3.1 document at `/api/v1/openapi.json`.

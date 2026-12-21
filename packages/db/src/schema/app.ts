@@ -521,6 +521,8 @@ export const webhookSubscription = pgTable(
     failingSince: timestamp("failingSince"),
     disabledAt: timestamp("disabledAt"),
     disabledReason: text("disabledReason"),
+    /** Subscribed event types; null = all. */
+    events: text("events").array(),
   },
   (t) => [uniqueIndex("webhook_subscription_clientId_userId_uidx").on(t.clientId, t.userId)],
 );

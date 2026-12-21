@@ -1,0 +1,25 @@
+---
+interface Props {
+  method?: string;
+  status?: string;
+}
+
+const { method, status } = Astro.props;
+const methodTone: Record<string, string> = {
+  get: "bg-positive/15 text-positive",
+  post: "bg-brand/20 text-brand-text",
+  put: "bg-negative/15 text-negative",
+  delete: "bg-red-500/15 text-red-300",
+};
+const tone = method
+  ? (methodTone[method] ?? "bg-raised text-soft")
+  : status?.startsWith("2")
+    ? "bg-positive/15 text-positive"
+    : status?.startsWith("3")
+      ? "bg-raised text-soft"
+      : "bg-negative/15 text-negative";
+---
+
+<span class:list={["inline-flex min-w-12 items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold", tone]}>
+  {method ? method.toUpperCase() : status}
+</span>

@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "doppler run -- node dist/index.js",
     "start:prod": "node dist/index.js",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "openapi:generate": "UPDATE_OPENAPI=1 vitest run src/v1 -t \"OpenAPI snapshot\""
   },
   "dependencies": {
     "@better-auth/mcp": "1.7.28",
@@ -24,10 +25,12 @@
     "queue": "workspace:*",
     "rpc": "workspace:*",
     "services": "workspace:*",
-    "shared": "workspace:*"
+    "shared": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "ajv": "8.18.0",
     "tsx": "^4.19.0",
     "typescript": "^5.0.0"
   }

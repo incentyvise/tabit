@@ -1,0 +1,97 @@
+---
+title: "Keeping a copy in sync"
+description: "Mirror a person's ledger without gaps or duplicates: back-fill each tab, follow the change feed with a cursor, use webhooks as a wake-up signal, and recover when a cursor expires."
+order: 1
+group: Guides
+updated: 2026-12-21
+---
+
+If your app keeps its own copy of a ledger (a budgeting tool, a spreadsheet, a report), the recipe is always the same:
+
+1. **Back-fill:** read every tab's ledger, and remember where the change feed stood when you started.
+2. **Follow:** read the change feed from that point, and apply what it says.
+3. **Wake up:** let a [webhook](/docs/api/webhooks) tell you when to look, and keep a slow timer as a safety net.
+4. **Recover:** if the feed says your position is too old, start again from step 1.
+
+Do not poll ledgers to find changes. The feed is cheaper, shows **deletions** (a ledger cannot), and is what keeps you correct.
+
+## 1. Back-fill
+
+List the tabs, then page through each tab's ledger.
+
+```ts
+const tabs = await all("/tabs?includeDirect=true");   // follow nextCursor
+for (const tab of tabs) {
+  let first = true;
+  for await (const page of ledgerPages(tab.id)) {
+    if (first) { store.changesCursor ??= page.changesCursor; first = false; }
+    for (const item of page.items) store.upsert(tab.id, item);
+    store.setBalance(tab.id, page.balance);
+  }
+}
+```
+
+Each ledger page includes `changesCursor`: the position of the change feed **read before the data**. Keep the one from the **first page of the first tab** you read (the earliest). Anything that changed after that point is delivered again by the feed, so a change that lands while you are paging is never lost. It also means you may see an item twice: apply changes idempotently, by `id` and `version`.
+
+<Callout title="Direct tabs">
+`GET /tabs` lists only group tabs unless you pass `includeDirect=true`. Mirror 1:1 tabs too, or their balances will be missing.
+</Callout>
+
+## 2. Follow the feed
+
+```ts
+let cursor = store.changesCursor;
+for (;;) {
+  const page = await get(`/changes?cursor=${cursor}&limit=200`);
+  await apply(page.items);
+  cursor = page.nextCursor;
+  store.changesCursor = cursor;        // save after applying, so a crash re-reads rather than skips
+  if (!page.hasMore) break;
+}
+```
+
+Each change is small and says what happened to what:
+
+```json
+{ "kind": "expense", "op": "updated", "id": "exp_9Qk2mT7xVd", "tabId": "tab_5Hj7cB2nQe", "version": "4c1e9a07b2d3f580", "occurredAt": "2026-12-14T20:31:05.000Z" }
+```
+
+| `kind` | `op` | Do |
+| --- | --- | --- |
+| `expense`, `settlement` | `created`, `updated` | If your stored `version` differs, fetch it ([`batchGet`](/docs/api/reference#batchGetExpenses) for expenses, 50 at a time) and store it. |
+| `expense`, `settlement` | `deleted` | Remove it. It also means the person is **no longer involved** in it. There is no `version`. |
+| `tab` | `created` | The person joined this tab. Fetch the tab and back-fill its ledger. |
+| `tab` | `updated` | The tab's own details changed (its `currency` or `kind`). Refetch it. Renames and balance changes are **not** announced this way: names are live, and balances move with expenses and settlements. |
+| `tab` | `deleted` | The tab was deleted **or the person lost access**. Remove the tab and everything stored under its `tabId`. |
+
+A few things worth knowing:
+
+- **`created` and `updated` are hints, not a contract.** `created` means this feed had not mentioned the entity before your cursor; an expense you are newly added to, or one restored after a deletion, may arrive as `updated`. Handle both the same way: store what you fetch, keyed by `id`.
+- **One entry per entity.** Ten edits to an expense between your reads are one `updated`, with the latest `version`. An expense created and deleted in between is a `deleted` you may never have seen: removing something you do not have is fine.
+- **Balances.** A balance changes whenever an expense or settlement does, without a `tab` entry. After applying changes to a tab, refetch the tab for its `balance`. If you also keep your own running balance, compare it with the server's, and treat any difference as a reason to re-read that tab's ledger.
+- **Without a cursor**, `GET /changes` returns no items and a baseline `nextCursor`, for when you only want to follow from now on.
+- **Scopes.** Expense and settlement entries need `expenses:read`; without it you get tab entries only.
+
+## 3. Use a webhook to wake up
+
+Polling every few seconds wastes both our budgets. Register a [webhook](/docs/api/webhooks): it tells you a change happened, and you then run step 2. Treat it as a **hint, not a delivery guarantee**: the feed, not the webhook, is the source of truth. Keep a slow timer (every five minutes, say) that runs step 2 anyway, so a missed webhook costs minutes, not data.
+
+## Recovering
+
+The feed keeps changes for a limited time (at least 30 days, 90 by default). If you have not read it for longer, the cursor is gone and the API answers `410 cursor_expired`. Likewise, if your stored balances ever disagree with the server's, something was missed. In both cases:
+
+1. Run the back-fill again.
+2. Replace your stored data for each tab with what you read, and delete anything you stored that no longer comes back.
+3. Continue from the new `changesCursor`.
+
+Build the back-fill so that it can run at any time. Then recovery is not a special case, just something your app does.
+
+## Checklist
+
+- [ ] Idempotent apply: by `id`, skipping when the `version` is unchanged.
+- [ ] Cursor saved only after the changes were applied.
+- [ ] `hasMore` drives the loop, not an empty page.
+- [ ] `tab` / `deleted` removes the tab's data.
+- [ ] Names are looked up, not stored.
+- [ ] `410` and balance mismatches trigger a full back-fill.
+- [ ] `429` honours `Retry-After`.

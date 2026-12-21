@@ -197,6 +197,13 @@
       "when": 1797849581220,
       "tag": "0027_change_feed_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797857470127,
+      "tag": "0028_webhook_v1_format",
+      "breakpoints": true
     }
   ]
 }

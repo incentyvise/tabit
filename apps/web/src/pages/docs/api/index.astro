@@ -1,0 +1,8 @@
+---
+import { getEntry } from "astro:content";
+import DocPage from "@/components/docs/DocPage.astro";
+
+const doc = (await getEntry("docs", "overview"))!;
+---
+
+<DocPage doc={doc} />

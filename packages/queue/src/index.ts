@@ -35,4 +35,5 @@ export {
   getLastNotifiedSeq,
   markSeqsAnnounced,
   setLastNotifiedSeq,
+  initLastNotifiedSeq,
 } from "./webhooks.js";

@@ -3,6 +3,9 @@ import {
   oauthApp,
   user as userData,
   onChangesCommitted,
+  ledgerSync,
+  LedgerSyncError,
+  toApiChanges,
   getSafeHeadSeq,
   getFannedOutSeq,
   setFannedOutSeq,
@@ -15,12 +18,14 @@ import {
   enqueueWebhookFanout,
   filterUnannouncedSeqs,
   getLastNotifiedSeq,
+  initLastNotifiedSeq,
   markSeqsAnnounced,
   setLastNotifiedSeq,
   WEBHOOK_MAX_ATTEMPTS,
   type WebhookDeliveryJobData,
   type WebhookFanoutJobData,
 } from "queue";
+import { createHash } from "node:crypto";
 import { createId } from "shared";
 import { log, withSpan } from "otel";
 import { ok, err, type Result } from "./types.js";
@@ -55,11 +60,66 @@ export const DISABLE_AFTER_FAILING_MS = 3 * 24 * 60 * 60 * 1000;
 
 const isProduction = () => process.env.NODE_ENV === "production";
 
-export type WebhookEvent =
-  | { id: string; type: "tab.changed"; tabId: string; cursor: string; occurredAt: string }
-  | { id: string; type: "ping"; occurredAt: string }
-  /** Sent once when a URL is saved; the receiver must echo `challenge` in a JSON body. */
-  | { id: string; type: "verification"; challenge: string; occurredAt: string };
+/** Sent once when a URL is saved; the receiver must echo `challenge` in a JSON body. */
+export type WebhookEvent = { id: string; type: "verification"; challenge: string; occurredAt: string };
+
+/** Event types a v1 subscription can receive (`<kind>.<op>`). */
+export const WEBHOOK_EVENT_TYPES = [
+  "expense.created",
+  "expense.updated",
+  "expense.deleted",
+  "settlement.created",
+  "settlement.updated",
+  "settlement.deleted",
+  "tab.created",
+  "tab.updated",
+  "tab.deleted",
+] as const;
+export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+
+/** The REST API's per-entity event. Carries ids and a version only, never names or amounts. */
+export type WebhookEventV1 = {
+  id: string;
+  type: WebhookEventType;
+  createdAt: string;
+  data: { tabId: string; entityId: string; version: string | null };
+};
+
+/** Stable across retries and unique per change. */
+export function v1EventId(subscriptionId: string, kind: string, entityId: string, seq: string): string {
+  const h = createHash("sha256").update(`${subscriptionId}|${kind}|${entityId}|${seq}`).digest("hex");
+  return `evt_${h.slice(0, 24)}`;
+}
+
+/** Validates and normalises a subscription's `events`. Null means "all". */
+function normalizeEvents(events: unknown): Result<WebhookEventType[] | null> {
+  if (events === undefined || events === null) return ok(null);
+  const valid = `Valid events: ${WEBHOOK_EVENT_TYPES.join(", ")}`;
+  if (!Array.isArray(events) || events.length === 0) {
+    return err(`events must be a non-empty array of event types. ${valid}`, 400);
+  }
+  const unknown = events.filter((e) => typeof e !== "string" || !(WEBHOOK_EVENT_TYPES as readonly string[]).includes(e));
+  if (unknown.length > 0) return err(`Unknown event type(s): ${unknown.map(String).join(", ")}. ${valid}`, 400);
+  const uniq = WEBHOOK_EVENT_TYPES.filter((t) => events.includes(t));
+  return ok(uniq.length === WEBHOOK_EVENT_TYPES.length ? null : uniq);
+}
+
+function encodeDeliveryCursor(d: { createdAt: Date; id: string }): string {
+  return Buffer.from(JSON.stringify([d.createdAt.toISOString(), d.id])).toString("base64url");
+}
+
+function decodeDeliveryCursor(cursor: string): { createdAt: Date; id: string } | null {
+  try {
+    const v = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+    if (Array.isArray(v) && typeof v[0] === "string" && typeof v[1] === "string") {
+      const createdAt = new Date(v[0]);
+      if (!Number.isNaN(createdAt.getTime())) return { createdAt, id: v[1] };
+    }
+  } catch {
+    /* fall through */
+  }
+  return null;
+}
 
 export function newEventId(): string {
   return `evt_${createId()}`;
@@ -73,32 +133,6 @@ export function safeUrlForLog(raw: string): string {
   } catch {
     return "invalid-url";
   }
-}
-
-export type SubscriptionView = {
-  id: string;
-  url: string;
-  status: "active" | "failing" | "disabled";
-  createdAt: Date;
-  lastSuccessAt: Date | null;
-  lastFailureAt: Date | null;
-  failureCount: number;
-  disabledAt: Date | null;
-  disabledReason: string | null;
-};
-
-function view(row: Awaited<ReturnType<typeof webhookData.get>> & {}): SubscriptionView {
-  return {
-    id: row.id,
-    url: row.url,
-    status: webhookStatus(row),
-    createdAt: row.createdAt,
-    lastSuccessAt: row.lastSuccessAt,
-    lastFailureAt: row.lastFailureAt,
-    failureCount: row.failureCount,
-    disabledAt: row.disabledAt,
-    disabledReason: row.disabledReason,
-  };
 }
 
 async function validateForClient(clientId: string, url: string): Promise<Result<URL>> {
@@ -120,72 +154,153 @@ function echoesChallenge(body: string | undefined, challenge: string): boolean {
   }
 }
 
+async function putSubscription(
+userId: string,
+clientId: string,
+rawUrl: string,
+events: string[] | null,
+deps: { send?: (i: SendInput) => Promise<SendOutcome> } = {},
+): Promise<Result<{ id: string; url: string; secret?: string; createdAt: Date; created: boolean }>> {
+  const valid = await validateForClient(clientId, rawUrl);
+  if (!valid.success) return valid;
+  const url = valid.data.toString();
+  const existing = await webhookData.get(clientId, userId);
+  const secret = generateWebhookSecret();
+  const signingSecret = existing ? readSecret(existing) : secret;
+
+  // Ownership proof: client metadata is self-declared (dynamic registration),
+  // so the URL must answer a signed challenge before anything is stored.
+  const challenge = createId();
+  const event: WebhookEvent = {
+    id: newEventId(),
+    type: "verification",
+    challenge,
+    occurredAt: new Date().toISOString(),
+  };
+  const out = await (deps.send ?? sendWebhook)({
+    url,
+    secret: signingSecret ?? secret,
+    body: JSON.stringify(event),
+    eventId: event.id,
+    deliveryId: `verify_${createId()}`,
+    allowLoopback: !isProduction(),
+  });
+  if (out.kind !== "ok" || !echoesChallenge(out.body, challenge)) {
+    return err(
+      out.kind === "retry"
+        ? `Could not reach the URL (${out.error}). It must answer the verification request.`
+        : "The URL did not confirm ownership. Answer the `verification` event with 2xx and a JSON body {\"challenge\": <the challenge from the request>}.",
+      400,
+    );
+  }
+  const { row, created } = await webhookData.upsert({
+    clientId,
+    userId,
+    url,
+    secret: encryptWebhookSecret(secret),
+    events,
+  });
+  log("info", "Webhook subscription saved", {
+    event: "webhook.subscription.saved",
+    subscriptionId: row.id,
+    clientId,
+    userId,
+    created,
+    url: safeUrlForLog(url),
+  });
+  return ok({
+    id: row.id,
+    url: row.url,
+    createdAt: row.createdAt,
+    created,
+    ...(created ? { secret } : {}),
+  });
+}
+
 export const webhookService = {
   /** Creates or updates the caller's subscription. The secret is returned only when created. */
   put: async (
     userId: string,
     clientId: string,
-    rawUrl: string,
+    input: { url: string; events?: unknown },
     deps: { send?: (i: SendInput) => Promise<SendOutcome> } = {},
-  ): Promise<Result<{ id: string; url: string; secret?: string; createdAt: Date; created: boolean }>> => {
-    const valid = await validateForClient(clientId, rawUrl);
-    if (!valid.success) return valid;
-    const url = valid.data.toString();
-    const existing = await webhookData.get(clientId, userId);
-    const secret = generateWebhookSecret();
-    const signingSecret = existing ? readSecret(existing) : secret;
+  ): Promise<
+    Result<{ id: string; url: string; events: string[]; secret?: string; createdAt: Date; created: boolean }>
+  > => {
+    const events = normalizeEvents(input.events);
+    if (!events.success) return events;
+    const r = await putSubscription(userId, clientId, input.url, events.data, deps);
+    if (!r.success) return r;
+    return ok({ ...r.data, events: events.data ?? [...WEBHOOK_EVENT_TYPES] });
+  },
 
-    // Ownership proof: client metadata is self-declared (dynamic registration),
-    // so the URL must answer a signed challenge before anything is stored.
-    const challenge = createId();
-    const event: WebhookEvent = {
-      id: newEventId(),
-      type: "verification",
-      challenge,
-      occurredAt: new Date().toISOString(),
-    };
-    const out = await (deps.send ?? sendWebhook)({
-      url,
-      secret: signingSecret ?? secret,
-      body: JSON.stringify(event),
-      eventId: event.id,
-      deliveryId: `verify_${createId()}`,
-      allowLoopback: !isProduction(),
-    });
-    if (out.kind !== "ok" || !echoesChallenge(out.body, challenge)) {
-      return err(
-        out.kind === "retry"
-          ? `Could not reach the URL (${out.error}). It must answer the verification request.`
-          : "The URL did not confirm ownership. Answer the `verification` event with 2xx and a JSON body {\"challenge\": <the challenge from the request>}.",
-        400,
-      );
-    }
-    const { row, created } = await webhookData.upsert({
-      clientId,
-      userId,
-      url,
-      secret: encryptWebhookSecret(secret),
-    });
-    log("info", "Webhook subscription saved", {
-      event: "webhook.subscription.saved",
-      subscriptionId: row.id,
-      clientId,
-      userId,
-      created,
-      url: safeUrlForLog(url),
-    });
+  get: async (
+    userId: string,
+    clientId: string,
+  ): Promise<
+    Result<{
+      id: string;
+      url: string;
+      events: string[];
+      status: "active" | "failing" | "disabled";
+      createdAt: Date;
+      lastDeliveryAt: Date | null;
+      lastStatus: string | null;
+    }>
+  > => {
+    const row = await webhookData.get(clientId, userId);
+    if (!row) return err("No webhook subscription", 404);
+    const last = await webhookData.latestDelivery(row.id);
     return ok({
       id: row.id,
       url: row.url,
+      events: row.events ?? [...WEBHOOK_EVENT_TYPES],
+      status: webhookStatus(row),
       createdAt: row.createdAt,
-      created,
-      ...(created ? { secret } : {}),
+      lastDeliveryAt: last?.createdAt ?? null,
+      lastStatus: last?.status ?? null,
     });
   },
 
-  get: async (userId: string, clientId: string): Promise<Result<SubscriptionView>> => {
+  listDeliveries: async (
+    userId: string,
+    clientId: string,
+    opts: { limit?: number; cursor?: string } = {},
+  ): Promise<
+    Result<{
+      items: Array<{
+        id: string;
+        eventId: string;
+        tabId: string | null;
+        status: string;
+        attempts: number;
+        lastStatusCode: number | null;
+        lastError: string | null;
+        createdAt: Date;
+      }>;
+      nextCursor: string | null;
+    }>
+  > => {
     const row = await webhookData.get(clientId, userId);
-    return row ? ok(view(row)) : err("No webhook subscription", 404);
+    if (!row) return err("No webhook subscription", 404);
+    const after = opts.cursor === undefined ? undefined : decodeDeliveryCursor(opts.cursor);
+    if (opts.cursor !== undefined && !after) return err("invalid cursor", 400);
+    const limit = Math.min(Math.max(Math.floor(opts.limit ?? 50), 1), 200);
+    const rows = await webhookData.listDeliveries(row.id, { limit: limit + 1, after: after ?? undefined });
+    const page = rows.slice(0, limit);
+    return ok({
+      items: page.map((d) => ({
+        id: d.id,
+        eventId: d.eventId,
+        tabId: d.tabId,
+        status: d.status,
+        attempts: d.attempts,
+        lastStatusCode: d.lastStatusCode,
+        lastError: d.lastError,
+        createdAt: d.createdAt,
+      })),
+      nextCursor: rows.length > limit ? encodeDeliveryCursor(page[page.length - 1]!) : null,
+    });
   },
 
   rotateSecret: async (userId: string, clientId: string): Promise<Result<{ id: string; secret: string }>> => {
@@ -217,47 +332,6 @@ export const webhookService = {
   },
 
   /** Sends a `ping` now and reports what the receiver answered. */
-  test: async (
-    userId: string,
-    clientId: string,
-    deps: { send?: (i: SendInput) => Promise<SendOutcome> } = {},
-  ): Promise<Result<{ delivered: boolean; statusCode: number | null; error: string | null; durationMs: number }>> => {
-    const row = await webhookData.get(clientId, userId);
-    if (!row) return err("No webhook subscription", 404);
-    const event: WebhookEvent = { id: newEventId(), type: "ping", occurredAt: new Date().toISOString() };
-    const secret = readSecret(row);
-    if (secret === null) {
-      await webhookData.disable(row.id, SECRET_UNREADABLE);
-      return err(SECRET_UNREADABLE, 409);
-    }
-    const out = await (deps.send ?? sendWebhook)({
-      url: row.url,
-      secret,
-      body: JSON.stringify(event),
-      eventId: event.id,
-      deliveryId: `test_${createId()}`,
-      allowLoopback: !isProduction(),
-    });
-    log("info", "Webhook ping sent", {
-      event: "webhook.ping",
-      eventId: event.id,
-      subscriptionId: row.id,
-      url: safeUrlForLog(row.url),
-      status: out.kind === "ok" ? out.statusCode : out.kind === "gone" ? 410 : (out.statusCode ?? "error"),
-      durationMs: out.durationMs,
-    });
-    if (out.kind === "gone") {
-      await webhookData.deleteById(row.id);
-      return ok({ delivered: false, statusCode: 410, error: "Receiver answered 410 Gone; subscription removed", durationMs: out.durationMs });
-    }
-    return ok({
-      delivered: out.kind === "ok",
-      statusCode: out.statusCode,
-      error: out.kind === "retry" ? out.error : null,
-      durationMs: out.durationMs,
-    });
-  },
-
   /** Called before an app is disconnected: pending pings must not be sent. */
   onAppDisconnected: async (userId: string, clientId: string): Promise<void> => {
     const row = await webhookData.get(clientId, userId);
@@ -276,6 +350,7 @@ export const webhookService = {
     let queued = 0;
     let coalesced = 0;
     for (const sub of subs) {
+      await initLastNotifiedSeq(sub.id, data.tabId, data.seq - 1);
       const eventId = newEventId();
       const deliveryId = await webhookData.createDelivery({
         subscriptionId: sub.id,
@@ -360,67 +435,111 @@ export const webhookService = {
         return { status: "skipped" };
       }
 
-      // The settled head, never the raw head: a lower seq may still be committing.
-      const cursor = await getSafeHeadSeq();
-      const event: WebhookEvent = {
-        id: data.eventId,
-        type: "tab.changed",
-        tabId: data.tabId,
-        cursor: String(cursor),
-        occurredAt: data.occurredAt,
-      };
       const secret = readSecret(sub);
       if (secret === null) {
         await webhookData.disable(sub.id, SECRET_UNREADABLE);
         return drop(SECRET_UNREADABLE, false);
       }
-      const out = await (deps.send ?? sendWebhook)({
-        url: sub.url,
-        secret,
-        body: JSON.stringify(event),
-        eventId: data.eventId,
-        deliveryId: data.deliveryId,
-        allowLoopback: !isProduction(),
-      });
 
-      const statusForLog = out.kind === "gone" ? 410 : out.statusCode;
-      log(out.kind === "retry" ? "warn" : "info", "Webhook delivery", {
-        event: "webhook.delivery",
-        eventId: data.eventId,
-        deliveryId: data.deliveryId,
-        subscriptionId: sub.id,
-        tabId: data.tabId,
-        attempt,
-        status: statusForLog ?? "error",
-        outcome: out.kind,
-        durationMs: out.durationMs,
-        url: safeUrlForLog(sub.url),
-      });
+      const failDelivery = async (error: string, statusCode: number | null) => {
+        const final = attempt >= maxAttempts;
+        await finish(final ? "failed" : "retrying", error, statusCode);
+        const state = await webhookData.markFailure(sub.id, { final });
+        if (state?.failingSince && Date.now() - state.failingSince.getTime() >= DISABLE_AFTER_FAILING_MS) {
+          await webhookData.disable(sub.id, `Failing for 3 days: ${error}`);
+          log("warn", "Webhook subscription disabled", {
+            event: "webhook.subscription.disabled",
+            subscriptionId: sub.id,
+            reason: error,
+          });
+        }
+        throw new Error(error);
+      };
 
-      if (out.kind === "ok") {
-        await webhookData.markSuccess(sub.id);
-        await setLastNotifiedSeq(sub.id, data.tabId, cursor);
-        await finish("succeeded", null, out.statusCode);
-        return { status: "succeeded" };
+      // One signed event per changed entity since the last successful send.
+      // Read and send in chunks, advancing the watermark after each chunk, so a
+      // huge backlog is neither dropped nor held in memory, and a failure
+      // resumes where the last successful chunk ended.
+      const wanted = sub.events ? new Set<string>(sub.events) : null;
+      const PAGES_PER_CHUNK = 5;
+      let cursor = String(last ?? data.seq - 1);
+      let lastCode: number | null = null;
+      let more = true;
+      while (more) {
+        const events: WebhookEventV1[] = [];
+        try {
+          for (let page = 0; page < PAGES_PER_CHUNK && more; page++) {
+            const res = await ledgerSync.getChanges({
+              userId: sub.userId,
+              cursor,
+              tabIds: [data.tabId],
+              limit: 200,
+              timeZone: null,
+            });
+            for (const c of toApiChanges(res.changes)) {
+              const type = `${c.kind}.${c.op}` as WebhookEventType;
+              if (wanted && !wanted.has(type)) continue;
+              events.push({
+                id: v1EventId(sub.id, c.kind, c.id, c.seq),
+                type,
+                createdAt: c.occurredAt,
+                data: { tabId: c.tabId, entityId: c.id, version: c.version },
+              });
+            }
+            cursor = res.nextCursor;
+            more = res.hasMore;
+          }
+        } catch (e) {
+          if (e instanceof LedgerSyncError && e.code === "cursor_expired") {
+            // The watermark is older than the retained history: the gap cannot
+            // be replayed. Move to now; the receiver recovers by re-reading.
+            await setLastNotifiedSeq(sub.id, data.tabId, await getSafeHeadSeq());
+            log("warn", "Webhook watermark expired", {
+              event: "webhook.watermark.expired",
+              subscriptionId: sub.id,
+              tabId: data.tabId,
+            });
+            await finish("skipped", "history expired; receiver must resync");
+            return { status: "skipped" };
+          }
+          throw e;
+        }
+        for (const event of events) {
+          const out = await (deps.send ?? sendWebhook)({
+            url: sub.url,
+            secret,
+            body: JSON.stringify(event),
+            eventId: event.id,
+            deliveryId: data.deliveryId,
+            allowLoopback: !isProduction(),
+          });
+          log(out.kind === "retry" ? "warn" : "info", "Webhook delivery", {
+            event: "webhook.delivery",
+            eventId: event.id,
+            deliveryId: data.deliveryId,
+            subscriptionId: sub.id,
+            tabId: data.tabId,
+            type: event.type,
+            attempt,
+            status: out.kind === "gone" ? 410 : (out.statusCode ?? "error"),
+            outcome: out.kind,
+            durationMs: out.durationMs,
+            url: safeUrlForLog(sub.url),
+          });
+          if (out.kind === "gone") {
+            await webhookData.deleteById(sub.id);
+            await finish("gone", "receiver answered 410", 410);
+            return { status: "gone" };
+          }
+          if (out.kind === "retry") return failDelivery(out.error, out.statusCode);
+          lastCode = out.statusCode;
+        }
+        // Everything read so far was delivered: never resend it.
+        await setLastNotifiedSeq(sub.id, data.tabId, Number(cursor));
       }
-      if (out.kind === "gone") {
-        await webhookData.deleteById(sub.id);
-        await finish("gone", "receiver answered 410", 410);
-        return { status: "gone" };
-      }
-
-      const final = attempt >= maxAttempts;
-      await finish(final ? "failed" : "retrying", out.error, out.statusCode);
-      const state = await webhookData.markFailure(sub.id, { final });
-      if (state?.failingSince && Date.now() - state.failingSince.getTime() >= DISABLE_AFTER_FAILING_MS) {
-        await webhookData.disable(sub.id, `Failing for 3 days: ${out.error}`);
-        log("warn", "Webhook subscription disabled", {
-          event: "webhook.subscription.disabled",
-          subscriptionId: sub.id,
-          reason: out.error,
-        });
-      }
-      throw new Error(out.error);
+      await webhookData.markSuccess(sub.id);
+      await finish("succeeded", null, lastCode);
+      return { status: "succeeded" };
     }),
 
   /**

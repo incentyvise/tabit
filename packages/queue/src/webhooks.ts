@@ -173,6 +173,18 @@ export async function setLastNotifiedSeq(subscriptionId: string, tabId: string, 
   }
 }
 
+/**
+ * Sets the "notified up to" mark only when none exists (v1 subscriptions use it
+ * as the lower bound of the first send). Best effort.
+ */
+export async function initLastNotifiedSeq(subscriptionId: string, tabId: string, seq: number): Promise<void> {
+  try {
+    await redis().set(lastKey(subscriptionId, tabId), String(seq), "EX", 7 * 24 * 3600, "NX");
+  } catch {
+    // best effort
+  }
+}
+
 const annKey = (seq: number) => `wh:ann:${seq}`;
 
 /** Remembers which change rows were fanned out right after commit, so the sweeper skips them. */

@@ -11,7 +11,7 @@ import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
 import { mountExport } from "./export.js";
-import { mountWebhooks } from "./webhooks.js";
+import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
 
 const app = new Hono();
@@ -33,7 +33,10 @@ const OAUTH_PUBLIC_PATHS = new Set([
   "/api/auth/jwks",
 ]);
 const isMcpPublicPath = (path: string) =>
-  path === "/mcp" || path.startsWith("/webhooks/") || path.startsWith("/.well-known/") || OAUTH_PUBLIC_PATHS.has(path);
+  path === "/mcp" ||
+  path.startsWith(`${API_V1_PREFIX}/`) ||
+  path.startsWith("/.well-known/") ||
+  OAUTH_PUBLIC_PATHS.has(path);
 
 const appCors = cors({
   origin: origins,
@@ -73,11 +76,12 @@ app.use("*", async (c, next) => {
   }
   const duration = Date.now() - start;
   const status = c.res.status;
-  const isRpc = c.req.path.startsWith("/rpc/");
+  // The REST API logs its own requests, with request ids.
+  const isRpc = c.req.path.startsWith("/rpc/") || c.req.path.startsWith(`${API_V1_PREFIX}/`);
   const isSlow = duration >= SLOW_RPC_MS;
   const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info";
 
-  // RPC middleware owns logging for /rpc/* (including slow + errors).
+  // RPC middleware owns logging for /rpc/* (including slow + errors), the v1 app for /api/v1/*.
   if (isRpc) return;
 
   if (status >= 400 || isSlow) {
@@ -94,7 +98,7 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 mountMcp(app);
-mountWebhooks(app);
+mountV1(app);
 registerWebhookFanoutListener();
 mountExport(app);
 

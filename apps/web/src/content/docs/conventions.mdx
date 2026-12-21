@@ -1,0 +1,76 @@
+---
+title: "Conventions"
+description: "How the Tab API represents money, dates, ids, versions and names, how caching with ETag works, and what can change inside v1."
+order: 1
+group: Concepts
+updated: 2026-12-21
+---
+
+These apply to every endpoint.
+
+## Money
+
+Amounts are **decimal strings** in the currency of the tab or expense they belong to, next to an ISO 4217 `currency` code. They use that currency's minor unit: `"1210.00"` for rupees, `"1210"` for yen. Never parse them as floats. Use a decimal or integer-minor-units type.
+
+```json
+{ "total": "4200.00", "currency": "INR", "myShare": "1400.00" }
+```
+
+A **balance** is the caller's net position: positive means they are owed, negative means they owe. Balances are per tab and per currency, so never add two tabs in different currencies together.
+
+## Dates and times
+
+| Kind | Format | Example | Notes |
+| --- | --- | --- | --- |
+| Calendar date | `YYYY-MM-DD` | `2026-12-14` | The day in the **person's timezone** (see [`GET /me`](/docs/api/reference#getMe)). Expenses use their expense date, settlements their settlement date. |
+| Timestamp | RFC 3339, UTC | `2026-12-14T20:31:05.000Z` | An instant. `createdAt`, `updatedAt`, `occurredAt`. |
+
+## Ids and cursors
+
+- **Ids are opaque strings.** Do not parse them, and do not assume a length. They are never reused, so an id you have seen always means the same thing.
+- **Cursors are opaque too.** Pass them back unchanged. See [Pagination](/docs/api/pagination).
+
+## Versions
+
+Every expense, settlement and tab has a `version`. It changes whenever the caller would see a difference, and equal versions mean nothing changed. Use it to skip work: if the version in a [change](/docs/api/syncing) matches what you stored, you already have it.
+
+## Names
+
+Tab names and people's names are **live display names**. Show them, do not store them: a name can change at any time and a person can rename a friend. The signed-in person is always `"You"` with `isMe: true`. Webhook payloads carry no names at all.
+
+People who do not have a Tab account appear as members with `kind: "placeholder"`.
+
+## Reserved fields
+
+Some fields exist so that adding the feature later is not a breaking change. `category`, `notes` and `receipt` on an expense are always `null` today. `archived` on a tab is always `false`. Treat them as optional.
+
+## Caching with ETag
+
+Every successful `GET` carries a weak `ETag`. Send it back as `If-None-Match` and an unchanged response costs one `304` with no body, and it still counts toward your [rate limit](/docs/api/rate-limits).
+
+```bash
+curl -i https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe \
+  -H "Authorization: Bearer $TAB_TOKEN" \
+  -H 'If-None-Match: W/"3f9a1c0b7d2e4a6f"'
+# HTTP/2 304
+```
+
+Responses are `Cache-Control: private, no-cache`: they are specific to the person, so shared caches must not keep them. Only the OpenAPI document is public.
+
+## Request ids
+
+Every response has an `X-Request-Id`, and every error body repeats it as `requestId`. Quote it when you ask for help. You may send your own (8 to 128 characters of letters, digits, `.`, `_` or `-`) to correlate a call with your logs. Tab logs request ids, never your tokens.
+
+## Browsers
+
+CORS is open (`Access-Control-Allow-Origin: *`), because authentication is a bearer token and not a cookie. A browser app can call the API directly. Keep tokens out of `localStorage` if you can.
+
+## Versioning
+
+The version is in the path: `/api/v1`. Within v1, changes are **additive**: new endpoints, new optional parameters, new fields in responses, new values in enums such as event types and error codes. So:
+
+- Ignore fields you do not know.
+- Handle an unexpected enum value gracefully.
+- Branch on error `code`, not on `message`.
+
+A change that would break a correct client ships as `/api/v2`, and v1 keeps working alongside it. Changes are listed in the [changelog](/docs/api/changelog).

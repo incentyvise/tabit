@@ -1,0 +1,59 @@
+---
+import { getDocGroups, referencePath } from "@/lib/docs";
+import { tags } from "@/lib/openapi";
+
+interface Props {
+  current: string;
+}
+
+const { current } = Astro.props;
+const groups = await getDocGroups();
+const onReference = current === referencePath;
+const linkClass =
+  "flex min-h-9 items-center rounded-md px-3 text-sm text-soft hover:bg-panel hover:text-text aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-text";
+---
+
+<div class="space-y-6">
+  {groups.map((group, index) => (
+    <>
+      <div>
+        <p class="px-3 text-xs font-semibold tracking-wide text-muted uppercase">{group.title}</p>
+        <ul class="mt-2 space-y-0.5">
+          {group.items.map((item) => (
+            <li><a href={item.path} class={linkClass} aria-current={item.path === current ? "page" : undefined}>{item.name}</a></li>
+          ))}
+        </ul>
+      </div>
+      {index === 1 && (
+        <div>
+          <p class="px-3 text-xs font-semibold tracking-wide text-muted uppercase">API reference</p>
+          <ul class="mt-2 space-y-0.5">
+            <li>
+              <a href={referencePath} class={linkClass} aria-current={onReference ? "page" : undefined}>All endpoints</a>
+              {onReference && (
+                <ul class="mt-1 ml-3 space-y-3 border-l border-line py-2 pl-2">
+                  {tags.map((tag) => (
+                    <li>
+                      <a href={`#tag-${tag.name.toLowerCase()}`} class="block px-2 text-xs font-semibold text-soft hover:text-text">{tag.name}</a>
+                      <ul class="mt-1">
+                        {tag.operations.map((op) => (
+                          <li>
+                            <a href={`#${op.id}`} class="flex min-h-8 items-center gap-2 rounded px-2 text-[0.8125rem] text-muted hover:text-text aria-[current]:text-text" data-op>
+                              <span class="w-9 shrink-0 font-mono text-[0.625rem] font-bold uppercase">{op.method}</span>
+                              <span class="truncate">{op.summary}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+            <li><a href="/docs/api/openapi.json" class={linkClass}>OpenAPI document</a></li>
+          </ul>
+        </div>
+      )}
+    </>
+  ))}
+</div>
