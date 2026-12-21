@@ -44,7 +44,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 - **History:** audit logs on every expense and settlement; global Activity feed.
 - **Import:** Splitwise CSV import into a group tab (map people to members or placeholders, duplicate detection, preview).
 - **Export:** "Download my data" on `/me` (ZIP: complete `tabit-data.json` + a Splitwise-format CSV per tab + README), and "Download CSV" for one tab on its Manage page. The CSVs re-import with the Splitwise importer.
-- **Platform:** installable PWA, web push (with Accept/Reject actions for requests), realtime via Socket.IO, app badge, periodic background sync, offline read cache (IndexedDB), update prompt.
+- **Platform:** installable PWA, web push (with Accept/Reject actions for requests), realtime via server-sent events (oRPC), app badge, periodic background sync, offline read cache (IndexedDB), update prompt.
 - **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, connected apps, data export, friend QR, bust cache.
 - **Onboarding:** `/welcome`, invite previews, guided first tab, install and notification steps per device, getting-started checklist.
 - **AI apps:** MCP server with OAuth; manage access under **Connected apps** on `/me` (see the root README).
@@ -55,7 +55,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 ```
 apps/pwa       Vite + React + TanStack Router PWA (app.tabit.in)      port 3003
 apps/api       Hono: /api/auth (Better Auth) + /rpc (oRPC)            port 3001
-apps/workers   Socket.IO + BullMQ notifications + web push + cron     port 3002
+apps/workers   BullMQ (Postgres) consumers + web push + cron           port 3002
 apps/web       Astro static website + blog (tabit.in)
 apps/admin     Admin console (admin.tabit.in)
 packages/      db → data → services → rpc, mcp; models, auth, queue, shared, otel

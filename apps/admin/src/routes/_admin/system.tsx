@@ -44,7 +44,7 @@ function SystemPage() {
   if (query.isError) return <ErrorState error={query.error} />;
   if (!query.data) return <LoadingBlock rows={4} />;
 
-  const { api, database: db, redis, workers } = query.data;
+  const { api, database: db, queue, workers } = query.data;
 
   return (
     <>
@@ -66,9 +66,9 @@ function SystemPage() {
             detail={db.ok ? `${db.dbLatencyMs}ms · ${db.connections} connections` : db.error}
           />
           <HealthCard
-            name="Redis"
-            ok={redis.ok}
-            detail={redis.ok ? `${redis.latencyMs}ms ping` : redis.error}
+            name="Queue"
+            ok={queue.ok}
+            detail={queue.ok ? `${queue.latencyMs}ms check` : queue.error}
           />
           <HealthCard
             name="Workers"

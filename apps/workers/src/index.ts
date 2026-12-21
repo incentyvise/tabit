@@ -5,8 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cron from "node-cron";
-import { Server as SocketIOServer } from "socket.io";
-import { auth } from "auth";
 import {
   warmLatestRatesForBases,
   recurringExpenseService,
@@ -17,10 +15,13 @@ import {
   createNotificationsWorker,
   createWebhookDeliveryWorker,
   createWebhookFanoutWorker,
+  publishRealtime,
+  pruneExpiredKv,
+  pruneWebhookNotified,
   type NotificationJobData,
 } from "queue";
 import type { NotificationPayload } from "models";
-import { sendDiscordWebhook, resolveCorsOrigins } from "shared";
+import { sendDiscordWebhook } from "shared";
 import {
   log as otelLog,
   runWithTraceContext,
@@ -39,8 +40,6 @@ function log(
   otelLog(level, `${LOG_PREFIX} ${msg}`, data);
 }
 
-const corsOrigins = resolveCorsOrigins();
-
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const certDir = path.resolve(moduleDir, "../../../certs");
 const certPath = path.join(certDir, "cert.pem");
@@ -57,16 +56,8 @@ const httpServer: Server = tls
   ? createHttpsServer(tls)
   : createHttpServer();
 
-const io = new SocketIOServer(httpServer, {
-  cors: {
-    origin: corsOrigins,
-    credentials: true,
-  },
-});
-
 httpServer.on("request", (req, res) => {
   const pathname = req.url?.split("?")[0] ?? "";
-  if (pathname.startsWith("/socket.io")) return;
 
   if (pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -78,38 +69,14 @@ httpServer.on("request", (req, res) => {
   res.end("Tab workers");
 });
 
-io.use(async (socket, next) => {
+/** Realtime is best effort (clients refetch on reconnect): never fail or retry a job over it. */
+async function sendRealtime(userId: string, payload: Parameters<typeof publishRealtime>[1]): Promise<void> {
   try {
-    const cookie = socket.handshake.headers.cookie;
-    const headers = new Headers();
-    if (cookie) headers.set("cookie", cookie);
-    const session = await auth.api.getSession({ headers });
-    if (!session?.user) {
-      log("warn", "Socket.IO auth rejected", {
-        hasCookie: Boolean(cookie),
-        socketId: socket.id,
-      });
-      return next(new Error("Unauthorized"));
-    }
-    socket.data.userId = session.user.id;
-    next();
+    await publishRealtime(userId, payload);
   } catch (err) {
-    next(err instanceof Error ? err : new Error(String(err)));
+    log("warn", "Realtime publish failed", { userId, type: payload.type, error: String(err) });
   }
-});
-
-io.on("connection", (socket) => {
-  const userId = socket.data.userId as string;
-  void socket.join(`user:${userId}`);
-  log("debug", "Socket.IO client connected", { userId, socketId: socket.id });
-
-  socket.on("disconnect", () => {
-    log("debug", "Socket.IO client disconnected", {
-      userId,
-      socketId: socket.id,
-    });
-  });
-});
+}
 
 async function deliverNotification(
   userId: string,
@@ -117,7 +84,7 @@ async function deliverNotification(
   forcePush?: boolean,
   skipPush?: boolean,
 ): Promise<void> {
-  io.to(`user:${userId}`).emit("notification", payload);
+  await sendRealtime(userId, payload);
 
   if (skipPush && !forcePush) return;
 
@@ -128,7 +95,7 @@ async function deliverNotification(
   );
 
   if (removedEndpoints.length > 0) {
-    io.to(`user:${userId}`).emit("notification", {
+    await sendRealtime(userId, {
       type: "push_resubscription_required",
       // So that only the device it happened to subscribes again.
       endpoints: removedEndpoints,
@@ -213,11 +180,19 @@ setInterval(() => {
 cron.schedule("17 3 * * *", () => {
   void withSpan("cron.webhook_prune", { "cron.schedule": "17 3 * * *" }, async () => {
     const r = await webhookService.prune();
-    log("info", "Pruned change log and webhook deliveries", r);
+    const notifiedMarks = await pruneWebhookNotified();
+    log("info", "Pruned change log and webhook deliveries", { ...r, notifiedMarks });
   }).catch((e) => {
     const msg = `webhook prune failed: ${String(e)}`;
     log("error", msg);
     sendDiscordWebhook(msg);
+  });
+});
+
+// Expired rate-limit counters and sweeper hints (rows expire after 10 minutes to a day).
+cron.schedule("*/10 * * * *", () => {
+  void pruneExpiredKv().catch((e) => {
+    log("warn", "Rate-limit prune failed", { error: String(e) });
   });
 });
 

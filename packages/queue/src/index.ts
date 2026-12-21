@@ -7,7 +7,7 @@ export {
   createNotificationsWorker,
 } from "./notifications.js";
 export type { Job } from "bullmq";
-export { getRedisConnection } from "./connection.js";
+export { getQueueConnection, getKvPool, pruneExpiredKv, pruneWebhookNotified } from "./connection.js";
 export {
   consumeRateLimit,
   consumeCooldown,
@@ -37,3 +37,11 @@ export {
   setLastNotifiedSeq,
   initLastNotifiedSeq,
 } from "./webhooks.js";
+export {
+  REALTIME_CHANNEL,
+  publishRealtime,
+  listenRealtime,
+  type RealtimeMessage,
+  type RealtimeControl,
+  type RealtimeListener,
+} from "./realtime.js";

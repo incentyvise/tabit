@@ -22,7 +22,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (November 2026, upda
   - Signed out → `/login?callbackURL=<path+query>`. Exception: opening `/` on a device that has never signed in → `/welcome`.
   - `needsProfileSetup(user)` (`lib/profile.ts`: empty name **or** username) → `/onboarding?returnTo=…`.
   - Session loading → `LoadingScreen` (centered 128px app icon).
-  - Starts the realtime socket (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; `syncPush` re-registers this device for push if permission was given; requests persistent storage.
+  - Starts the realtime stream (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; `syncPush` re-registers this device for push if permission was given; requests persistent storage.
 - `/` → `/tabs`. Unknown routes → `app/not-found.tsx` (checks for a newer build first, else "404 / Page not found / Go home").
 - Route loaders prefetch without blocking (`src/lib/route-loaders.ts`); links preload on intent. View Transitions cross-fade (off under reduced motion). Scroll restored on back/forward.
 
@@ -47,12 +47,12 @@ Floating frosted pill: **Friends · Tabs · (+) · Activity · Me (avatar)**.
 | Tabs | red count | pending tab invites |
 | Me | red dot | push needs re-enabling (automatic repair failed) |
 
-- Animated ring around the pill while the socket is reconnecting.
+- Animated ring around the pill while the realtime stream is reconnecting.
 
 ### Offline, updates, realtime
 - **Offline banner** (`offline-banner.tsx`): "You’re offline · showing saved data". Failed navigations fall back to `public/offline.html`.
 - **Update** (`src/lib/sw-update.ts`, `lib/update-guard.ts`): silent, no UI. A new build downloads in the background and is applied with a reload right after opening or resuming (first 5 s, if untouched), when the app goes to the background, or on a screen change (unless a toast is showing). Never while a save is running, a dialog or file picker is open, or something typed is unsaved. Checks on focus, `pageshow`, visibility, reconnect, route change (≤1/min), every 30 min. Chunk-load failures trigger update/reload (≤1 per 30 s).
-- **Realtime** (`src/lib/realtime-manager.ts`): Socket.IO, unlimited reconnects (1-30 s). Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect. No in-app toasts for events. On `push_resubscription_required` the affected device subscribes again by itself; only if that fails: "Push notifications need to be re-enabled" + **Settings**.
+- **Realtime** (`src/lib/realtime-manager.ts`): oRPC event stream `realtime.subscribe` (SSE), unlimited reconnects (1-30 s with jitter; immediately on `online` or when the page becomes visible), stops on `UNAUTHORIZED`. Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect and on `resync`. No in-app toasts for events. On `push_resubscription_required` the affected device subscribes again by itself; only if that fails: "Push notifications need to be re-enabled" + **Settings**.
 - **Unsaved forms** (`lib/form-drafts.ts`): a new expense, the AI text and a new settlement are kept in localStorage for 24 h in case the page dies (iOS closing the app, a notification tap that reloads). Reopening the form fills it in: "We kept your unsaved expense/settlement". Leaving the form inside the app discards it.
 - **Optimistic updates:** only Poke. Everything else waits for the server.
 - **Offline queue** (`lib/offline-queue.ts`, `lib/offline-sync.ts`, `src/sw.ts`): only the Accept/Reject buttons on push notifications. Queued in IndexedDB, replayed on launch, on resume, on reconnect or by background sync; given up after 3 server errors (being offline or signed out doesn't count). Expenses/settlements are not queued.

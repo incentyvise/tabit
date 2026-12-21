@@ -1,8 +1,12 @@
-import { io, type Socket } from "socket.io-client";
+import { ORPCError } from "@orpc/client";
 import type { NotificationPayload } from "models";
+import { orpcClient } from "./orpc-client";
 
-const configuredRealtimeUrl =
-  import.meta.env.VITE_REALTIME_URL ?? "http://localhost:3002";
+/**
+ * Live notifications over the api's `realtime.subscribe` event stream (SSE via
+ * oRPC). One stream per page; reconnects with backoff, and right away when the
+ * page comes back online or into view.
+ */
 
 export type ConnectionState =
   | "disconnected"
@@ -10,43 +14,30 @@ export type ConnectionState =
   | "connected"
   | "reconnecting";
 
-type NotificationListener = (payload: NotificationPayload) => void;
+/** Notifications plus control events (`resync`, `push_resubscription_required`). */
+export type RealtimePayload =
+  | NotificationPayload
+  | { type: "resync" }
+  | { type: "push_resubscription_required"; endpoints: string[] };
+
+type NotificationListener = (payload: RealtimePayload) => void;
 type StateListener = (state: ConnectionState) => void;
 
-function getRealtimeUrl(): string {
-  if (typeof window === "undefined") return configuredRealtimeUrl;
-  try {
-    const parsed = new URL(configuredRealtimeUrl);
-    const isLocalHost =
-      parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-    if (!isLocalHost) {
-      return configuredRealtimeUrl;
-    }
-    const host = window.location.hostname;
-    const port = parsed.port || "3002";
-    const protocol = window.location.protocol;
-    return `${protocol}//${host}:${port}`;
-  } catch {
-    return configuredRealtimeUrl;
-  }
-}
+const RETRY_MIN_MS = 1000;
+const RETRY_MAX_MS = 30_000;
 
-function shouldUsePollingOnly(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const target = new URL(getRealtimeUrl());
-    return window.location.protocol === "https:" && target.protocol === "http:";
-  } catch {
-    return false;
-  }
+function isUnauthorized(error: unknown): boolean {
+  return error instanceof ORPCError && error.code === "UNAUTHORIZED";
 }
 
 class RealtimeManager {
-  private socket: Socket | null = null;
   private state: ConnectionState = "disconnected";
   private notificationListeners = new Set<NotificationListener>();
   private stateListeners = new Set<StateListener>();
-  private cancelled = false;
+  private controller: AbortController | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private attempt = 0;
+  private wake: (() => void) | null = null;
 
   getState(): ConnectionState {
     return this.state;
@@ -69,75 +60,80 @@ class RealtimeManager {
     this.stateListeners.forEach((l) => l(newState));
   }
 
-  private emitNotification(payload: NotificationPayload): void {
+  private emitNotification(payload: RealtimePayload): void {
     this.notificationListeners.forEach((l) => l(payload));
   }
 
+  /** Skips the backoff wait when the page is back online or visible. */
+  private readonly retryNow = () => {
+    if (document.visibilityState === "hidden") return;
+    this.wake?.();
+  };
+
   connect(): void {
     if (typeof window === "undefined") return;
-    if (this.socket?.connected) return;
+    if (this.controller) return;
 
-    if (this.socket) {
-      this.socket.removeAllListeners();
-      this.socket.disconnect();
-      this.socket = null;
-    }
-
-    this.cancelled = false;
+    const controller = new AbortController();
+    this.controller = controller;
+    this.attempt = 0;
     this.setState("connecting");
+    window.addEventListener("online", this.retryNow);
+    document.addEventListener("visibilitychange", this.retryNow);
+    void this.run(controller.signal);
+  }
 
-    const socket = io(getRealtimeUrl(), {
-      withCredentials: true,
-      // HTTPS static PWA -> HTTP workers: avoid failed ws/wss upgrade.
-      transports: shouldUsePollingOnly() ? ["polling"] : ["websocket", "polling"],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 30000,
-    });
-
-    this.socket = socket;
-
-    socket.on("connect", () => {
-      if (this.cancelled) return;
-      this.setState("connected");
-    });
-
-    socket.on("disconnect", () => {
-      if (this.cancelled) return;
-      this.setState("reconnecting");
-    });
-
-    socket.io.on("reconnect_attempt", () => {
-      if (this.cancelled) return;
-      this.setState("reconnecting");
-    });
-
-    socket.io.on("reconnect", () => {
-      if (this.cancelled) return;
-      this.setState("connected");
-    });
-
-    socket.on("notification", (payload: NotificationPayload) => {
-      this.emitNotification(payload);
-    });
-
-    socket.on("connect_error", () => {
-      if (this.cancelled) return;
-      // Upgrade attempts can fail while polling is still connected.
-      if (!socket.connected) {
-        this.setState("reconnecting");
+  private async run(signal: AbortSignal): Promise<void> {
+    while (!signal.aborted) {
+      try {
+        const events = await orpcClient.realtime.subscribe(undefined, { signal });
+        for await (const event of events) {
+          if (event.type === "ready") {
+            this.attempt = 0;
+            this.setState("connected");
+            continue;
+          }
+          this.emitNotification(event as RealtimePayload);
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        if (isUnauthorized(error)) {
+          // Signed out: the auth layer takes over; reconnecting would only fail again.
+          this.setState("disconnected");
+          return;
+        }
       }
+      if (signal.aborted) return;
+      // The stream ended (server restart, network change, proxy timeout): retry.
+      this.setState("reconnecting");
+      await this.backoff(signal);
+    }
+  }
+
+  private backoff(signal: AbortSignal): Promise<void> {
+    const delay = Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** this.attempt) * (0.75 + Math.random() * 0.5);
+    this.attempt++;
+    return new Promise((resolve) => {
+      const done = () => {
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = null;
+        this.wake = null;
+        signal.removeEventListener("abort", done);
+        resolve();
+      };
+      this.retryTimer = setTimeout(done, delay);
+      this.wake = done;
+      signal.addEventListener("abort", done, { once: true });
     });
   }
 
   disconnect(): void {
-    this.cancelled = true;
-    if (this.socket) {
-      this.socket.removeAllListeners();
-      this.socket.disconnect();
-      this.socket = null;
+    if (typeof window !== "undefined") {
+      window.removeEventListener("online", this.retryNow);
+      document.removeEventListener("visibilitychange", this.retryNow);
     }
+    this.controller?.abort();
+    this.controller = null;
     this.setState("disconnected");
   }
 }

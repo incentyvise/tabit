@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
-import type { NotificationPayload } from "models";
 import { repairPush } from "@/lib/push";
 import { useSetPushResubscriptionRequired } from "@/app/(app)/context/push-resubscription-context";
 import {
@@ -12,6 +11,7 @@ import {
 import {
   realtimeManager,
   type ConnectionState,
+  type RealtimePayload,
 } from "@/src/lib/realtime-manager";
 
 export function useNotifications(enabled: boolean): ConnectionState {
@@ -36,13 +36,17 @@ export function useNotifications(enabled: boolean): ConnectionState {
     }
 
     const unsubscribeNotification = realtimeManager.addNotificationListener(
-      (payload: NotificationPayload) => {
+      (payload: RealtimePayload) => {
         const qc = queryClientRef.current;
         const setResub = setNeedsResubscriptionRef.current;
 
-        const event = payload as { type: string; endpoints?: string[] };
-        if (event.type === "push_resubscription_required") {
-          repairPush(event.endpoints).then(
+        if (payload.type === "resync") {
+          // Events were lost (e.g. the server's listener reconnected): refetch.
+          invalidateAfterReconnect(qc);
+          return;
+        }
+        if (payload.type === "push_resubscription_required") {
+          repairPush(payload.endpoints).then(
             () => setResub?.(false),
             () => {
               setResub?.(true);

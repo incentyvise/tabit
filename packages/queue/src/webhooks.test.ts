@@ -3,27 +3,25 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 type FakeJob = { id: string; data: Record<string, unknown>; state: string; remove: () => Promise<void> };
 const jobs = new Map<string, FakeJob>();
 
-vi.mock("bullmq", () => ({
-  Queue: class {
-    async getJob(id: string) {
-      const j = jobs.get(id);
-      return j ? { ...j, getState: async () => j.state, remove: j.remove } : undefined;
-    }
-    async add(_name: string, data: Record<string, unknown>, opts: { jobId: string; delay: number }) {
-      jobs.set(opts.jobId, {
-        id: opts.jobId,
-        data: { ...data, delay: opts.delay },
-        state: "delayed",
-        remove: async () => void jobs.delete(opts.jobId),
-      });
-    }
-    async getJobs() {
-      return [...jobs.values()].map((j) => ({ data: j.data, remove: j.remove }));
-    }
-  },
-  Worker: class {},
-}));
-vi.mock("ioredis", () => ({ Redis: class { on() {} } }));
+class FakeQueue {
+  async getJob(id: string) {
+    const j = jobs.get(id);
+    return j ? { ...j, getState: async () => j.state, remove: j.remove } : undefined;
+  }
+  async add(_name: string, data: Record<string, unknown>, opts: { jobId: string; delay: number }) {
+    jobs.set(opts.jobId, {
+      id: opts.jobId,
+      data: { ...data, delay: opts.delay },
+      state: "delayed",
+      remove: async () => void jobs.delete(opts.jobId),
+    });
+  }
+  async getJobs() {
+    return [...jobs.values()].map((j) => ({ data: j.data, remove: j.remove }));
+  }
+}
+vi.mock("./backend.js", () => ({ pgQueue: () => new FakeQueue(), pgWorker: () => ({}) }));
+vi.mock("./connection.js", () => ({ getQueueConnection: () => ({}), getKvPool: () => ({}) }));
 
 const q = await import("./webhooks.js");
 

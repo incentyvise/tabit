@@ -1,17 +1,17 @@
 ---
 name: run-local
-description: Run the Tab It API and PWA locally without Doppler (throwaway Postgres + Redis, seeded user and tabs) to check a PWA change in the browser. Use when asked to run, start, screenshot or visually check the app.
+description: Run the Tab It API and PWA locally without Doppler (throwaway Postgres, seeded user and tabs) to check a PWA change in the browser. Use when asked to run, start, screenshot or visually check the app.
 ---
 
 # Run Tab It locally
 
 Doppler has no `tabit` config for this machine's token, so these scripts set up
 everything by hand. Needs Homebrew `postgresql` (initdb, pg_ctl, psql) and
-`redis`, and `pnpm install` done at the repo root.
+`pnpm install` done at the repo root.
 
 ```bash
 S=.claude/skills/run-local/scripts
-$S/start.sh          # Postgres :55432, Redis :6390, migrations, API :3001, PWA :3003
+$S/start.sh          # Postgres :55432, migrations, API :3001, PWA :3003
 $S/seed.sh           # alex@example.test + "Goa trip" and "Flat" tabs; prints tab ids
 $S/stop.sh           # always run when done (--wipe also deletes the database)
 ```

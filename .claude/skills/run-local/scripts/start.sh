@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Starts a throwaway Postgres + Redis, migrates, then the API (3001) and PWA (3003).
+# Starts a throwaway Postgres, migrates, then the API (3001) and PWA (3003).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$STATE"
 
-for port in "$API_PORT" "$PWA_PORT" "$PG_PORT" "$REDIS_PORT"; do
+for port in "$API_PORT" "$PWA_PORT" "$PG_PORT"; do
   if lsof -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
     echo "Port $port is already in use. Run stop.sh, or free it." >&2
     exit 1
@@ -19,14 +19,10 @@ pg_ctl -D "$STATE/pg" -o "-p $PG_PORT -k ''" -l "$STATE/pg.log" -w start >/dev/n
 psql -h localhost -p "$PG_PORT" -U tabit -d postgres -Atc "select 1 from pg_database where datname='tabit'" | grep -q 1 \
   || createdb -h localhost -p "$PG_PORT" -U tabit tabit
 
-redis-server --port "$REDIS_PORT" --daemonize yes --dir "$STATE" \
-  --pidfile "$STATE/redis.pid" --save "" >/dev/null
-
 cat > "$STATE/api.env" <<ENV
 NODE_ENV=development
 PORT=$API_PORT
 DATABASE_URL=$DATABASE_URL
-REDIS_URL=redis://localhost:$REDIS_PORT
 BETTER_AUTH_SECRET=local_dev_secret_at_least_32_characters
 BETTER_AUTH_COOKIE_DOMAIN=
 BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:$PWA_PORT

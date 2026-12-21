@@ -1,5 +1,5 @@
 # Multi-container deployment (Dokploy compose)
-# Domains: api.tabit.in, app.tabit.in, wrk.tabit.in, admin.tabit.in
+# Domains: api.tabit.in, app.tabit.in, admin.tabit.in (workers are internal only)
 # Set secrets via Doppler (DOPPLER_TOKEN_* per service) or Dokploy env sync.
 # PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles); api/workers use tokens at runtime.
 # Tokens needed at build time (Doppler, TURBO_TOKEN) are passed as BuildKit secrets, not build args,
@@ -28,7 +28,6 @@ services:
     environment:
       - DOPPLER_TOKEN=${DOPPLER_TOKEN_API}
       - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
       - CORS_ORIGIN=${CORS_ORIGIN:-https://app.tabit.in}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
@@ -84,8 +83,6 @@ services:
     environment:
       - DOPPLER_TOKEN=${DOPPLER_TOKEN_WORKERS}
       - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
-      - CORS_ORIGIN=${CORS_ORIGIN:-https://app.tabit.in}
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
       - WEBHOOK_SECRET_ENCRYPTION_KEY=${WEBHOOK_SECRET_ENCRYPTION_KEY}
@@ -126,7 +123,6 @@ services:
         # Vite public env is baked at build time via Doppler (not runtime); the token is a build secret below.
         # Used when DOPPLER_TOKEN_PWA is empty (Doppler values win when set).
         - VITE_API_URL=${VITE_API_URL:-https://api.tabit.in}
-        - VITE_REALTIME_URL=${VITE_REALTIME_URL:-https://wrk.tabit.in}
         - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}}
         - VITE_DONATE_URL=${VITE_DONATE_URL:-${NEXT_PUBLIC_DONATE_URL:-}}
         - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}

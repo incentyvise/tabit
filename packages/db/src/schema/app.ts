@@ -551,3 +551,49 @@ export const webhookDelivery = pgTable(
     index("webhook_delivery_createdAt_idx").on(t.createdAt),
   ],
 );
+
+/**
+ * Fixed-window rate-limit and cooldown counters (`queue` package). UNLOGGED in
+ * the migration: a crash only resets counters. Expired rows are pruned by workers.
+ */
+export const rateLimit = pgTable(
+  "rate_limit",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("rate_limit_expiresAt_idx").on(t.expiresAt)],
+);
+
+/** Highest change seq a webhook subscription was pinged about, per tab. */
+export const webhookNotified = pgTable(
+  "webhook_notified",
+  {
+    subscriptionId: text("subscriptionId")
+      .notNull()
+      .references(() => webhookSubscription.id, { onDelete: "cascade" }),
+    tabId: text("tabId")
+      .notNull()
+      .references(() => tab.id, { onDelete: "cascade" }),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.subscriptionId, t.tabId] }),
+    index("webhook_notified_updatedAt_idx").on(t.updatedAt),
+  ],
+);
+
+/**
+ * Change seqs fanned out right after commit, so the sweeper skips them.
+ * UNLOGGED in the migration; rows live 10 minutes.
+ */
+export const webhookAnnounced = pgTable(
+  "webhook_announced",
+  {
+    seq: bigint("seq", { mode: "number" }).primaryKey(),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("webhook_announced_expiresAt_idx").on(t.expiresAt)],
+);

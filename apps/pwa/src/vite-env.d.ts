@@ -7,10 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_PWA_URL?: string;
   readonly VITE_DONATE_URL?: string;
   readonly VITE_API_URL?: string;
-  readonly VITE_REALTIME_URL?: string;
   readonly VITE_BACKEND_URL?: string;
   readonly VITE_QUERY_CACHE_BUSTER?: string;
-  readonly VITE_NOTIFICATIONS_WS_URL?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
   readonly VITE_RYBBIT_SCRIPT_URL?: string;
   readonly VITE_RYBBIT_SITE_ID?: string;

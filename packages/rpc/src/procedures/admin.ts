@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
 import { webhookService } from "services";
-import { getNotificationsQueue } from "queue";
+import { getKvPool, getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
 
 const API_STARTED_AT = new Date();
@@ -191,15 +191,15 @@ export const adminProcedures = {
   queue: {
     overview: adminProc.handler(async () => {
       const queue = getNotificationsQueue();
-      const [redis, push] = await Promise.all([
+      const [jobs, push] = await Promise.all([
         withTimeout(
           Promise.all([
-            queue.getJobCounts("waiting", "active", "completed", "failed", "delayed", "paused"),
+            queue.getJobCounts("waiting", "active", "completed", "failed", "delayed"),
             queue.getJobs(["failed"], 0, 49),
             queue.isPaused(),
           ]),
           5000,
-          "Redis",
+          "Queue",
         ).then(
           ([counts, failed, isPaused]) => ({ counts, failed, isPaused, error: null }),
           (err: unknown) => ({ counts: null, failed: [], isPaused: false, error: String(err) }),
@@ -207,10 +207,10 @@ export const adminProcedures = {
         adminData.pushStats(),
       ]);
       return {
-        counts: redis.counts,
-        isPaused: redis.isPaused,
-        queueError: redis.error,
-        failed: redis.failed.map((job) => ({
+        counts: jobs.counts,
+        isPaused: jobs.isPaused,
+        queueError: jobs.error,
+        failed: jobs.failed.map((job) => ({
           id: job.id ?? "",
           userId: job.data.userId,
           type: job.data.payload.type,
@@ -239,21 +239,18 @@ export const adminProcedures = {
 
   system: adminProc.handler(async () => {
     const workersUrl = process.env.WORKERS_HEALTH_URL;
-    const redisStart = Date.now();
-    const redis = await (async () => {
+    const queueStart = Date.now();
+    const queue = await (async () => {
       try {
-        // IRedisClient omits ping in its typings; the underlying ioredis client has it.
+        // Queues live in Postgres (schema "bullmq"): check the queue tables answer.
         await withTimeout(
-          (async () => {
-            const client = (await getNotificationsQueue().client) as unknown as { ping(): Promise<string> };
-            await client.ping();
-          })(),
+          Promise.all([getNotificationsQueue().getJobCounts("waiting"), getKvPool().query("SELECT 1")]),
           3000,
-          "Redis ping",
+          "Queue check",
         );
-        return { ok: true, latencyMs: Date.now() - redisStart };
+        return { ok: true, latencyMs: Date.now() - queueStart };
       } catch (err) {
-        return { ok: false, latencyMs: Date.now() - redisStart, error: String(err) };
+        return { ok: false, latencyMs: Date.now() - queueStart, error: String(err) };
       }
     })();
     const [database, workers] = await Promise.all([
@@ -274,7 +271,7 @@ export const adminProcedures = {
         heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
       },
       database,
-      redis,
+      queue,
       workers,
     };
   }),

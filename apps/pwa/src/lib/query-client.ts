@@ -7,7 +7,7 @@ export const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Realtime socket events + mutation invalidation keep data fresh; a short
+      // Realtime events + mutation invalidation keep data fresh; a short
       // staleTime only causes refetch storms on every app switch.
       staleTime: 1000 * 60 * 5,
       gcTime: PERSIST_MAX_AGE,

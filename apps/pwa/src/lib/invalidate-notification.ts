@@ -70,7 +70,7 @@ export function invalidateForNotification(
 }
 
 /**
- * Events emitted while the socket was down are never replayed, so after a
+ * Events emitted while the realtime stream was down are never replayed, so after a
  * reconnect refetch whatever is on screen and mark the rest stale.
  */
 export function invalidateAfterReconnect(queryClient: QueryClient): void {

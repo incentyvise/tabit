@@ -12,6 +12,7 @@ import { notificationsProcedures } from "./procedures/notifications.js";
 import { aiProcedures } from "./procedures/ai.js";
 import { adminProcedures } from "./procedures/admin.js";
 import { connectedAppsProcedures } from "./procedures/connected-apps.js";
+import { realtimeProcedures } from "./procedures/realtime.js";
 
 export const appRouter = {
   friends: friendsProcedures,
@@ -28,6 +29,7 @@ export const appRouter = {
   ai: aiProcedures,
   admin: adminProcedures,
   connectedApps: connectedAppsProcedures,
+  realtime: realtimeProcedures,
 };
 
 export type AppRouter = typeof appRouter;
