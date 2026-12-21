@@ -12,11 +12,12 @@ Status: **implemented on branch `t3/mcp-server-audit-plan`** (all phases; decisi
 | OAuth server (`jwt` + `mcp` + `cimd`) | `packages/auth/src/index.ts`, `mcp-config.ts` | DCR on (most clients still use it), CIMD on, `refreshTokenReuseInterval: 0`, `/token` disabled. |
 | OAuth tables + source columns, `api_key` dropped | `packages/db/src/schema/oauth.ts`, migrations `0024`, `0025` | |
 | `/mcp`, `/.well-known/*`, open CORS for token-side OAuth endpoints | `apps/api/src/mcp.ts`, `index.ts` | Stateless SDK v2 handler, `legacy: "stateless"`. Consent re-checked per request (instant revoke), banned users 403, Redis rate limit per user. |
-| 30 tools | `packages/mcp/src/tools/*` | Name resolution with ambiguity errors (`resolve.ts`); `invite_to_tab` (invite by username, needs acceptance) instead of adding members directly. |
+| 33 tools | `packages/mcp/src/tools/*` | Name resolution with ambiguity errors (`resolve.ts`); `invite_to_tab` (invite by username, needs acceptance) instead of adding members directly. |
 | "via MCP · client" | `packages/data/src/write-source.ts` (AsyncLocalStorage), audit/activity reads, notification payload + push copy, PWA badges | |
 | Poke/reminder cooldown | `packages/services/src/friend.ts`, `packages/queue/src/rate-limit.ts` | 10 min / 24 h per friend, 30/day per sender; applies to the PWA too. Fails open if Redis is down. |
 | PWA login resume, `/oauth/consent`, Profile → Connected apps | `apps/pwa/lib/oauth-flow.ts`, `app/oauth/consent`, `app/(app)/me/connected-apps-section.tsx` | OAuth client plugin vendored (avoids zod 4 in the PWA). |
 | Admin: API keys → Connected apps (revoke) | `apps/admin`, `packages/rpc/src/procedures/admin.ts` | |
+| Sync API (change feed, ledger reads, webhooks) | `packages/data/src/change-log.ts`, `ledger-sync.ts`, `packages/mcp/src/tools/sync.ts`, `apps/api/src/webhooks.ts`, migration `0027` | Tools `get_tab_ledger`, `get_changes`, `get_expense_breakdown` (+ `list_tabs` additions) and signed "tab changed" webhooks, for any OAuth client with `tab:read`. See [`sync-api.md`](./sync-api.md) and [`webhooks.md`](./webhooks.md). |
 | Tests | `packages/mcp/src/server.test.ts`, `packages/services/src/friend.test.ts` | Plus a scripted end-to-end run against real Postgres: discovery → DCR → OTP sign-in → authorize → consent → token → tool calls → revoke. |
 
 **Still to do / verify before release**
@@ -24,6 +25,7 @@ Status: **implemented on branch `t3/mcp-server-audit-plan`** (all phases; decisi
 - Visual pass on the consent page and Connected apps section (built and type-checked, not yet clicked through in a browser).
 - Run migrations `0024`/`0025` on staging. `0024` drops the unused `api_key` table.
 - Operational: OAuth signing keys (`jwks`) are encrypted with `BETTER_AUTH_SECRET`. Rotating the secret requires clearing `jwks`, and connected apps then need to reconnect.
+- Sync API: run migration `0027` on staging (adds triggers on `tab_member`, `expense`, `settlement`); set `WEBHOOK_SECRET_ENCRYPTION_KEY` in production (the API refuses to store webhook secrets without it); try a real client end to end (`apps/api/scripts/e2e-sync.ts`, see `sync-api.md`). Nothing in the product deletes a tab yet: `tab.delete` writes `tab_tombstone` rows so clients learn of it when it does.
 - Optional later: prompts/resources (§4), idempotency keys on create tools, a "Connect to Claude" help page on the landing site.
 
 Status legend (original plan below): 🔲 todo · decisions in §8

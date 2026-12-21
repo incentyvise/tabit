@@ -7,8 +7,18 @@ import { fileURLToPath } from "node:url";
 import cron from "node-cron";
 import { Server as SocketIOServer } from "socket.io";
 import { auth } from "auth";
-import { warmLatestRatesForBases, recurringExpenseService } from "services";
-import { createNotificationsWorker, type NotificationJobData } from "queue";
+import {
+  warmLatestRatesForBases,
+  recurringExpenseService,
+  webhookService,
+  registerWebhookFanoutListener,
+} from "services";
+import {
+  createNotificationsWorker,
+  createWebhookDeliveryWorker,
+  createWebhookFanoutWorker,
+  type NotificationJobData,
+} from "queue";
 import type { NotificationPayload } from "models";
 import { sendDiscordWebhook, resolveCorsOrigins } from "shared";
 import {
@@ -165,6 +175,50 @@ createNotificationsWorker(async (job) => {
       },
     ),
   );
+});
+
+// Webhooks: recurring postings write ledger rows from this process too.
+registerWebhookFanoutListener();
+
+createWebhookFanoutWorker(async (job) => {
+  await withSpan("webhook.fanout", { "job.id": String(job.id ?? ""), "tab.id": job.data.tabId }, async () => {
+    const r = await webhookService.fanout(job.data);
+    log("debug", "Webhook fan-out", { tabId: job.data.tabId, seq: job.data.seq, ...r });
+  });
+});
+
+const webhookDeliveryWorker = createWebhookDeliveryWorker(async (job) => {
+  await webhookService.deliver(job.data, {
+    attemptsMade: job.attemptsMade,
+    maxAttempts: job.opts.attempts,
+  });
+});
+webhookDeliveryWorker.on("failed", (job, e) => {
+  if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+    log("warn", "Webhook delivery gave up", {
+      subscriptionId: job.data.subscriptionId,
+      eventId: job.data.eventId,
+      error: e.message,
+    });
+  }
+});
+
+// Guards against a crash between commit and enqueue.
+setInterval(() => {
+  void webhookService.sweep().catch((e) => {
+    log("error", "Webhook sweep failed", { error: String(e) });
+  });
+}, 10_000).unref();
+
+cron.schedule("17 3 * * *", () => {
+  void withSpan("cron.webhook_prune", { "cron.schedule": "17 3 * * *" }, async () => {
+    const r = await webhookService.prune();
+    log("info", "Pruned change log and webhook deliveries", r);
+  }).catch((e) => {
+    const msg = `webhook prune failed: ${String(e)}`;
+    log("error", msg);
+    sendDiscordWebhook(msg);
+  });
 });
 
 cron.schedule(

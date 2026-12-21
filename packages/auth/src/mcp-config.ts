@@ -39,7 +39,7 @@ export const MCP_WRITE_SCOPE = "tab:write";
 
 /** Human-readable descriptions shown on the consent screen. */
 export const MCP_SCOPE_DESCRIPTIONS: Record<string, string> = {
-  [MCP_READ_SCOPE]: "See your tabs, friends, balances, expenses and settlements",
+  [MCP_READ_SCOPE]: "See your tabs, friends, balances, expenses and settlements, and be notified when they change",
   [MCP_WRITE_SCOPE]:
     "Add, edit and delete expenses and settlements, manage tabs, and send friend requests, pokes and payment reminders",
   offline_access: "Stay connected without asking you to sign in again",

@@ -10,6 +10,15 @@ vi.mock("otel", () => ({
 }));
 
 vi.mock("data", () => ({
+  ledgerSync: { getExpenseBreakdown: vi.fn(), getTabLedger: vi.fn(), getChanges: vi.fn() },
+  LedgerSyncError: class LedgerSyncError extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  },
   tab: {
     getTabsForUser: vi.fn(),
     getDirectTabsForUser: vi.fn(),

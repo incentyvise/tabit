@@ -11,7 +11,7 @@ import {
 import { CURRENCY_CODES, simplifyDebts } from "shared";
 import { ToolError, unwrap } from "../context.js";
 import { defineTool, type ToolContext } from "../tool.js";
-import { describeNet, displayUser, isoDate, money, parseDateArg, roundMoney } from "../format.js";
+import { decimalString, describeNet, displayUser, isoDate, money, parseDateArg, roundMoney } from "../format.js";
 import { nameIndex, normalize, participantSummary } from "../resolve.js";
 import { expenseFilterShape, queryOptions, tabRef } from "../expense-query.js";
 
@@ -142,7 +142,7 @@ export const readTools = [
     name: "list_tabs",
     title: "List group tabs",
     description:
-      "Lists the user's group tabs (trips, households, events) with currency, the user's net balance, expense count and last activity. 1:1 balances with friends are in list_friends.",
+      "Lists the user's group tabs (trips, households, events) with currency, the user's net balance, expense count and last activity. Each item has id, kind (group or direct), currency, balance (the user's signed balance as a decimal string; positive = they are owed) and isSettled. 1:1 balances with friends are in list_friends, or pass includeDirect to list them here too.",
     scope: "read",
     input: z.object({
       query: z.string().optional().describe("Only tabs whose name contains this text."),
@@ -150,6 +150,10 @@ export const readTools = [
         .boolean()
         .optional()
         .describe("Include tabs where everyone is settled up (default true)."),
+      includeDirect: z
+        .boolean()
+        .optional()
+        .describe("Also list 1:1 tabs with friends (kind: direct). Default false."),
     }),
     async handler(args, ctx) {
       let tabs = await ctx.dir.groupTabs();
@@ -158,18 +162,48 @@ export const readTools = [
         tabs = tabs.filter((t) => normalize(t.name).includes(q));
       }
       if (args.includeSettled === false) tabs = tabs.filter((t) => !t.isSettled);
+      const rows: Array<Record<string, unknown>> = tabs.map((t) => ({
+        tabId: t.id,
+        id: t.id,
+        name: t.name,
+        kind: "group",
+        currency: t.currency,
+        yourNet: roundMoney(t.balance ?? 0, t.currency),
+        balance: decimalString(t.balance ?? 0, t.currency),
+        status: describeNet(t.balance ?? 0, t.currency),
+        everyoneSettled: t.isSettled ?? null,
+        isSettled: t.isSettled ?? null,
+        expenseCount: t.expenseCount ?? null,
+        lastActivity: isoDate(t.lastExpenseDate, ctx.timeZone),
+      }));
+      if (args.includeDirect) {
+        let friends = await ctx.dir.friendTabs();
+        if (args.query) {
+          const q = normalize(args.query);
+          friends = friends.filter((f) => normalize(displayUser(f.friend)).includes(q));
+        }
+        for (const f of friends) {
+          const settled = Math.abs(f.balance) < 0.005;
+          if (args.includeSettled === false && settled) continue;
+          rows.push({
+            tabId: f.id,
+            id: f.id,
+            name: displayUser(f.friend),
+            kind: "direct",
+            currency: f.currency,
+            yourNet: roundMoney(f.balance, f.currency),
+            balance: decimalString(f.balance, f.currency),
+            status: describeNet(f.balance, f.currency),
+            everyoneSettled: settled,
+            isSettled: settled,
+            expenseCount: f.expenseCount,
+            lastActivity: isoDate(f.lastExpenseDate, ctx.timeZone),
+          });
+        }
+      }
       return {
-        summary: `${tabs.length} group tab${tabs.length === 1 ? "" : "s"}.`,
-        data: tabs.map((t) => ({
-          tabId: t.id,
-          name: t.name,
-          currency: t.currency,
-          yourNet: roundMoney(t.balance ?? 0, t.currency),
-          status: describeNet(t.balance ?? 0, t.currency),
-          everyoneSettled: t.isSettled ?? null,
-          expenseCount: t.expenseCount ?? null,
-          lastActivity: isoDate(t.lastExpenseDate, ctx.timeZone),
-        })),
+        summary: `${rows.length} tab${rows.length === 1 ? "" : "s"}.`,
+        data: rows,
       };
     },
   }),

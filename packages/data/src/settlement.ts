@@ -8,6 +8,7 @@ import {
 import { eq, desc, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { writeSourceColumns } from "./write-source.js";
+import { changeTransaction, recordChanges } from "./change-log.js";
 
 const settlementFromUser = alias(user, "settlement_from_user");
 const settlementToUser = alias(user, "settlement_to_user");
@@ -282,36 +283,42 @@ export const settlement = {
   },
 
   record: async (input: RecordSettlementInput): Promise<string> => {
-    const [inserted] = await db
-      .insert(settlementTable)
-      .values({
-        ...writeSourceColumns(),
-        tabId: input.tabId,
-        fromUserId: input.fromUserId,
-        toUserId: input.toUserId,
-        fromParticipantId: input.fromParticipantId,
-        toParticipantId: input.toParticipantId,
-        amount: input.amount.toString(),
-        currency: input.currency ?? null,
-        originalAmount:
-          input.originalAmount != null
-            ? input.originalAmount.toString()
-            : null,
-        settlementDate: input.settlementDate,
-      })
-      .returning({ id: settlementTable.id });
-    const settlementId = inserted!.id;
+    return changeTransaction(async (tx) => {
+      const [inserted] = await tx
+        .insert(settlementTable)
+        .values({
+          ...writeSourceColumns(),
+          tabId: input.tabId,
+          fromUserId: input.fromUserId,
+          toUserId: input.toUserId,
+          fromParticipantId: input.fromParticipantId,
+          toParticipantId: input.toParticipantId,
+          amount: input.amount.toString(),
+          currency: input.currency ?? null,
+          originalAmount:
+            input.originalAmount != null
+              ? input.originalAmount.toString()
+              : null,
+          settlementDate: input.settlementDate,
+        })
+        .returning({ id: settlementTable.id });
+      const settlementId = inserted!.id;
 
-    await db.insert(settlementAuditLog).values({
-      ...writeSourceColumns(),
-      settlementId,
-      tabId: input.tabId,
-      action: "create",
-      performedById: input.performedById,
-      changes: null,
+      await tx.insert(settlementAuditLog).values({
+        ...writeSourceColumns(),
+        settlementId,
+        tabId: input.tabId,
+        action: "create",
+        performedById: input.performedById,
+        changes: null,
     });
 
+    await recordChanges(tx, [
+      { tabId: input.tabId, entityType: "settlement", entityId: settlementId, op: "upsert" },
+    ]);
+
     return settlementId;
+    });
   },
 
   update: async (
@@ -368,7 +375,8 @@ export const settlement = {
       };
     }
 
-    await db
+    await changeTransaction(async (tx) => {
+    await tx
       .update(settlementTable)
       .set({
         fromUserId: input.fromUserId,
@@ -385,7 +393,7 @@ export const settlement = {
       })
       .where(eq(settlementTable.id, settlementId));
 
-    await db.insert(settlementAuditLog).values({
+    await tx.insert(settlementAuditLog).values({
       ...writeSourceColumns(),
       settlementId,
       tabId,
@@ -396,6 +404,11 @@ export const settlement = {
           ? (changes as unknown as Record<string, unknown>)
           : null,
     });
+
+    await recordChanges(tx, [
+      { tabId, entityType: "settlement", entityId: settlementId, op: "upsert" },
+    ]);
+    });
   },
 
   delete: async (
@@ -403,15 +416,22 @@ export const settlement = {
     tabId: string,
     performedById: string,
   ): Promise<void> => {
-    await db.insert(settlementAuditLog).values({
-      ...writeSourceColumns(),
-      settlementId,
-      tabId,
-      action: "delete",
-      performedById,
-      changes: null,
-    });
+    await changeTransaction(async (tx) => {
+      await tx.insert(settlementAuditLog).values({
+        ...writeSourceColumns(),
+        settlementId,
+        tabId,
+        action: "delete",
+        performedById,
+        changes: null,
+      });
 
-    await db.delete(settlementTable).where(eq(settlementTable.id, settlementId));
+      // Record first: the row-delete trigger skips deletes already in the feed.
+      await recordChanges(tx, [
+        { tabId, entityType: "settlement", entityId: settlementId, op: "delete" },
+      ]);
+
+      await tx.delete(settlementTable).where(eq(settlementTable.id, settlementId));
+    });
   },
 };

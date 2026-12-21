@@ -106,3 +106,41 @@ export type { WriteSource } from "./write-source.js";
 
 export { userExport } from "./export.js";
 export type { UserExportRows, TabExportRows, ExportPersonRow } from "./export.js";
+
+export {
+  changeTransaction,
+  recordChanges,
+  onChangesCommitted,
+  getHeadSeq,
+  getPrunedThroughSeq,
+  listChangesForUser,
+  listChangesAfter,
+  getFannedOutSeq,
+  setFannedOutSeq,
+  pruneChangeLog,
+  announceTabChanged,
+  changeLogRetentionDays,
+  DEFAULT_CHANGE_LOG_RETENTION_DAYS,
+} from "./change-log.js";
+export type {
+  DbClient,
+  ChangeRow,
+  ChangeEntityType,
+  ChangeOp,
+  ChangesCommitted,
+  RawChange,
+} from "./change-log.js";
+
+export {
+  webhook,
+  webhookStatus,
+  webhookDeliveryRetentionDays,
+  MEMBERSHIP_AUDIENCE_WINDOW_MS,
+  type WebhookSubscriptionRow,
+  type WebhookDeliveryRow,
+  type WebhookStatus,
+} from "./webhook.js";
+
+export { ledgerSync, LedgerSyncError } from "./ledger-sync.js";
+export type { TabLedger, ChangeEntry, ChangesPage, LedgerSyncErrorCode } from "./ledger-sync.js";
+export { getSafeHeadSeq, changeFeedSafetySeconds } from "./change-log.js";

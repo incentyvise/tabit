@@ -1,5 +1,6 @@
 import { db, aiUsageEvent } from "db";
 import { oauthApp } from "./oauth-app.js";
+import { webhook as webhookData, webhookStatus } from "./webhook.js";
 import { eq, sql, type SQL } from "drizzle-orm";
 
 /** Read-only queries backing the admin console. Raw SQL for aggregates; identifiers are camelCase so quoted. */
@@ -313,13 +314,42 @@ export const admin = {
         `),
       ]);
 
+    const subs = await webhookData.listForUser(userId);
+    const lastByUser = await webhookData.lastDeliveries(subs.map((s) => s.id));
+    const subByClient = new Map(subs.map((s) => [s.clientId, s]));
+    const connectedAppsWithWebhook = connectedApps.map((a) => {
+      const s = subByClient.get(a.clientId);
+      const last = s ? lastByUser.get(s.id) : undefined;
+      return {
+        ...a,
+        webhook: s
+          ? {
+              status: webhookStatus(s),
+              failureCount: s.failureCount,
+              lastSuccessAt: s.lastSuccessAt,
+              lastFailureAt: s.lastFailureAt,
+              disabledReason: s.disabledReason,
+              lastDelivery: last
+                ? {
+                    status: last.status,
+                    statusCode: last.lastStatusCode,
+                    error: last.lastError,
+                    attempts: last.attempts,
+                    at: last.createdAt,
+                  }
+                : null,
+            }
+          : null,
+      };
+    });
+
     return {
       user,
       stats,
       tabs,
       // Tokens identify sessions for revoke; never send the full value to the client.
       sessions: sessions.map(({ token, ...s }) => ({ ...s, tokenPreview: token.slice(0, 6) })),
-      connectedApps,
+      connectedApps: connectedAppsWithWebhook,
       pushSubscriptions: pushSubscriptions.map((p) => ({
         ...p,
         endpointHost: safeHost(p.endpoint),

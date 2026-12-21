@@ -14,7 +14,15 @@ export type ToolContext = McpUserContext & {
 };
 
 /** What a handler returns: a one-line summary for the model plus structured data. */
-export type ToolOutput = { summary: string; data?: unknown };
+export type ToolOutput = {
+  summary: string;
+  data?: unknown;
+  /**
+   * Machine-readable result: `data` is returned as `structuredContent` and the
+   * text block is exactly its JSON, with no summary prefix.
+   */
+  structured?: boolean;
+};
 
 export type ToolSpec<S extends z.ZodObject = z.ZodObject> = {
   name: string;
@@ -32,10 +40,21 @@ export function defineTool<S extends z.ZodObject>(spec: ToolSpec<S>): ToolSpec<S
 
 function errorResult(message: string, details?: Record<string, unknown>): CallToolResult {
   const text = details ? `${message}\n${JSON.stringify(details)}` : message;
-  return { content: [{ type: "text", text }], isError: true };
+  const result: CallToolResult = { content: [{ type: "text", text }], isError: true };
+  // Errors with a stable `code` (e.g. cursor_expired) are also machine-readable.
+  if (typeof details?.code === "string") {
+    result.structuredContent = { error: { code: details.code, message } };
+  }
+  return result;
 }
 
 function okResult(out: ToolOutput): CallToolResult {
+  if (out.structured && out.data !== undefined) {
+    return {
+      content: [{ type: "text", text: JSON.stringify(out.data) }],
+      structuredContent: out.data as Record<string, unknown>,
+    };
+  }
   const text = out.data === undefined ? out.summary : `${out.summary}\n${JSON.stringify(out.data)}`;
   return { content: [{ type: "text", text }] };
 }

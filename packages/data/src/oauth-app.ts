@@ -4,6 +4,7 @@ import {
   oauthConsent,
   oauthRefreshToken,
   oauthAccessToken,
+  webhookSubscription,
 } from "db";
 import { and, eq, isNull, max, desc } from "drizzle-orm";
 import { describeOAuthClient, type OAuthClientDisplay } from "shared";
@@ -129,6 +130,12 @@ export const oauthApp = {
             eq(oauthAccessToken.clientId, clientId),
             isNull(oauthAccessToken.revoked),
           ),
+        );
+      // A disconnected app must not keep receiving pings.
+      await tx
+        .delete(webhookSubscription)
+        .where(
+          and(eq(webhookSubscription.userId, userId), eq(webhookSubscription.clientId, clientId)),
         );
       return deleted.length > 0;
     });

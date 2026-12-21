@@ -62,3 +62,10 @@ export function describeNet(amount: number, currency: string): string {
   if (v < 0) return `owes ${Math.abs(v)} ${currency}`;
   return "settled up";
 }
+
+/** Decimal string in the currency's minor unit ("50.00", or "50" for JPY); never "-0.00". */
+export function decimalString(amount: number, currency: string): string {
+  const digits = getCurrency(currency)?.decimal_digits ?? 2;
+  const v = roundMoney(amount, currency);
+  return (Object.is(v, -0) || v === 0 ? 0 : v).toFixed(digits);
+}

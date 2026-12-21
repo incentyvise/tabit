@@ -280,6 +280,22 @@ function UserDetailPage() {
                   ),
                 },
                 { key: "scopes", header: "Scopes", cell: (a) => a.scopes.join(" ") || "—" },
+                {
+                  key: "webhook",
+                  header: "Live updates",
+                  cell: (a) =>
+                    a.webhook ? (
+                      <div className="text-xs">
+                        <span className="font-medium">{a.webhook.status}</span>
+                        {a.webhook.lastDelivery
+                          ? ` · last: ${a.webhook.lastDelivery.status}${a.webhook.lastDelivery.statusCode ? ` (${a.webhook.lastDelivery.statusCode})` : ""} ${fmtAgo(a.webhook.lastDelivery.at)}`
+                          : " · no deliveries yet"}
+                        {a.webhook.disabledReason ? ` · ${a.webhook.disabledReason}` : ""}
+                      </div>
+                    ) : (
+                      "off"
+                    ),
+                },
                 { key: "created", header: "Connected", cell: (a) => fmtDate(a.connectedAt) },
                 {
                   key: "revoke",

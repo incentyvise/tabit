@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { auth, describeOAuthClient, hostOf, MCP_SCOPE_DESCRIPTIONS, verifyOAuthQueryParams } from "auth";
-import { oauthApp } from "data";
+import { oauthApp, webhook as webhookData, webhookStatus } from "data";
+import { webhookService } from "services";
 import { authed } from "../auth-middleware.js";
 
 /** Keeps only the signed OAuth parameters (the page may carry its own). */
@@ -19,8 +20,17 @@ export const connectedAppsProcedures = {
   /** MCP clients (Claude, ChatGPT, …) the user has connected. */
   list: authed.handler(async ({ context }) => {
     const apps = await oauthApp.listForUser(context.userId!);
+    const subs = await webhookData.listForUser(context.userId!);
+    const subByClient = new Map(subs.map((s) => [s.clientId, s]));
     return {
       apps: apps.map((a) => ({
+        /** Live updates (webhook) state: on, failing, or off (no subscription / disabled). */
+        liveUpdates: (() => {
+          const s = subByClient.get(a.clientId);
+          if (!s) return "off" as const;
+          const st = webhookStatus(s);
+          return st === "active" ? ("on" as const) : st === "failing" ? ("failing" as const) : ("off" as const);
+        })(),
         clientId: a.clientId,
         name: a.name,
         host: a.host,
@@ -37,6 +47,8 @@ export const connectedAppsProcedures = {
   revoke: authed
     .input(z.object({ clientId: z.string().min(1) }))
     .handler(async ({ context, input }) => {
+      // Stop queued pings first; revokeForUser deletes the subscription itself.
+      await webhookService.onAppDisconnected(context.userId!, input.clientId);
       const revoked = await oauthApp.revokeForUser(context.userId!, input.clientId);
       if (!revoked) throw new ORPCError("NOT_FOUND", { message: "App not connected" });
       return {};

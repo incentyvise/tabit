@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
+import { webhookService } from "services";
 import { getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
 
@@ -117,6 +118,7 @@ export const adminProcedures = {
     revokeConnectedApp: adminProc
       .input(z.object({ userId: z.string(), clientId: z.string() }))
       .handler(async ({ input }) => {
+        await webhookService.onAppDisconnected(input.userId, input.clientId);
         const revoked = await oauthApp.revokeForUser(input.userId, input.clientId);
         if (!revoked) throw new ORPCError("NOT_FOUND", { message: "Connected app not found" });
         return { ok: true };

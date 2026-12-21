@@ -6,6 +6,7 @@ import {
   expense as expenseTable,
   expenseSplit,
   settlement as settlementTable,
+  tabTombstone,
   user,
 } from "db";
 import { eq, desc, inArray, and, sql, isNull, ne, notExists, or } from "drizzle-orm";
@@ -16,6 +17,7 @@ import {
   getParticipantIdForTabUser,
   listActiveParticipantsForTab,
 } from "./tab-participant.js";
+import { announceTabChanged, changeTransaction, recordChanges } from "./change-log.js";
 
 export type TabWithBalance = {
   id: string;
@@ -671,7 +673,42 @@ export const tab = {
     if (updates.name !== undefined) set.name = updates.name;
     if (updates.currency !== undefined) set.currency = updates.currency;
     if (Object.keys(set).length === 0) return;
-    await db.update(tabTable).set(set).where(eq(tabTable.id, tabId));
+    await changeTransaction(async (tx) => {
+      const [before] = await tx
+        .select({ currency: tabTable.currency })
+        .from(tabTable)
+        .where(eq(tabTable.id, tabId))
+        .limit(1);
+      await tx.update(tabTable).set(set).where(eq(tabTable.id, tabId));
+      // A rename changes no amount, so only a currency change enters the feed.
+      if (before && updates.currency !== undefined && updates.currency !== before.currency) {
+        await recordChanges(tx, [
+          { tabId, entityType: "tab", entityId: tabId, op: "upsert" },
+        ]);
+      }
+    });
+  },
+
+  /**
+   * Deletes a tab. Its `change_log` rows go with it (cascade), so each
+   * member gets a `tab_tombstone` first and their next `get_changes` reports
+   * the tab as deleted. (No product feature calls this yet.)
+   */
+  delete: async (tabId: string): Promise<void> => {
+    await db.transaction(async (tx) => {
+      const members = await tx
+        .select({ userId: tabMember.userId })
+        .from(tabMember)
+        .where(eq(tabMember.tabId, tabId));
+      if (members.length > 0) {
+        await tx
+          .insert(tabTombstone)
+          .values(members.map((m) => ({ tabId, userId: m.userId })))
+          .onConflictDoNothing();
+      }
+      await tx.delete(tabTable).where(eq(tabTable.id, tabId));
+    });
+    await announceTabChanged(tabId);
   },
 
   addMember: async (
@@ -685,9 +722,13 @@ export const tab = {
       .values({ tabId, userId: targetUserId, role })
       .onConflictDoNothing();
     await ensureMemberParticipantsForTab(tabId);
+    await announceTabChanged(tabId);
   },
 
   removeMember: async (tabId: string, targetUserId: string): Promise<void> => {
+    // change-log: the tab_member delete trigger records the membership change. Dropping
+    // the leaver's participant only happens when no row references it, so no entity changes.
+    // change-log: exempt
     await db
       .delete(tabMember)
       .where(
@@ -732,6 +773,7 @@ export const tab = {
           ),
         ),
       );
+    await announceTabChanged(tabId);
   },
 
   isMember: async (tabId: string, userId: string): Promise<boolean> => {
