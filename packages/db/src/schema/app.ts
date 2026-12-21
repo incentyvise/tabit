@@ -11,7 +11,10 @@ import {
   index,
   uniqueIndex,
   foreignKey,
+  bigserial,
+  bigint,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createId } from "shared";
 import { user } from "./auth.js";
 
@@ -428,5 +431,121 @@ export const aiUsageEvent = pgTable(
   (t) => [
     index("ai_usage_event_createdAt_idx").on(t.createdAt),
     index("ai_usage_event_userId_createdAt_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+/**
+ * Durable, ordered record of ledger changes, written in the same transaction
+ * as the mutation. Clients read it through the `get_changes` MCP tool. Rows
+ * say *what* changed, never the content: readers load the current state.
+ */
+export const changeLog = pgTable(
+  "change_log",
+  {
+    /** Global, strictly increasing position. */
+    seq: bigserial("seq", { mode: "number" }).primaryKey(),
+    tabId: text("tabId")
+      .notNull()
+      .references(() => tab.id, { onDelete: "cascade" }),
+    /** expense | settlement | tab | membership */
+    entityType: text("entityType").notNull(),
+    /** Expense, settlement or tab id; the participant id for membership. */
+    entityId: text("entityId").notNull(),
+    /** upsert | delete */
+    op: text("op").notNull(),
+    /** membership rows: the user who joined or lost access. */
+    subjectUserId: text("subjectUserId"),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (t) => [
+    index("change_log_tabId_seq_idx").on(t.tabId, t.seq),
+    index("change_log_createdAt_idx").on(t.createdAt),
+    index("change_log_subjectUserId_seq_idx").on(t.subjectUserId, t.seq),
+    // Lets the row-delete trigger find "already recorded" cheaply on bulk deletes.
+    index("change_log_delete_entity_idx")
+      .on(t.entityId)
+      .where(sql`${t.op} = 'delete'`),
+  ],
+);
+
+/** Single-row bookkeeping for the change feed (`id = 'main'`). */
+export const changeLogMeta = pgTable("change_log_meta", {
+  id: text("id").primaryKey(),
+  /** Highest seq removed by pruning; cursors below it are expired. */
+  prunedThroughSeq: bigint("prunedThroughSeq", { mode: "number" }).notNull().default(0),
+  /** Highest seq whose webhook fan-out has been enqueued. */
+  fannedOutSeq: bigint("fannedOutSeq", { mode: "number" }).notNull().default(0),
+});
+
+/**
+ * Left behind when a tab is deleted, because `change_log` rows go with the
+ * tab. Shares the `change_log` sequence so feeds stay ordered.
+ */
+export const tabTombstone = pgTable(
+  "tab_tombstone",
+  {
+    seq: bigint("seq", { mode: "number" })
+      .notNull()
+      .default(sql`nextval('change_log_seq_seq')`),
+    tabId: text("tabId").notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tabId, t.userId] }),
+    index("tab_tombstone_userId_seq_idx").on(t.userId, t.seq),
+  ],
+);
+
+/** One webhook URL per (OAuth client, user). Pings carry no ledger data. */
+export const webhookSubscription = pgTable(
+  "webhook_subscription",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    clientId: text("clientId").notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    /** AES-256-GCM encrypted signing secret (`v1:iv:tag:ciphertext`, base64url). */
+    secret: text("secret").notNull(),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    lastSuccessAt: timestamp("lastSuccessAt"),
+    lastFailureAt: timestamp("lastFailureAt"),
+    failureCount: integer("failureCount").notNull().default(0),
+    /** Start of the current unbroken run of failures. */
+    failingSince: timestamp("failingSince"),
+    disabledAt: timestamp("disabledAt"),
+    disabledReason: text("disabledReason"),
+  },
+  (t) => [uniqueIndex("webhook_subscription_clientId_userId_uidx").on(t.clientId, t.userId)],
+);
+
+/** Debugging and admin view of recent deliveries; pruned after 14 days. */
+export const webhookDelivery = pgTable(
+  "webhook_delivery",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    subscriptionId: text("subscriptionId")
+      .notNull()
+      .references(() => webhookSubscription.id, { onDelete: "cascade" }),
+    eventId: text("eventId").notNull(),
+    tabId: text("tabId"),
+    /** pending | succeeded | retrying | failed | gone */
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("lastError"),
+    lastStatusCode: integer("lastStatusCode"),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (t) => [
+    index("webhook_delivery_subscriptionId_createdAt_idx").on(t.subscriptionId, t.createdAt),
+    index("webhook_delivery_createdAt_idx").on(t.createdAt),
   ],
 );

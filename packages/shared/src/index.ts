@@ -18,3 +18,4 @@ export {
   type SimplifyDebtsOptions,
 } from "./simplify-debts.js";
 export * from "./mcp-clients.js";
+export * from "./involvement.js";

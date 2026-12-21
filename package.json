@@ -23,6 +23,7 @@
     "check": "turbo check",
     "lint": "turbo lint",
     "test": "turbo run test",
+    "test:db": "pnpm --filter data test:db",
     "test:watch": "turbo run test:watch",
     "build:auth": "turbo build --filter=auth",
     "build:db": "turbo build --filter=db",

@@ -1,3 +1,4 @@
+import { announceTabChanged } from "./change-log.js";
 import {
   db,
   tab,
@@ -99,6 +100,7 @@ export const tabInvite = {
       userId,
       role,
     });
+    await announceTabChanged(tabId);
   },
 
   getPendingInviteByToken: async (token: string) => {

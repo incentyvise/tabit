@@ -13,6 +13,7 @@ import {
 } from "db";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { createId } from "shared";
+import { changeTransaction, recordChanges } from "./change-log.js";
 
 export type TabParticipantRow = {
   id: string;
@@ -44,6 +45,7 @@ async function getMemberDisplayName(
 
 /** Ensure each tab_member has a tab_participant row (kind=member). */
 export async function ensureMemberParticipantsForTab(tabId: string): Promise<void> {
+  // change-log: exempt - adds a participant row for an existing member; no entity is re-attributed.
   const members = await db
     .select({ userId: tabMember.userId })
     .from(tabMember)
@@ -151,6 +153,7 @@ export async function createPlaceholderParticipant(input: {
   displayName: string;
   createdByUserId: string;
 }): Promise<string> {
+  // change-log: exempt - a new placeholder is attached to no expense or settlement yet.
   await ensureMemberParticipantsForTab(input.tabId);
   const [inserted] = await db
     .insert(tabParticipantTable)
@@ -170,6 +173,7 @@ export async function renamePlaceholderParticipant(input: {
   tabId: string;
   displayName: string;
 }): Promise<void> {
+  // change-log: exempt - a rename changes no amount; clients look names up live.
   const [p] = await db
     .select({ id: tabParticipantTable.id })
     .from(tabParticipantTable)
@@ -191,6 +195,7 @@ export async function renamePlaceholderParticipant(input: {
 
 /** Backfill paidByParticipantId / split participantId / settlement participant ids from legacy user ids. */
 export async function backfillLedgerParticipantIdsForTab(tabId: string): Promise<void> {
+  // change-log: exempt - fills participant ids for the same user on legacy rows; no one is re-attributed.
   await ensureMemberParticipantsForTab(tabId);
 
   const participants = await db
@@ -369,7 +374,7 @@ export async function mergePlaceholderIntoMember(input: {
   await ensureMemberParticipantsForTab(input.tabId);
   await backfillLedgerParticipantIdsForTab(input.tabId);
 
-  return db.transaction(async (tx) => {
+  return changeTransaction(async (tx) => {
     const [tabRow] = await tx
       .select({ name: tabTable.name })
       .from(tabTable)
@@ -546,6 +551,19 @@ export async function mergePlaceholderIntoMember(input: {
       }
     }
 
+    const affectedSettlements = await tx
+      .select({ id: settlementTable.id })
+      .from(settlementTable)
+      .where(
+        and(
+          eq(settlementTable.tabId, input.tabId),
+          or(
+            eq(settlementTable.fromParticipantId, placeholderPid),
+            eq(settlementTable.toParticipantId, placeholderPid),
+          ),
+        ),
+      );
+
     await tx
       .update(settlementTable)
       .set({ fromParticipantId: targetPid, fromUserId: input.targetUserId })
@@ -617,6 +635,23 @@ export async function mergePlaceholderIntoMember(input: {
         updatedAt: new Date(),
       })
       .where(eq(tabParticipantTable.id, placeholderPid));
+
+    // The merge re-attributes these rows to a different person, so a client's
+    // share of them can change without the rows themselves being edited.
+    await recordChanges(tx, [
+      ...affectedExpenseIds.map((id) => ({
+        tabId: input.tabId,
+        entityType: "expense" as const,
+        entityId: id,
+        op: "upsert" as const,
+      })),
+      ...affectedSettlements.map((r) => ({
+        tabId: input.tabId,
+        entityType: "settlement" as const,
+        entityId: r.id,
+        op: "upsert" as const,
+      })),
+    ]);
 
     return {
       affectedExpenseIds,

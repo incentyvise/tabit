@@ -7,6 +7,7 @@ import { eq, and, lte, sql } from "drizzle-orm";
 import { createId } from "shared";
 import { expense, type CreateExpenseInput } from "./expense.js";
 import { writeSourceColumns } from "./write-source.js";
+import { changeTransaction } from "./change-log.js";
 
 export type RecurringRuleRow = {
   id: string;
@@ -138,7 +139,7 @@ export const recurringExpense = {
     expenseInput: CreateExpenseInput,
     occurrenceKey: string,
   ): Promise<{ expenseId: string; ruleId: string }> => {
-    return db.transaction(async (tx) => {
+    return changeTransaction(async (tx) => {
       const ruleId = ruleInput.id ?? createId();
       await tx.insert(ruleTable).values({
         ...writeSourceColumns(),
@@ -158,7 +159,7 @@ export const recurringExpense = {
         updatedAt: new Date(),
       });
 
-      const expenseId = await expense.insertWithClient(tx as unknown as typeof db, {
+      const expenseId = await expense.insertWithClient(tx, {
         ...expenseInput,
         recurringRuleId: ruleId,
       });
@@ -179,7 +180,7 @@ export const recurringExpense = {
     occurrenceKey: string,
     expenseInput: CreateExpenseInput,
   ): Promise<{ expenseId: string } | null> => {
-    return db.transaction(async (tx) => {
+    return changeTransaction(async (tx) => {
       const occInsert = await tx
         .insert(occurrenceTable)
         .values({
@@ -197,7 +198,7 @@ export const recurringExpense = {
         return null;
       }
 
-      const expenseId = await expense.insertWithClient(tx as unknown as typeof db, expenseInput);
+      const expenseId = await expense.insertWithClient(tx, expenseInput);
 
       await tx
         .update(occurrenceTable)

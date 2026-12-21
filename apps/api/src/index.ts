@@ -11,6 +11,8 @@ import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
 import { mountExport } from "./export.js";
+import { mountWebhooks } from "./webhooks.js";
+import { registerWebhookFanoutListener } from "services";
 
 const app = new Hono();
 
@@ -31,7 +33,7 @@ const OAUTH_PUBLIC_PATHS = new Set([
   "/api/auth/jwks",
 ]);
 const isMcpPublicPath = (path: string) =>
-  path === "/mcp" || path.startsWith("/.well-known/") || OAUTH_PUBLIC_PATHS.has(path);
+  path === "/mcp" || path.startsWith("/webhooks/") || path.startsWith("/.well-known/") || OAUTH_PUBLIC_PATHS.has(path);
 
 const appCors = cors({
   origin: origins,
@@ -92,6 +94,8 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 mountMcp(app);
+mountWebhooks(app);
+registerWebhookFanoutListener();
 mountExport(app);
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => auth.handler(c.req.raw));

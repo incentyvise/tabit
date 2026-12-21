@@ -105,6 +105,7 @@ export function ConnectedAppsSection() {
                       app.host,
                       app.scopes.includes("tab:write") ? "read & write" : "read only",
                       `connected ${formatDay(app.connectedAt)}`,
+                      `Live updates: ${app.liveUpdates}`,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

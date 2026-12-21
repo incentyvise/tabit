@@ -10,6 +10,7 @@ import {
 import { eq, ne, desc, sql, or, and, gte, lt, inArray, isNull, not, type SQL } from "drizzle-orm";
 import { getParticipantIdForTabUser, ensureMemberParticipantsForTab } from "./tab-participant.js";
 import { writeSourceColumns } from "./write-source.js";
+import { changeTransaction, recordChanges } from "./change-log.js";
 
 export type ExpenseReaction = {
   emoji: string;
@@ -353,6 +354,10 @@ async function insertExpenseWithClient(
     changes: input.auditChanges ?? null,
   });
 
+  await recordChanges(client, [
+    { tabId: input.tabId, entityType: "expense", entityId: expenseId, op: "upsert" },
+  ]);
+
   return expenseId;
 }
 
@@ -660,7 +665,7 @@ export const expense = {
   },
 
   create: async (input: CreateExpenseInput): Promise<string> => {
-    return insertExpenseWithClient(db, input);
+    return changeTransaction((tx) => insertExpenseWithClient(tx, input));
   },
 
   /**
@@ -751,42 +756,48 @@ export const expense = {
       changes.splits = { from: oldSplitsMap, to: newSplitsMap };
     }
 
-    await db
-      .update(expenseTable)
-      .set({
-        paidById: input.paidById,
-        paidByParticipantId: input.paidByParticipantId,
-        amount: input.amount.toString(),
-        currency: input.currency,
-        originalAmount: input.originalAmount.toString(),
-        description: input.description,
-        splitType: input.splitType,
-        expenseDate: input.expenseDate,
-      })
-      .where(eq(expenseTable.id, expenseId));
+    await changeTransaction(async (tx) => {
+      await tx
+        .update(expenseTable)
+        .set({
+          paidById: input.paidById,
+          paidByParticipantId: input.paidByParticipantId,
+          amount: input.amount.toString(),
+          currency: input.currency,
+          originalAmount: input.originalAmount.toString(),
+          description: input.description,
+          splitType: input.splitType,
+          expenseDate: input.expenseDate,
+        })
+        .where(eq(expenseTable.id, expenseId));
 
-    await db.delete(expenseSplit).where(eq(expenseSplit.expenseId, expenseId));
+      await tx.delete(expenseSplit).where(eq(expenseSplit.expenseId, expenseId));
 
-    for (const s of input.splits) {
-      await db.insert(expenseSplit).values({
-        expenseId,
-        userId: s.userId,
-        participantId: s.participantId,
-        amount: s.amount.toString(),
-        weight: s.weight != null ? String(s.weight) : null,
-      });
-    }
+      for (const s of input.splits) {
+        await tx.insert(expenseSplit).values({
+          expenseId,
+          userId: s.userId,
+          participantId: s.participantId,
+          amount: s.amount.toString(),
+          weight: s.weight != null ? String(s.weight) : null,
+        });
+      }
 
-    if (Object.keys(changes).length > 0) {
-      await db.insert(expenseAuditLog).values({
-        ...writeSourceColumns(),
-        expenseId,
-        tabId,
-        action: "update",
-        performedById: input.performedById,
-        changes: changes as unknown as Record<string, unknown>,
-      });
-    }
+      if (Object.keys(changes).length > 0) {
+        await tx.insert(expenseAuditLog).values({
+          ...writeSourceColumns(),
+          expenseId,
+          tabId,
+          action: "update",
+          performedById: input.performedById,
+          changes: changes as unknown as Record<string, unknown>,
+        });
+      }
+
+      await recordChanges(tx, [
+        { tabId, entityType: "expense", entityId: expenseId, op: "upsert" },
+      ]);
+    });
   },
 
   delete: async (
@@ -794,19 +805,25 @@ export const expense = {
     tabId: string,
     performedById: string,
   ): Promise<void> => {
-    await db.insert(expenseAuditLog).values({
-      ...writeSourceColumns(),
-      expenseId,
-      tabId,
-      action: "delete",
-      performedById,
-      changes: null,
-    });
+    await changeTransaction(async (tx) => {
+      await tx.insert(expenseAuditLog).values({
+        ...writeSourceColumns(),
+        expenseId,
+        tabId,
+        action: "delete",
+        performedById,
+        changes: null,
+      });
 
-    await db
-      .update(expenseTable)
-      .set({ deletedAt: new Date() })
-      .where(eq(expenseTable.id, expenseId));
+      await tx
+        .update(expenseTable)
+        .set({ deletedAt: new Date() })
+        .where(eq(expenseTable.id, expenseId));
+
+      await recordChanges(tx, [
+        { tabId, entityType: "expense", entityId: expenseId, op: "delete" },
+      ]);
+    });
   },
 
   restore: async (
@@ -814,18 +831,24 @@ export const expense = {
     tabId: string,
     performedById: string,
   ): Promise<void> => {
-    await db
-      .update(expenseTable)
-      .set({ deletedAt: null })
-      .where(eq(expenseTable.id, expenseId));
+    await changeTransaction(async (tx) => {
+      await tx
+        .update(expenseTable)
+        .set({ deletedAt: null })
+        .where(eq(expenseTable.id, expenseId));
 
-    await db.insert(expenseAuditLog).values({
-      ...writeSourceColumns(),
-      expenseId,
-      tabId,
-      action: "restore",
-      performedById,
-      changes: null,
+      await tx.insert(expenseAuditLog).values({
+        ...writeSourceColumns(),
+        expenseId,
+        tabId,
+        action: "restore",
+        performedById,
+        changes: null,
+      });
+
+      await recordChanges(tx, [
+        { tabId, entityType: "expense", entityId: expenseId, op: "upsert" },
+      ]);
     });
   },
 
@@ -855,7 +878,7 @@ export const expense = {
     }
 
     const ids: string[] = [];
-    await db.transaction(async (tx) => {
+    await changeTransaction(async (tx) => {
       type ResolvedSplit = {
         userId: string | null;
         participantId: string;
@@ -966,6 +989,16 @@ export const expense = {
         ...writeSourceColumns(),
       }));
       await tx.insert(expenseAuditLog).values(auditRows);
+
+      await recordChanges(
+        tx,
+        resolved.map((v, i) => ({
+          tabId: v.tabId,
+          entityType: "expense" as const,
+          entityId: inserted[i]!.id,
+          op: "upsert" as const,
+        })),
+      );
     });
     return ids;
   },

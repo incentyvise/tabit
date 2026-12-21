@@ -16,7 +16,8 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "bullmq": "^5.34.0",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
   }
 }

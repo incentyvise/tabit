@@ -184,6 +184,7 @@ Optional:
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Web push notifications (`npx web-push generate-vapid-keys`) |
 | `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
 | `MCP_ENABLED` | `false` turns off the MCP server (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
+| `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets at rest. Required in production, same value for api and workers. See [docs/webhooks.md](docs/webhooks.md). `CHANGE_LOG_RETENTION_DAYS` (default 90), `WEBHOOK_DELIVERY_RETENTION_DAYS` (default 14) and `WEBHOOK_API_RATE_LIMIT_PER_MIN` (default 30) tune retention and limits |
 | `DISCORD_WEBHOOK_URL` | Ops alerts |
 | `OTEL_*` | OpenTelemetry export (SigNoz, etc.) |
 | `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
