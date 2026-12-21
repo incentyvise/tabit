@@ -204,6 +204,13 @@
       "when": 1797857470127,
       "tag": "0028_webhook_v1_format",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797877214448,
+      "tag": "0029_redis_to_postgres",
+      "breakpoints": true
     }
   ]
 }

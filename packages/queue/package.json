@@ -17,17 +17,19 @@
   "scripts": {
     "build": "rm -rf dist && tsc",
     "check": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "REQUIRE_DB_TESTS=1 vitest run --no-file-parallelism src/queue.db.test.ts"
   },
   "dependencies": {
-    "bullmq": "^5.34.0",
-    "ioredis": "5.10.1",
+    "bullmq": "^6.9.0",
     "models": "workspace:*",
     "otel": "workspace:*",
+    "pg": "^8.20.0",
     "shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "@types/pg": "^8.18.0",
     "typescript": "^5.0.0",
     "vitest": "^4.1.12"
   }

@@ -1,6 +1,6 @@
 # Drop Redis: Postgres for queues, rate limits and realtime
 
-Status: plan, not started. Branch: `t3/drop-redis-use-postgres`.
+Status: implemented on `t3/drop-redis-use-postgres` (one PR). Notes below record where the build differs from the plan.
 
 ## Goal
 
@@ -118,17 +118,17 @@ RETURNING count, ceil(extract(epoch FROM expires_at - now()))::int AS ttl;
 
 **Cleanup.** Add one workers `node-cron` job every 10 minutes that deletes expired rows from `rate_limit` and `webhook_announced`. Add `webhook_notified` rows older than 7 days to the existing daily prune, matching today's TTL.
 
-**Code layout.** Move these functions into `packages/data`, which owns SQL, and re-export them from `queue` so callers and their `vi.mock("queue")` tests don't change. Alternatively, update the 5 import sites and mocks. Either works; re-exporting keeps the diff small.
+**Code layout.** *As built:* the SQL stays in `packages/queue`, with its own small fail-fast pool (`getKvPool`). Exported names are unchanged, so no callers or mocks changed.
 
 **Tests.** Add a `REQUIRE_DB_TESTS` test like `change-feed.db.test.ts` that covers: window reset, 50 concurrent `consumeRateLimit` calls returning exactly `limit` allowed, peek without consuming, and the `init` NX semantics.
 
 ### Step 2: BullMQ v6 on Postgres
 
 1. **Upgrade.** Bump `bullmq` to `^6` and add `pg` to `packages/queue` (it's an optional peer dependency of BullMQ). The code uses none of v6's breaking changes: no `repeat`, no `debounce`, no `Scripts` imports. `queue.resume()` isn't called.
-2. **Connection.** Replace `connection.ts` with `getQueueBackend()`. It builds one shared `pg.Pool` from `DATABASE_URL` (direct, not pooled), and every `Queue`/`Worker` gets `createPostgresBackend` (via `withBackend`) with that pool. BullMQ doesn't close a pool you pass in, so close it on shutdown. With a pool you pass in, BullMQ ignores `schema`, so set `options: '-c search_path=bullmq'` on that pool.
-3. **Migrations.** Add `packages/queue/src/migrate.ts`, which calls `runMigrations()` and is built as a small CLI. Call it from `apps/api/entrypoint.sh` after `drizzle-kit migrate`. Also call it at workers startup, because workers can start before the api. It's idempotent and takes an advisory lock.
+2. **Connection.** *As built:* `getQueueConnection()` returns `{ connectionString: DATABASE_URL, max: 3, migrate: true }`, and `src/backend.ts` binds `Queue`/`Worker` to `createPostgresBackend` with `withBackend`. Each queue and worker owns a small pool, and BullMQ uses its default `bullmq` schema.
+3. **Migrations.** *As built:* BullMQ 6.9 accepts `migrate: true` on the connection config and runs its migrations on first connect under an advisory lock, so api and workers both migrate safely and no CLI is needed.
 4. **Webhook coalescing.** This is the riskiest part. `enqueueWebhookDelivery` relies on `getJob(jobId)`, `getState()` (`delayed`/`waiting`/`prioritized`/`active`), `remove()` and delayed jobs. The BullMQ docs claim parity but don't describe behaviour feature by feature. Port `webhooks.test.ts` to run against a real Postgres backend: test a burst of 20 enqueues producing one delivery, and an enqueue during an `active` job producing one `_next`. Also test `cancelWebhookDeliveries` with `getJobs([...], 0, 1000)` and a retry with exponential backoff at `WEBHOOK_BACKOFF_BASE_MS`. If parity breaks, replace the hand-rolled logic with BullMQ deduplication (`opts.deduplication`, which supports TTL and replace) rather than working around it.
-5. **Admin.** `queue.overview` and `retry` stay unchanged (`getJobCounts`, `getJobs`, `isPaused`, `getJob().retry()`). The system page's "Redis ping" becomes a "Queue" check: `SELECT 1` on the queue pool, plus job counts. Rename `redis` → `queue` in the procedure output and `system.tsx`. Update the queue page description ("BullMQ notifications queue (Postgres)").
+5. **Admin.** *As built:* v6 dropped the `paused` job type from `getJobCounts`. Otherwise `queue.overview` and `retry` stay unchanged (`getJobCounts`, `getJobs`, `isPaused`, `getJob().retry()`). The system page's "Redis ping" becomes a "Queue" check: `SELECT 1` on the queue pool, plus job counts. Rename `redis` → `queue` in the procedure output and `system.tsx`. Update the queue page description ("BullMQ notifications queue (Postgres)").
 6. **Cutover: drop, no drain.** Jobs still in Redis at deploy time are lost:
    - Undelivered notifications: realtime gets covered by the refetch on reconnect; the web push for them is lost.
    - Pending webhook deliveries and retries: lost.
@@ -141,7 +141,7 @@ RETURNING count, ceil(extract(epoch FROM expires_at - now()))::int AS ttl;
 
 **Server side**
 
-1. **`packages/realtime`** (new, small):
+1. **Postgres bridge**, *as built:* in `packages/queue/src/realtime.ts` rather than a new package:
    - `publishRealtime(userId, payload)`: `SELECT pg_notify('tab_realtime', $1)` with `{ u, p }` JSON. NOTIFY payloads are limited to 8,000 bytes. Above about 7,500 bytes, send `{ u, p: { type: "resync" } }` and log a warning. `NotificationPayload` objects are small today, so this is a safeguard.
    - `createRealtimeHub(url)`: one dedicated `pg.Client` running `LISTEN tab_realtime`. It reconnects with backoff (1s → 30s) and republishes each message into an `EventPublisher<Record<string, NotificationPayload>>` from `@orpc/server` under key `user:{u}`. After a reconnect it publishes `{ type: "resync" }` to every subscriber, because messages sent during the gap are lost.
 2. **Procedure** `realtime.subscribe` in `packages/rpc`. It's an authed `async function*` that first yields `{ type: "ready" }`, then `yield* hub.subscribe(\`user:${userId}\`, { signal })`. The api starts the hub at boot and injects it like other singletons. Workers never import it.
@@ -166,14 +166,16 @@ RETURNING count, ceil(extract(epoch FROM expires_at - now()))::int AS ttl;
 - Docs: in `README.md`, update the self-host requirements, env table, Caddy example (drop the `wrk.` block and the WebSocket note), both mermaid diagrams and the tech stack. Update `docs/webhooks.md` ("queues in Redis" → Postgres). The admin queue page copy changes too.
 - Align all `@orpc/*` packages on one version. Today `rpc` and `api` use `^1.10` while `pwa` and `admin` use `^1.14`.
 
-## Connection budget (estimate, to check)
+## Connection budget (as built, worst case)
 
-| Process | App pool (`db`) | Queue pool | LISTEN connections | Rate-limit pool | Total |
+Every pool opens connections only when it needs them, and closes idle ones after about 10s (the `pg` default), so the steady state is well below these maximums.
+
+| Process | App pool (`db`) | Queue pools (3 per Queue/Worker) | LISTEN connections | KV pool | Max |
 | --- | --- | --- | --- | --- | --- |
-| api | 10 (pg default) | ~5 | 0–3 (producers; check) + 1 realtime hub | 2 | ~18–21 |
-| workers | 10 | ~5 | 3 (one per Worker) | 0 | ~18 |
+| api | 10 | 3 queues × 3 = 9 | 1 (realtime) | 2 | ~22 |
+| workers | 10 | 3 queues + 3 workers = 6 × 3 = 18 | 3 (one per Worker) | 2 | ~33 |
 
-Compare this with the database's `max_connections`, and with the pooler's session limit if one is used. Every `LISTEN` connection must be a **direct session** (not PgBouncer in transaction mode).
+Check this against the database's `max_connections` (about 55 at the worst case for one api and one workers instance). Every `LISTEN` connection must be a **direct session**, not PgBouncer in transaction mode.
 
 ## Risks
 

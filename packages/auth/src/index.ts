@@ -250,7 +250,6 @@ export const auth = betterAuth({
     process.env.ADMIN_URL,
     "https://app.tabit.in",
     "https://admin.tabit.in",
-    "https://wrk.tabit.in",
     "https://localhost:3003",
     "http://localhost:3003",
     "https://localhost:3004",

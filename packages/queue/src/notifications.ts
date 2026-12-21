@@ -1,8 +1,9 @@
-import { Queue, Worker, type Processor } from "bullmq";
+import type { Processor } from "bullmq";
+import { pgQueue, pgWorker, type PgQueue, type PgWorker } from "./backend.js";
 import type { NotificationPayload } from "models";
 import { injectTraceContext } from "otel";
 import { sendDiscordWebhook } from "shared";
-import { getRedisConnection } from "./connection.js";
+import { getQueueConnection } from "./connection.js";
 
 export const NOTIFICATIONS_QUEUE_NAME = "notifications";
 
@@ -15,22 +16,21 @@ export type NotificationJobData = {
   traceContext?: Record<string, string>;
 };
 
-let notificationsQueue: Queue<NotificationJobData> | null = null;
+let notificationsQueue: PgQueue<NotificationJobData> | null = null;
 
-export function getNotificationsQueue(): Queue<NotificationJobData> {
+export function getNotificationsQueue(): PgQueue<NotificationJobData> {
   if (!notificationsQueue) {
-    notificationsQueue = new Queue<NotificationJobData>(
+    notificationsQueue = pgQueue<NotificationJobData>(
       NOTIFICATIONS_QUEUE_NAME,
       {
-        connection: getRedisConnection(),
+        connection: getQueueConnection(),
         defaultJobOptions: {
           attempts: 3,
           backoff: { type: "exponential", delay: 2000 },
           removeOnComplete: 1000,
           removeOnFail: 5000,
         },
-      },
-    );
+      });
   }
   return notificationsQueue;
 }
@@ -56,15 +56,14 @@ export type NotificationDeliverProcessor = Processor<NotificationJobData>;
 
 export function createNotificationsWorker(
   processor: NotificationDeliverProcessor,
-): Worker<NotificationJobData> {
-  const worker = new Worker<NotificationJobData>(
+): PgWorker<NotificationJobData> {
+  const worker = pgWorker<NotificationJobData>(
     NOTIFICATIONS_QUEUE_NAME,
     processor,
     {
-      connection: getRedisConnection(),
+      connection: getQueueConnection(),
       concurrency: 10,
-    },
-  );
+    });
 
   worker.on("failed", (job, err) => {
     if (!job || job.attemptsMade < (job.opts.attempts ?? 3)) return;

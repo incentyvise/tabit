@@ -14,7 +14,6 @@ done
 for port in "$API_PORT" "$PWA_PORT"; do
   lsof -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | xargs kill 2>/dev/null
 done
-redis-cli -p "$REDIS_PORT" shutdown nosave >/dev/null 2>&1
 [ -d "$STATE/pg" ] && pg_ctl -D "$STATE/pg" -m fast stop >/dev/null 2>&1
 [ "${1:-}" = "--wipe" ] && rm -rf "$STATE"
 echo "Stopped."

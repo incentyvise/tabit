@@ -5,7 +5,7 @@ import { cors } from "hono/cors";
 import { RPCHandler } from "@orpc/server/fetch";
 import { CORSPlugin } from "@orpc/server/plugins";
 import { auth } from "auth";
-import { appRouter, type RpcContext } from "rpc";
+import { appRouter, startRealtime, type RpcContext } from "rpc";
 import { resolveCorsOrigins } from "shared";
 import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
@@ -100,6 +100,8 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 mountMcp(app);
 mountV1(app);
 registerWebhookFanoutListener();
+// Realtime events from workers arrive over Postgres LISTEN and stream out via `realtime.subscribe`.
+startRealtime();
 mountExport(app);
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => auth.handler(c.req.raw));

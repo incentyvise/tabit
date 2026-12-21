@@ -6,8 +6,8 @@ How Tab works behind the PWA, read from source (November 2026). For screens see 
 
 | Unit | Path | Role |
 | --- | --- | --- |
-| api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`). CORS, request logging. |
-| workers | `apps/workers/src/index.ts`, `push-delivery.ts` | Socket.IO server, BullMQ notification consumer, web push, node-cron. Port 3002 (`wrk.tabit.in`). |
+| api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`, including the `realtime.subscribe` event stream). CORS, request logging. Holds one Postgres `LISTEN tab_realtime` connection. |
+| workers | `apps/workers/src/index.ts`, `push-delivery.ts` | BullMQ consumers (notifications, webhooks), realtime publish (`pg_notify`), web push, node-cron. Port 3002, `/health` only, internal. |
 | pwa | `apps/pwa` | The app (`app.tabit.in`). |
 | web | `apps/web` | Astro static site: marketing, blog, support (`tabit.in`). |
 | admin | `apps/admin` | Admin console (`admin.tabit.in`). |
@@ -17,10 +17,11 @@ Layering: `packages/db` (Drizzle schema) → `packages/data` (queries) → `pack
 ```mermaid
 graph LR
   PWA -->|/rpc, /api/auth| API
-  PWA <-->|Socket.IO| Workers
+  API -->|SSE realtime.subscribe| PWA
   API --> Services --> Data --> DB[(Postgres)]
-  Services -->|BullMQ| Redis
-  Redis --> Workers -->|web push| Browser
+  Services -->|BullMQ, schema bullmq| DB
+  DB --> Workers -->|web push| Browser
+  Workers -->|NOTIFY tab_realtime| DB -->|LISTEN| API
 ```
 
 ## 2. Database (`packages/db/src/schema/auth.ts`, `app.ts`)
@@ -53,11 +54,11 @@ graph LR
 | `ai_usage_event` | AI parse telemetry (outcome, tokens, latency, confidence) |
 | `api_key` | hashed keys; nothing authenticates with them yet |
 
-There is **no notifications table**. Notifications are fire-and-forget (queue → socket + push). `notifications.listMissed` only re-reads pending friend requests and tab invites.
+There is **no notifications table**. Notifications are fire-and-forget (queue → realtime stream + push). `notifications.listMissed` only re-reads pending friend requests and tab invites.
 
 ## 3. Auth (`packages/auth/src/index.ts`, Better Auth)
 - **Email OTP only.** No passwords, no social providers. OTP valid 5 min, 3 attempts. Login and signup are the same server flow; an unknown email creates a user.
-- Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins include `app.`, `admin.`, `wrk.tabit.in` and localhost.
+- Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins include `app.`, `admin.tabit.in` and localhost.
 - Extra user fields: `username`, `defaultCurrency`.
 - Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
@@ -100,12 +101,14 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 ## 9. Notifications (`packages/models/src/notification.ts`)
 15 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`.
 - Expense notifications go to other user-backed participants (added/updated: all members except actor; deleted/restored/reaction: payer + split users).
-- `settlement_changed` goes to all members over the socket; push only to payer/payee.
+- `settlement_changed` goes to all members over the realtime stream; push only to payer/payee.
 - Workers also emit client-only `push_resubscription_required` after pruning dead subscriptions.
 
 ## 10. Queue and workers
 - BullMQ `notifications` queue (`packages/queue/src/notifications.ts`): 3 attempts, exponential backoff, concurrency 10, Discord alert on final failure.
-- Socket.IO authenticates with the Better Auth session cookie; room `user:<id>`.
+- BullMQ runs on its PostgreSQL backend (schema `bullmq`, created on first connect). `DATABASE_URL` must be a direct connection: workers and the realtime listener use `LISTEN`/`NOTIFY`.
+- Realtime: workers `pg_notify('tab_realtime', {u, p})` (payloads over 7.5 KB become `{type: "resync"}`); each api instance LISTENs and fans out by user to `realtime.subscribe` streams (oRPC event iterator, SSE, keep-alive every 5 s, Better Auth session cookie). A stream yields `{type: "ready"}` first; after the listener reconnects every open stream gets `{type: "resync"}`.
+- Rate limits, cooldowns and webhook marks are Postgres tables (`rate_limit`, `webhook_announced` UNLOGGED; `webhook_notified`); workers prune expired rows every 10 minutes.
 - Web push (VAPID) to ≤10 subscriptions per user, sent even when connected; TTL 24 h, urgency high; prunes 404/410.
 - Cron: FX warm `0 16 * * *` Europe/Berlin (+ on startup); recurring tick `*/15 * * * *`.
 
@@ -129,7 +132,7 @@ All require a session unless noted.
 | `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
 
 ### Data export (`apps/api/src/export.ts`)
-Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Redis rate limit (`consumeRateLimit`).
+Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Postgres rate limit (`consumeRateLimit`).
 - `GET /export`: the user's ZIP (5/hour). `GET /export/tabs/:tabId`: one tab's CSV (60/hour, member only, UTF-8 BOM for Excel).
 - Rows come from `userExport` in `packages/data/src/export.ts`: every tab the user is a member of, whole (all members' expenses, deleted expenses, settlements, recurring rules, audit logs, tab events, reactions), plus their profile, preferences, sign-in providers, sessions (no tokens), push devices (no endpoint/keys), connected apps, AI usage and friend requests. Other people are only ever selected as id, name and username.
 - Shaping is pure in `packages/services/src/export.ts` (`buildExportDocument`, `buildTabCsv`, `buildExportZip`), JSON `schemaVersion: 1`. CSV balances follow placeholder merges and match `getBalancesForTab`. Text cells starting with `= + - @` are prefixed with `'` so spreadsheets don't run them as formulas.
@@ -141,7 +144,7 @@ AI in the app is only for recording expenses, because the project pays for each 
 - **Read** (`extract.ts`): `deepseek/deepseek-v4.1-flash-1214` through OpenRouter (`model.ts`, key in `OPENROUTER_API_KEY`), with the Vercel AI SDK's structured output. Only hosts that enforce the JSON schema and don't train on prompts are used. Why this model: [ai-model-comparison.md](../ai-model-comparison.md). The model copies what the text says; `toParsedExpense` and `dates.ts` work out dates, who shares, and names the model completed on its own. The prompt lists the user's 100 most recently used tabs and their people, placeholders included, as short refs (`P1`, `T1`). Ids and email addresses aren't sent.
 - **Resolve** (`resolve.ts`): no AI. Checks every tab and person against the user's own, works out shares and rounding, and picks the date and currency. An exact name match beats the model's choice, so two people called Sam always leads to a question. If the shares don't add up it falls back to an equal split with a warning.
 - **Questions:** at most two per expense, plus the tab, which a draft can't do without. The app sends the model's reading back as `parsed` with the `answers`, so answering makes no second AI call. `parsed` is untrusted and is checked again each time.
-- **Limits** (`limits.ts`): 10 requests a minute and 100 a day per person (`AI_RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_DAY`), 2,000 characters, 10 expenses per text. Requests are allowed when Redis is down, so set a credit limit on the OpenRouter key.
+- **Limits** (`limits.ts`): 10 requests a minute and 100 a day per person (`AI_RATE_LIMIT_PER_MIN`, `AI_RATE_LIMIT_PER_DAY`), 2,000 characters, 10 expenses per text. Requests are allowed when the rate-limit table is unreachable, so set a credit limit on the OpenRouter key.
 - **`addExpense`** saves an equal split straight away. Only app versions from before `draftExpense` call it. Remove it once `ai_usage_event` shows no `add_expense` for 30 days.
 - Every AI call logs an `ai_usage_event`, as `draft_expense` or `add_expense`. For drafts, `errorMessage` says which field had to be asked for, never names.
 - **Examples:** `pnpm --filter rpc eval:ai [model]` runs about 100 sentences against the real model and fails under 95% or on any unflagged wrong amount. It costs money, so it isn't part of `pnpm test`.

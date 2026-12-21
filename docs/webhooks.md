@@ -107,4 +107,4 @@ The subscription (and any queued deliveries) is removed when the user disconnect
 | `CHANGE_LOG_RETENTION_DAYS` | 90 | Age at which change-feed rows are pruned (daily). |
 | `WEBHOOK_DELIVERY_RETENTION_DAYS` | 14 | Age at which delivery debug rows are pruned. |
 
-Workers run the fan-out and delivery queues (`webhook-fanout`, `webhook-delivery` in Redis), the 10-second sweeper and the daily prune. Logs carry `event: webhook.delivery` with `eventId`, `subscriptionId`, `status` and `durationMs`; URLs are logged without query strings and secrets are never logged.
+Workers run the fan-out and delivery queues (`webhook-fanout`, `webhook-delivery`, stored in Postgres in the `bullmq` schema), the 10-second sweeper and the daily prune. Logs carry `event: webhook.delivery` with `eventId`, `subscriptionId`, `status` and `durationMs`; URLs are logged without query strings and secrets are never logged.

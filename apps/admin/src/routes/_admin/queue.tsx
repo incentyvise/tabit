@@ -36,7 +36,7 @@ function QueuePage() {
     <>
       <PageHeader
         title="Queue & push"
-        description="BullMQ notifications queue (socket + web push delivery). Auto-refreshes every 15s."
+        description="BullMQ notifications queue on Postgres (realtime + web push delivery). Auto-refreshes every 15s."
         actions={
           <Button variant="outline" size="sm" onClick={() => void refresh()}>
             <RefreshCw /> Refresh

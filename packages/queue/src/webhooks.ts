@@ -1,6 +1,6 @@
-import { Queue, Worker, type Job, type Processor } from "bullmq";
-import { Redis } from "ioredis";
-import { getRedisConnection } from "./connection.js";
+import type { Job, Processor } from "bullmq";
+import { pgQueue, pgWorker, type PgQueue, type PgWorker } from "./backend.js";
+import { getKvPool, getQueueConnection } from "./connection.js";
 
 export const WEBHOOK_FANOUT_QUEUE_NAME = "webhook-fanout";
 export const WEBHOOK_DELIVERY_QUEUE_NAME = "webhook-delivery";
@@ -25,13 +25,13 @@ export type WebhookDeliveryJobData = {
   occurredAt: string;
 };
 
-let fanoutQueue: Queue<WebhookFanoutJobData> | null = null;
-let deliveryQueue: Queue<WebhookDeliveryJobData> | null = null;
+let fanoutQueue: PgQueue<WebhookFanoutJobData> | null = null;
+let deliveryQueue: PgQueue<WebhookDeliveryJobData> | null = null;
 
-export function getWebhookFanoutQueue(): Queue<WebhookFanoutJobData> {
+export function getWebhookFanoutQueue(): PgQueue<WebhookFanoutJobData> {
   if (!fanoutQueue) {
-    fanoutQueue = new Queue<WebhookFanoutJobData>(WEBHOOK_FANOUT_QUEUE_NAME, {
-      connection: getRedisConnection(),
+    fanoutQueue = pgQueue<WebhookFanoutJobData>(WEBHOOK_FANOUT_QUEUE_NAME, {
+      connection: getQueueConnection(),
       defaultJobOptions: {
         attempts: 5,
         backoff: { type: "exponential", delay: 1000 },
@@ -43,10 +43,10 @@ export function getWebhookFanoutQueue(): Queue<WebhookFanoutJobData> {
   return fanoutQueue;
 }
 
-export function getWebhookDeliveryQueue(): Queue<WebhookDeliveryJobData> {
+export function getWebhookDeliveryQueue(): PgQueue<WebhookDeliveryJobData> {
   if (!deliveryQueue) {
-    deliveryQueue = new Queue<WebhookDeliveryJobData>(WEBHOOK_DELIVERY_QUEUE_NAME, {
-      connection: getRedisConnection(),
+    deliveryQueue = pgQueue<WebhookDeliveryJobData>(WEBHOOK_DELIVERY_QUEUE_NAME, {
+      connection: getQueueConnection(),
       defaultJobOptions: {
         attempts: WEBHOOK_MAX_ATTEMPTS,
         backoff: { type: "exponential", delay: WEBHOOK_BACKOFF_BASE_MS },
@@ -122,44 +122,32 @@ export type WebhookDeliveryProcessor = Processor<WebhookDeliveryJobData>;
 
 export function createWebhookFanoutWorker(
   processor: WebhookFanoutProcessor,
-): Worker<WebhookFanoutJobData> {
-  return new Worker<WebhookFanoutJobData>(WEBHOOK_FANOUT_QUEUE_NAME, processor, {
-    connection: getRedisConnection(),
-    concurrency: 5,
-  });
+): PgWorker<WebhookFanoutJobData> {
+  return pgWorker<WebhookFanoutJobData>(
+    WEBHOOK_FANOUT_QUEUE_NAME,
+    processor,
+    { connection: getQueueConnection(), concurrency: 5 });
 }
 
 export function createWebhookDeliveryWorker(
   processor: WebhookDeliveryProcessor,
-): Worker<WebhookDeliveryJobData> {
-  return new Worker<WebhookDeliveryJobData>(WEBHOOK_DELIVERY_QUEUE_NAME, processor, {
-    connection: getRedisConnection(),
-    concurrency: 10,
-  });
+): PgWorker<WebhookDeliveryJobData> {
+  return pgWorker<WebhookDeliveryJobData>(
+    WEBHOOK_DELIVERY_QUEUE_NAME,
+    processor,
+    { connection: getQueueConnection(), concurrency: 10 });
 }
 
 export type { Job };
 
-let redisClient: Redis | null = null;
-function redis(): Redis {
-  if (!redisClient) {
-    redisClient = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
-      enableOfflineQueue: false,
-      maxRetriesPerRequest: 0,
-      commandTimeout: 500,
-    });
-    redisClient.on("error", () => {});
-  }
-  return redisClient;
-}
-
-const lastKey = (subscriptionId: string, tabId: string) => `wh:last:${subscriptionId}:${tabId}`;
-
 /** Highest cursor a subscription was already pinged about for a tab. Fails open (null). */
 export async function getLastNotifiedSeq(subscriptionId: string, tabId: string): Promise<number | null> {
   try {
-    const v = await redis().get(lastKey(subscriptionId, tabId));
-    return v === null ? null : Number(v);
+    const { rows } = await getKvPool().query<{ seq: string }>(
+      `SELECT seq FROM webhook_notified WHERE "subscriptionId" = $1 AND "tabId" = $2`,
+      [subscriptionId, tabId],
+    );
+    return rows[0] ? Number(rows[0].seq) : null;
   } catch {
     return null;
   }
@@ -167,7 +155,11 @@ export async function getLastNotifiedSeq(subscriptionId: string, tabId: string):
 
 export async function setLastNotifiedSeq(subscriptionId: string, tabId: string, seq: number): Promise<void> {
   try {
-    await redis().set(lastKey(subscriptionId, tabId), String(seq), "EX", 7 * 24 * 3600);
+    await getKvPool().query(
+      `INSERT INTO webhook_notified ("subscriptionId", "tabId", seq) VALUES ($1, $2, $3)
+       ON CONFLICT ("subscriptionId", "tabId") DO UPDATE SET seq = EXCLUDED.seq, "updatedAt" = now()`,
+      [subscriptionId, tabId, seq],
+    );
   } catch {
     // best effort
   }
@@ -179,21 +171,29 @@ export async function setLastNotifiedSeq(subscriptionId: string, tabId: string, 
  */
 export async function initLastNotifiedSeq(subscriptionId: string, tabId: string, seq: number): Promise<void> {
   try {
-    await redis().set(lastKey(subscriptionId, tabId), String(seq), "EX", 7 * 24 * 3600, "NX");
+    await getKvPool().query(
+      `INSERT INTO webhook_notified ("subscriptionId", "tabId", seq) VALUES ($1, $2, $3)
+       ON CONFLICT ("subscriptionId", "tabId") DO NOTHING`,
+      [subscriptionId, tabId, seq],
+    );
   } catch {
     // best effort
   }
 }
 
-const annKey = (seq: number) => `wh:ann:${seq}`;
+/** How long a fanned-out seq is remembered for the sweeper. */
+const ANNOUNCED_TTL_SEC = 600;
 
 /** Remembers which change rows were fanned out right after commit, so the sweeper skips them. */
 export async function markSeqsAnnounced(seqs: number[]): Promise<void> {
   if (seqs.length === 0) return;
   try {
-    const pipe = redis().pipeline();
-    for (const s of seqs) pipe.set(annKey(s), "1", "EX", 600);
-    await pipe.exec();
+    await getKvPool().query(
+      `INSERT INTO webhook_announced (seq, "expiresAt")
+       SELECT s, now() + make_interval(secs => $2) FROM unnest($1::bigint[]) AS s
+       ON CONFLICT (seq) DO UPDATE SET "expiresAt" = EXCLUDED."expiresAt"`,
+      [seqs, ANNOUNCED_TTL_SEC],
+    );
   } catch {
     // best effort: the sweeper then fans out again, which is harmless
   }
@@ -203,8 +203,12 @@ export async function markSeqsAnnounced(seqs: number[]): Promise<void> {
 export async function filterUnannouncedSeqs(seqs: number[]): Promise<number[]> {
   if (seqs.length === 0) return [];
   try {
-    const vals = await redis().mget(...seqs.map(annKey));
-    return seqs.filter((_, i) => vals[i] === null);
+    const { rows } = await getKvPool().query<{ seq: string }>(
+      `SELECT seq FROM webhook_announced WHERE seq = ANY($1::bigint[]) AND "expiresAt" > now()`,
+      [seqs],
+    );
+    const announced = new Set(rows.map((r) => Number(r.seq)));
+    return seqs.filter((s) => !announced.has(s));
   } catch {
     return seqs;
   }

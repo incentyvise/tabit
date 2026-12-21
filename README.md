@@ -90,7 +90,7 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 ### App and privacy
 
 - Progressive web app: install on iPhone, Android, macOS, Windows and Linux from the browser
-- Real-time sync over WebSockets and web push notifications
+- Real-time sync over server-sent events and web push notifications
 - Cached data on the device, and changes made offline are sent when the connection returns
 - Passwordless sign-in with a one-time email code
 - Self-hostable, with an admin console for your instance
@@ -138,14 +138,13 @@ Under the hood: Better Auth's `@better-auth/mcp` plugin makes the API an OAuth 2
 
 ## Self-hosting with Docker Compose
 
-Tab It runs as four containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api**, **workers**, **pwa** and **admin**. You bring PostgreSQL and Redis.
+Tab It runs as four containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api**, **workers**, **pwa** and **admin**. You bring PostgreSQL; nothing else.
 
 ### Requirements
 
 - A Linux server with Docker and Docker Compose (BuildKit, on by default since Docker 23). 2 GB of RAM is comfortable for building the images
-- PostgreSQL (managed, like Neon or Supabase, or your own)
-- Redis
-- A domain with subdomains for the app, API and realtime server (for example `app.`, `api.` and `wrk.example.com`), plus `admin.` if you want the admin console
+- PostgreSQL 14+ (managed, like Neon or Supabase, or your own). Use a direct connection, not a transaction-mode pooler: queues and realtime rely on `LISTEN`/`NOTIFY`
+- A domain with subdomains for the app and API (for example `app.` and `api.example.com`), plus `admin.` if you want the admin console
 - A [Sequenzy](https://sequenzy.com) API key to email sign-in codes. Without one, codes are printed to the API logs, which is fine for testing
 
 ### 1. Clone and configure
@@ -162,14 +161,12 @@ Edit `.env`. The compose file reads it for both runtime variables and build argu
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `REDIS_URL` | Redis connection string |
+| `DATABASE_URL` | PostgreSQL connection string (direct, not through a transaction-mode pooler) |
 | `BETTER_AUTH_SECRET` | Random secret, at least 32 characters (`openssl rand -base64 32`) |
 | `BETTER_AUTH_COOKIE_DOMAIN` | Parent domain shared by the app and API, e.g. `.example.com` |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | Your PWA URL, e.g. `https://app.example.com` |
-| `CORS_ORIGIN` | Your PWA URL (allowed origin for the API and workers) |
+| `CORS_ORIGIN` | Your PWA URL (allowed origin for the API) |
 | `VITE_API_URL` | Public API URL, e.g. `https://api.example.com` |
-| `VITE_REALTIME_URL` | Public workers URL, e.g. `https://wrk.example.com` |
 | `PWA_URL` | Public PWA URL, also used for invite and push notification links |
 | `ADMIN_URL` | Public admin URL |
 | `SEQUENZY_API_KEY` | Sends sign-in codes by email |
@@ -204,7 +201,7 @@ The api container runs database migrations before it starts listening. The api a
 
 ### 4. Put a reverse proxy in front
 
-The services listen only on the internal `tabit` network. Route your domains to them with any reverse proxy that handles TLS and WebSockets. With [Caddy](https://caddyserver.com), save this as `caddy.yml` next to the compose file:
+The services listen only on the internal `tabit` network. Route your domains to them with any reverse proxy that handles TLS and streams responses (realtime uses server-sent events). With [Caddy](https://caddyserver.com), save this as `caddy.yml` next to the compose file:
 
 ```yaml
 services:
@@ -229,9 +226,6 @@ app.example.com {
 api.example.com {
   reverse_proxy api:3001
 }
-wrk.example.com {
-  reverse_proxy workers:3002
-}
 admin.example.com {
   reverse_proxy admin:3004
 }
@@ -243,9 +237,9 @@ Then start both together:
 docker compose -f cloud-docker-compose.yml -f caddy.yml up -d --build
 ```
 
-Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc`, Better Auth at `/api/auth` and MCP at `/mcp`; the workers serve Socket.IO, which needs WebSocket upgrades (Caddy does this by default; on Nginx, pass the `Upgrade` and `Connection` headers).
+Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc` (including the realtime event stream), Better Auth at `/api/auth` and MCP at `/mcp`. The workers need no public route. On Nginx, turn off `proxy_buffering` for the API so events aren't held back.
 
-To try it locally without a proxy, add `ports: ["3003:3003"]` (and the same for api and workers) to the services and set the URLs to `http://localhost:<port>`.
+To try it locally without a proxy, add `ports: ["3003:3003"]` (and the same for the api) to the services and set the URLs to `http://localhost:<port>`.
 
 ### 5. Sign in
 
@@ -263,7 +257,7 @@ Migrations run automatically when the api starts. The `pwa-assets` volume keeps 
 ### Production checklist
 
 - TLS on every subdomain, and `BETTER_AUTH_COOKIE_DOMAIN` set to the shared parent domain
-- Automated PostgreSQL backups (expense history lives there; Redis holds only queues and caches)
+- Automated PostgreSQL backups (everything lives there: expense history, queues in the `bullmq` schema and rate limits)
 - VAPID keys set, so people get push notifications
 - Optional: `OTEL_*` for logs and traces
 - The hosted instance runs this same compose file on [Dokploy](https://dokploy.com), which works well if you want a UI for deploys
@@ -275,22 +269,19 @@ graph LR
     User[Browser or installed PWA] --> Proxy[Reverse proxy, TLS]
     Proxy --> PWA[pwa :3003]
     Proxy --> API[api :3001]
-    Proxy --> Workers[workers :3002]
     Proxy --> Admin[admin :3004]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis)]
-    Workers --> DB
-    Workers --> Redis
+    Workers[workers :3002] --> DB
 ```
 
 ## Local development
 
-**Prerequisites:** Node.js 26+, pnpm 10, PostgreSQL, Redis. The dev scripts run through the [Doppler CLI](https://docs.doppler.com/docs/install-cli) (`doppler run`), so either set up Doppler in each app with `doppler setup` or load the same values into your shell.
+**Prerequisites:** Node.js 26+, pnpm 10, PostgreSQL. The dev scripts run through the [Doppler CLI](https://docs.doppler.com/docs/install-cli) (`doppler run`), so either set up Doppler in each app with `doppler setup` or load the same values into your shell.
 
 ```bash
 pnpm install          # install dependencies
 pnpm build:packages   # build shared packages
-cp .env.example .env  # then fill in DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, CORS_ORIGIN...
+cp .env.example .env  # then fill in DATABASE_URL, BETTER_AUTH_SECRET, CORS_ORIGIN...
 pnpm db:push          # push the schema to your database
 pnpm dev              # start api, workers and pwa
 ```
@@ -299,7 +290,7 @@ pnpm dev              # start api, workers and pwa
 | --- | --- | --- |
 | PWA | http://localhost:3003 | `pnpm dev` |
 | API | http://localhost:3001 | `pnpm dev` |
-| Workers (Socket.IO) | http://localhost:3002 | `pnpm dev` |
+| Workers (health only) | http://localhost:3002/health | `pnpm dev` |
 | Admin console | http://localhost:3004 | `pnpm dev:admin` |
 
 Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HTTPS on the local PWA (needed to test install and push on some devices), run `pnpm generate-https-certs` (requires [mkcert](https://github.com/FiloSottile/mkcert)).
@@ -323,7 +314,7 @@ Turborepo monorepo:
 | --- | --- |
 | `apps/pwa` | The expense app (Vite + React), port 3003 |
 | `apps/api` | Hono + oRPC API, Better Auth and the MCP endpoint, port 3001 |
-| `apps/workers` | Socket.IO realtime, notification queue, web push, cron jobs (recurring expenses, FX rates), port 3002 |
+| `apps/workers` | Queue workers (notifications, webhooks), web push, cron jobs (recurring expenses, FX rates), port 3002 |
 | `apps/admin` | Admin console (Vite + React), port 3004 |
 | `apps/web` | The tabit.in website |
 | `packages/services` | Business logic: validation, authorization, notifications |
@@ -333,7 +324,7 @@ Turborepo monorepo:
 | `packages/mcp` | MCP server tools |
 | `packages/auth` | Better Auth setup |
 | `packages/models` | Shared types and Zod schemas |
-| `packages/queue` | BullMQ queues |
+| `packages/queue` | BullMQ queues on Postgres, rate limits, realtime `LISTEN`/`NOTIFY` |
 | `packages/otel` | OpenTelemetry logging and tracing |
 | `packages/shared` | Shared utilities |
 
@@ -349,32 +340,29 @@ graph TB
 
     subgraph backend [Backend]
         API[API - Hono + oRPC + MCP]
-        Workers[Workers - Socket.IO, queue, cron]
+        Workers[Workers - queues, push, cron]
     end
 
     subgraph data [Data]
         Services[Services package]
         Data[Data package]
         DB[(PostgreSQL)]
-        Redis[(Redis)]
     end
 
     PWA --> API
-    PWA --> Workers
     Admin --> API
     AIApps --> API
     API --> Services
     Workers --> Services
     Services --> Data
     Data --> DB
-    API --> Redis
-    Workers --> Redis
+    Workers -. NOTIFY .-> API
 ```
 
-Business logic lives in the services layer and database access in the data layer, shared by the API, MCP server and workers. Notifications go through a BullMQ queue to the workers, which deliver them over Socket.IO and web push. The PWA persists its query cache to IndexedDB.
+Business logic lives in the services layer and database access in the data layer, shared by the API, MCP server and workers. Notifications go through a BullMQ queue (stored in Postgres) to the workers, which send web push and publish realtime events with Postgres `NOTIFY`; the API relays those to the PWA as a server-sent event stream (`realtime.subscribe`). The PWA persists its query cache to IndexedDB.
 
 - **Frontend:** React 19, Vite, TanStack Router, TanStack Query (IndexedDB persistence), Zustand, service worker
-- **Backend:** Hono, oRPC, Better Auth (email one-time codes, OAuth 2.1 for MCP), Drizzle ORM, PostgreSQL, Redis, BullMQ, Socket.IO, Web Push
+- **Backend:** Hono, oRPC, Better Auth (email one-time codes, OAuth 2.1 for MCP), Drizzle ORM, PostgreSQL, BullMQ (Postgres backend), Web Push
 - **Infrastructure:** Docker Compose (on Dokploy), Turborepo, Vitest, optional Doppler and OpenTelemetry
 - **Integrations:** OpenRouter for AI expense entry, Sequenzy for email
 
@@ -398,7 +386,7 @@ Tab It is a progressive web app. Open [app.tabit.in](https://app.tabit.in) in Sa
 
 ### Can I self-host Tab It?
 
-Yes. It runs on Docker Compose with PostgreSQL and Redis; follow [Self-hosting with Docker Compose](#self-hosting-with-docker-compose). Your instance includes the MCP server and admin console.
+Yes. It runs on Docker Compose with PostgreSQL; follow [Self-hosting with Docker Compose](#self-hosting-with-docker-compose). Your instance includes the MCP server and admin console.
 
 ### Does Tab It work with ChatGPT or Claude?
 

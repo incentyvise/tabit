@@ -1,28 +1,10 @@
-import { Redis } from "ioredis";
-
-let client: Redis | null = null;
-
-function redis(): Redis {
-  if (!client) {
-    // Fail fast: rate limits fail open, so a Redis outage must not queue or
-    // retry commands and add latency to every request.
-    client = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
-      enableOfflineQueue: false,
-      maxRetriesPerRequest: 0,
-      commandTimeout: 500,
-    });
-    client.on("error", () => {
-      // Connection errors surface on individual commands; avoid unhandled events.
-    });
-  }
-  return client;
-}
+import { getKvPool } from "./connection.js";
 
 export type RateLimitResult = {
   allowed: boolean;
   /** Seconds until the next attempt is allowed (0 when allowed). */
   retryAfterSec: number;
-  /** Hits left in the window. Absent when the limiter could not say (Redis unavailable). */
+  /** Hits left in the window. Absent when the limiter could not say (database unavailable). */
   remaining?: number;
   /** Seconds until the window resets. Absent when unknown. */
   resetSec?: number;
@@ -30,9 +12,9 @@ export type RateLimitResult = {
 
 /**
  * Fixed-window counter: allows `limit` hits per `windowSec` for `key`.
- * The window is created and the counter incremented in one MULTI, and a key
- * that somehow lost its TTL gets one again, so a counter can never get stuck.
- * Fails open if Redis is unavailable, so an outage never blocks writes.
+ * One upsert creates the window, resets it once expired, and increments the
+ * counter, so concurrent hits never over-count or leave a window without an end.
+ * Fails open if the database is unavailable, so an outage never blocks writes.
  */
 export async function consumeRateLimit(
   key: string,
@@ -40,23 +22,21 @@ export async function consumeRateLimit(
   windowSec: number,
 ): Promise<RateLimitResult> {
   try {
-    const r = redis();
-    const fullKey = `rl:${key}`;
-    const res = await r
-      .multi()
-      .set(fullKey, 0, "EX", windowSec, "NX")
-      .incr(fullKey)
-      .ttl(fullKey)
-      .exec();
-    if (!res) return { allowed: true, retryAfterSec: 0 };
-    const count = Number(res[1]?.[1] ?? 0);
-    let ttl = Number(res[2]?.[1] ?? -1);
-    if (ttl < 0) {
-      await r.expire(fullKey, windowSec);
-      ttl = windowSec;
+    const { rows } = await getKvPool().query<{ count: number; ttl: number }>(
+      `INSERT INTO rate_limit (key, count, "expiresAt")
+       VALUES ($1, 1, now() + make_interval(secs => $2))
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN rate_limit."expiresAt" <= now() THEN 1 ELSE rate_limit.count + 1 END,
+         "expiresAt" = CASE WHEN rate_limit."expiresAt" <= now() THEN EXCLUDED."expiresAt" ELSE rate_limit."expiresAt" END
+       RETURNING count, GREATEST(ceil(extract(epoch FROM "expiresAt" - now())), 1)::int AS ttl`,
+      [key, windowSec],
+    );
+    const row = rows[0];
+    if (!row) return { allowed: true, retryAfterSec: 0 };
+    if (row.count <= limit) {
+      return { allowed: true, retryAfterSec: 0, remaining: limit - row.count, resetSec: row.ttl };
     }
-    if (count <= limit) return { allowed: true, retryAfterSec: 0, remaining: limit - count, resetSec: ttl };
-    return { allowed: false, retryAfterSec: ttl, remaining: 0, resetSec: ttl };
+    return { allowed: false, retryAfterSec: row.ttl, remaining: 0, resetSec: row.ttl };
   } catch {
     return { allowed: true, retryAfterSec: 0 };
   }
@@ -68,16 +48,14 @@ export async function consumeRateLimit(
  */
 export async function peekRateLimit(key: string, limit: number): Promise<RateLimitResult> {
   try {
-    const r = redis();
-    const fullKey = `rl:${key}`;
-    const [count, ttl] = await Promise.all([r.get(fullKey), r.ttl(fullKey)]);
-    if (Number(count ?? 0) < limit) return { allowed: true, retryAfterSec: 0 };
-    if (ttl === -1) {
-      // Stuck counter without TTL: treat as expired and clean it up.
-      await r.del(fullKey);
-      return { allowed: true, retryAfterSec: 0 };
-    }
-    return { allowed: false, retryAfterSec: Math.max(ttl, 1) };
+    const { rows } = await getKvPool().query<{ count: number; ttl: number }>(
+      `SELECT count, GREATEST(ceil(extract(epoch FROM "expiresAt" - now())), 1)::int AS ttl
+       FROM rate_limit WHERE key = $1 AND "expiresAt" > now()`,
+      [key],
+    );
+    const row = rows[0];
+    if (!row || row.count < limit) return { allowed: true, retryAfterSec: 0 };
+    return { allowed: false, retryAfterSec: row.ttl };
   } catch {
     return { allowed: true, retryAfterSec: 0 };
   }
