@@ -11,7 +11,6 @@ import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
 import { mountExport } from "./export.js";
-import { mountWebhooks } from "./webhooks.js";
 import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
 
@@ -35,7 +34,6 @@ const OAUTH_PUBLIC_PATHS = new Set([
 ]);
 const isMcpPublicPath = (path: string) =>
   path === "/mcp" ||
-  path.startsWith("/webhooks/") ||
   path.startsWith(`${API_V1_PREFIX}/`) ||
   path.startsWith("/.well-known/") ||
   OAUTH_PUBLIC_PATHS.has(path);
@@ -100,7 +98,6 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 mountMcp(app);
-mountWebhooks(app);
 mountV1(app);
 registerWebhookFanoutListener();
 mountExport(app);

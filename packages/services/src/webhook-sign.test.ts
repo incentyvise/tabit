@@ -5,8 +5,8 @@ import { signWebhook, verifyWebhookSignature } from "./webhook-sign.js";
 const SECRET = "whsec_test_secret_0123456789";
 const T = 1766308500;
 const BODY =
-  '{"id":"evt_01HZX","type":"tab.changed","tabId":"tab_abc123","cursor":"184243","occurredAt":"2026-12-21T09:15:00Z"}';
-const SIG = "t=1766308500,v1=5e543e424af2224888c33e97bb715e3314a162d7e2768136f398a36c924021fb";
+  '{"id":"evt_3f9a1c0b7d2e4a6f8b1c5d9e","type":"expense.updated","createdAt":"2026-12-21T09:15:01.000Z","data":{"tabId":"tab_abc123","entityId":"exp_9","version":"9f2c4e1a7b3d5f60"}}';
+const SIG = "t=1766308500,v1=f45fbc6537b52633dba280509c615a6e8acf50dbbde80a7020fb20588ac87fb3";
 
 describe("webhook signature", () => {
   test("matches the documented vector", () => {

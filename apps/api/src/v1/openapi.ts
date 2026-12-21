@@ -6,7 +6,7 @@ import { components, WebhookEvent } from "./schemas.js";
 
 type Json = Record<string, unknown>;
 
-const SCOPES = ["tabs:read", "expenses:read", "webhooks:manage", "tab:read"] as const;
+const SCOPES = ["tabs:read", "expenses:read", "webhooks:manage"] as const;
 
 const TAGS = [
   { name: "Identity", description: "Who the token acts for." },
@@ -172,7 +172,7 @@ export function buildOpenApiDocument(routes: RouteDef<any, any, any>[], apiBaseU
         oauth2: {
           type: "oauth2",
           description:
-            "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. `tab:read` is the older read scope and implies `tabs:read` and `expenses:read`, but not `webhooks:manage`.",
+            "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. The MCP scopes `tab:read` and `tab:write` do not apply to this API.",
           flows: {
             authorizationCode: {
               authorizationUrl: `${apiBaseUrl}/api/auth/oauth2/authorize`,

@@ -2923,13 +2923,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "format": {
-          "name": "format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'legacy'"
-        },
         "events": {
           "name": "events",
           "type": "text[]",

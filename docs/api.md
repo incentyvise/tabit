@@ -17,7 +17,6 @@ OAuth 2.1 authorization code + PKCE, dynamic client registration and refresh tok
 | `tabs:read` | `/me`, `/tabs`, `/tabs/{id}`, `/tabs/{id}/ledger`, tab entries in `/changes` |
 | `expenses:read` | `/expenses/*`, `/settlements/{id}`, expense and settlement entries in `/changes` |
 | `webhooks:manage` | `/webhooks/*` |
-| `tab:read` | Legacy read scope. Implies `tabs:read` and `expenses:read` (not `webhooks:manage`), so existing MCP clients keep reading. |
 
 A token only ever sees tabs its user belongs to. A tab, expense or settlement the user cannot see is `404`, never
 `403`, so ids cannot be probed. Consent and account status are re-checked on every request: revoking the app in
@@ -120,19 +119,3 @@ export function verify(secret: string, header: string, rawBody: string, nowSec =
   return got.length === 32 && timingSafeEqual(got, Buffer.from(want, "hex"));
 }
 ```
-
-## Migration from the MCP tools (for Munzer)
-
-The MCP tools stay and call the same service layer; migrate when convenient.
-
-| MCP tool | REST | Differences |
-|---|---|---|
-| `list_tabs {includeDirect:true}` | `GET /tabs?includeDirect=true` | Paged (`limit`, `nextCursor`). Adds `kind`, `memberCount`, `lastActivity`, `archived`. |
-| `get_tab_ledger {tabId, from, limit, cursor}` | `GET /tabs/{tabId}/ledger?from&limit&cursor` | Adds `to`, `balanceAsOf`, `changesCursor`, `currency` and `deleted:false` on items. Not-a-member is `404`. |
-| `get_changes {cursor}` | `GET /changes?cursor` | Entries are flat `{kind, op, id, tabId, version, occurredAt}`: no embedded `item`, fetch via `batchGet`/ledger. Adds `op` and `tab` kind. |
-| `get_expense_breakdown {expenseId}` | `GET /expenses/{id}` (or `POST /expenses:batchGet`) | Returns `shares`, `payers`, `createdAt`, `updatedAt`, `createdBy`. Missing or foreign ids are `404` / in `missing`. |
-
-Other differences: errors are `{error:{code,message,requestId}}` with real HTTP statuses (MCP uses `isError`);
-scopes are finer (`tab:read` still works); the v1 webhook sends one signed event per entity instead of a
-`tab.changed` ping. The legacy `/webhooks/*` endpoints and pings are unchanged, so Munzer can switch per piece. The
-MCP `get_changes` output also gained additive `op` and `occurredAt` fields.

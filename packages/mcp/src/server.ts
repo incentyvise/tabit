@@ -8,14 +8,12 @@ import { expenseTools } from "./tools/expenses.js";
 import { settlementTools } from "./tools/settlements.js";
 import { socialTools } from "./tools/social.js";
 import { insightTools } from "./tools/insights.js";
-import { syncTools } from "./tools/sync.js";
 
 export const SERVER_INFO = { name: "tab", title: "Tab", version: "1.0.0" } as const;
 
 export const ALL_TOOLS: ToolSpec[] = [
   ...readTools,
   ...insightTools,
-  ...syncTools,
   ...expenseTools,
   ...settlementTools,
   ...socialTools,

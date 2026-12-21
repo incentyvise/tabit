@@ -306,7 +306,7 @@ export const routes: RouteDef<any, any, any>[] = [
       rateLimited,
     ],
     async handle({ principal, body }) {
-      const r = await webhookService.putV1(principal.userId, principal.clientId, {
+      const r = await webhookService.put(principal.userId, principal.clientId, {
         url: body.url,
         events: body.events,
       });
@@ -328,7 +328,7 @@ export const routes: RouteDef<any, any, any>[] = [
     scope: API_WEBHOOKS_SCOPE,
     responses: [{ status: 200, description: "The subscription.", schema: s.WebhookSubscription }, notModified, notFound("Subscription"), unauthorized, insufficientScope, rateLimited],
     async handle({ principal }) {
-      const r = await webhookService.getV1(principal.userId, principal.clientId);
+      const r = await webhookService.get(principal.userId, principal.clientId);
       if (!r.success) fromService(r);
       const d = r.data;
       return {

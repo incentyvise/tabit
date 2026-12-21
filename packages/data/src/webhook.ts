@@ -62,20 +62,16 @@ export const webhook = {
     userId: string;
     url: string;
     secret: string;
-    /** Delivery format; defaults to legacy pings. */
-    format?: "legacy" | "v1";
-    /** v1 only: subscribed event types; null/omitted = all. */
+    /** Subscribed event types; null/omitted = all. */
     events?: string[] | null;
   }): Promise<{ row: WebhookSubscriptionRow; created: boolean }> => {
     const existing = await webhook.get(input.clientId, input.userId);
-    const format = input.format ?? "legacy";
-    const events = format === "v1" ? (input.events ?? null) : null;
+    const events = input.events ?? null;
     if (existing) {
       const [row] = await db
         .update(webhookSubscription)
         .set({
           url: input.url,
-          format,
           events,
           disabledAt: null,
           disabledReason: null,
@@ -94,7 +90,6 @@ export const webhook = {
         userId: input.userId,
         url: input.url,
         secret: input.secret,
-        format,
         events,
       })
       .onConflictDoNothing()

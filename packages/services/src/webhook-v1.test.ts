@@ -79,7 +79,6 @@ const sub = (over: Record<string, unknown> = {}) => ({
   failingSince: null,
   disabledAt: null,
   disabledReason: null,
-  format: "v1",
   events: null,
   ...over,
 });
@@ -221,16 +220,6 @@ describe("v1 deliver", () => {
     expect(verifyWebhookSignature("whsec_x", header, input.body + " ", t)).toBe(false);
   });
 
-  test("legacy subscriptions still get the coalesced tab.changed ping", async () => {
-    vi.mocked(webhook.getById).mockResolvedValue(sub({ format: "legacy" }) as never);
-    vi.mocked((await import("data")).getSafeHeadSeq).mockResolvedValue(12);
-    const send = vi.fn().mockResolvedValue(ok);
-    await webhookService.deliver(job, { attemptsMade: 0 }, { send });
-    expect(ledgerSync.getChanges).not.toHaveBeenCalled();
-    expect(JSON.parse(send.mock.calls[0]![0].body)).toEqual({
-      id: "evt_job", type: "tab.changed", tabId: "t1", cursor: "12", occurredAt: job.occurredAt,
-    });
-  });
 });
 
 describe("v1 deliver: backlogs and expiry", () => {
@@ -275,20 +264,9 @@ describe("v1 deliver: backlogs and expiry", () => {
   });
 });
 
-describe("legacy put over a v1 subscription", () => {
-  test("is refused with 409 and does not contact the URL", async () => {
-    vi.mocked(webhook.get).mockResolvedValue(sub() as never);
-    const send = vi.fn();
-    const r = await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: send as never });
-    expect(!r.success && r.status).toBe(409);
-    expect(send).not.toHaveBeenCalled();
-    expect(webhook.upsert).not.toHaveBeenCalled();
-  });
-});
-
 describe("fanout", () => {
-  test("records the lower bound for v1 subscriptions only", async () => {
-    vi.mocked(webhook.listActiveForUsers).mockResolvedValue([sub(), sub({ id: "s2", format: "legacy" })] as never);
+  test("records the lower bound for every subscription", async () => {
+    vi.mocked(webhook.listActiveForUsers).mockResolvedValue([sub()] as never);
     vi.mocked(webhook.createDelivery).mockResolvedValue("d");
     await webhookService.fanout({ tabId: "t1", seq: 10 });
     expect(queue.initLastNotifiedSeq).toHaveBeenCalledTimes(1);
@@ -296,47 +274,41 @@ describe("fanout", () => {
   });
 });
 
-describe("putV1", () => {
-  test("stores format v1 and events; all nine events are stored as null", async () => {
+describe("put", () => {
+  test("stores events; all nine events are stored as null", async () => {
     vi.mocked(webhook.get).mockResolvedValue(null);
     vi.mocked(webhook.upsert).mockResolvedValue({ row: sub(), created: true } as never);
-    const a = await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook", events: ["tab.deleted", "expense.created", "expense.created"] }, { send: echo as never });
+    const a = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: ["tab.deleted", "expense.created", "expense.created"] }, { send: echo as never });
     expect(a.success && a.data.events).toEqual(["expense.created", "tab.deleted"]);
     expect(a.success && a.data.secret).toMatch(/^whsec_/);
     expect(webhook.upsert).toHaveBeenLastCalledWith(
-      expect.objectContaining({ format: "v1", events: ["expense.created", "tab.deleted"] }),
+      expect.objectContaining({ events: ["expense.created", "tab.deleted"] }),
     );
-    const b = await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook", events: [...WEBHOOK_EVENT_TYPES] }, { send: echo as never });
-    expect(webhook.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ format: "v1", events: null }));
+    const b = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: [...WEBHOOK_EVENT_TYPES] }, { send: echo as never });
+    expect(webhook.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ events: null }));
     expect(b.success && b.data.events).toEqual([...WEBHOOK_EVENT_TYPES]);
-    await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
     expect(webhook.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ events: null }));
   });
 
   test("rejects unknown or empty events before contacting the URL", async () => {
     const send = vi.fn();
-    const bad = await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook", events: ["expense.exploded"] }, { send });
+    const bad = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: ["expense.exploded"] }, { send });
     expect(!bad.success && bad.status).toBe(400);
     expect(!bad.success && bad.error).toContain("expense.created");
-    expect((await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook", events: [] }, { send })).success).toBe(false);
-    expect((await webhookService.putV1("u1", "c1", { url: "https://api.munzer.app/hook", events: "tab.deleted" }, { send })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: [] }, { send })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: "tab.deleted" }, { send })).success).toBe(false);
     expect(send).not.toHaveBeenCalled();
     expect(webhook.upsert).not.toHaveBeenCalled();
   });
 
-  test("legacy put still stores format legacy", async () => {
-    vi.mocked(webhook.get).mockResolvedValue(null);
-    vi.mocked(webhook.upsert).mockResolvedValue({ row: sub({ format: "legacy" }), created: true } as never);
-    await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: echo as never });
-    expect(webhook.upsert).toHaveBeenCalledWith(expect.objectContaining({ format: "legacy", events: null }));
-  });
 });
 
-describe("getV1 and listDeliveries", () => {
-  test("getV1 resolves events and the latest delivery", async () => {
+describe("get and listDeliveries", () => {
+  test("get resolves events and the latest delivery", async () => {
     vi.mocked(webhook.get).mockResolvedValue(sub() as never);
     vi.mocked(webhook.latestDelivery).mockResolvedValue({ createdAt: new Date("2026-12-20T00:00:00Z"), status: "succeeded" } as never);
-    const r = await webhookService.getV1("u1", "c1");
+    const r = await webhookService.get("u1", "c1");
     expect(r.success && r.data).toMatchObject({
       id: "s1",
       events: [...WEBHOOK_EVENT_TYPES],
@@ -345,7 +317,7 @@ describe("getV1 and listDeliveries", () => {
       lastDeliveryAt: new Date("2026-12-20T00:00:00Z"),
     });
     vi.mocked(webhook.get).mockResolvedValue(null);
-    const none = await webhookService.getV1("u1", "c1");
+    const none = await webhookService.get("u1", "c1");
     expect(!none.success && none.status).toBe(404);
   });
 

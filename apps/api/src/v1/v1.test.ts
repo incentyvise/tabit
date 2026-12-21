@@ -25,8 +25,8 @@ const h = vi.hoisted(() => {
     oauthApp: { hasConsent: vi.fn(), getClient: vi.fn() },
     consumeRateLimit: vi.fn(),
     webhookService: {
-      putV1: vi.fn(),
-      getV1: vi.fn(),
+      put: vi.fn(),
+      get: vi.fn(),
       rotateSecret: vi.fn(),
       remove: vi.fn(),
       listDeliveries: vi.fn(),
@@ -221,7 +221,7 @@ describe("OpenAPI document", () => {
 
   it("describes the OAuth flow, the webhook event, and money as strings", () => {
     const flow = (doc.components as any).securitySchemes.oauth2.flows.authorizationCode;
-    expect(Object.keys(flow.scopes).sort()).toEqual(["expenses:read", "tab:read", "tabs:read", "webhooks:manage"]);
+    expect(Object.keys(flow.scopes).sort()).toEqual(["expenses:read", "tabs:read", "webhooks:manage"]);
     expect(flow.tokenUrl).toBe("https://api.tab.test/api/auth/oauth2/token");
     expect((doc as any).webhooks.event.post.requestBody.content["application/json"].schema.$ref).toBe("#/components/schemas/WebhookEvent");
     const ledger = (doc.components as any).schemas.LedgerExpense.properties;
@@ -380,14 +380,14 @@ describe("scopes", () => {
     });
   }
 
-  it("treats the older tab:read as the read scopes, but not webhook management", async () => {
+  it("rejects the MCP tab:read scope on every endpoint", async () => {
     h.ledgerSync.getTabLedger.mockResolvedValue(ledgerOut);
-    h.webhookService.getV1.mockResolvedValue({ success: false, error: "No webhook subscription", status: 404 });
+    h.webhookService.get.mockResolvedValue({ success: false, error: "No webhook subscription", status: 404 });
     h.ledgerSync.listTabs.mockResolvedValue({ items: [], nextCursor: null });
     const auth = { authorization: token({ scope: "tab:read" }) };
-    expect((await get("tabs", auth)).status).toBe(200);
-    expect((await get("tabs/t1/ledger", auth)).status).toBe(200);
     for (const res of [
+      await get("tabs", auth),
+      await get("tabs/t1/ledger", auth),
       await get("webhooks/subscription", auth),
       await send("PUT", "webhooks/subscription", { url: "https://example.com/h" }, auth),
       await send("DELETE", "webhooks/subscription", undefined, auth),
@@ -746,7 +746,7 @@ describe("webhooks", () => {
   const created = new Date("2026-12-01T10:00:00Z");
 
   it("PUT creates (201) with the secret, once", async () => {
-    h.webhookService.putV1.mockResolvedValue({
+    h.webhookService.put.mockResolvedValue({
       success: true, data: { id: "w1", url: "https://munzer.test/hook", events: ["expense.created"], createdAt: created, created: true, secret: "whsec_x" },
     });
     const res = await send("PUT", "webhooks/subscription", { url: "https://munzer.test/hook", events: ["expense.created"] });
@@ -754,11 +754,11 @@ describe("webhooks", () => {
     const body = await res.json();
     expectContract("putWebhookSubscription", 201, body);
     expect(body.secret).toBe("whsec_x");
-    expect(h.webhookService.putV1).toHaveBeenCalledWith("u-me", "client-1", { url: "https://munzer.test/hook", events: ["expense.created"] });
+    expect(h.webhookService.put).toHaveBeenCalledWith("u-me", "client-1", { url: "https://munzer.test/hook", events: ["expense.created"] });
   });
 
   it("PUT updates (200) with a null secret", async () => {
-    h.webhookService.putV1.mockResolvedValue({
+    h.webhookService.put.mockResolvedValue({
       success: true, data: { id: "w1", url: "https://munzer.test/hook", events: ["tab.deleted"], createdAt: created, created: false },
     });
     const res = await send("PUT", "webhooks/subscription", { url: "https://munzer.test/hook" });
@@ -777,11 +777,11 @@ describe("webhooks", () => {
     const res = await send("PUT", "webhooks/subscription", body);
     expect(res.status).toBe(400);
     expectContract("putWebhookSubscription", 400, await res.json());
-    expect(h.webhookService.putV1).not.toHaveBeenCalled();
+    expect(h.webhookService.put).not.toHaveBeenCalled();
   });
 
   it("PUT passes the service's refusal (an unverifiable URL) on as invalid_request", async () => {
-    h.webhookService.putV1.mockResolvedValue({ success: false, error: "The URL did not confirm ownership.", status: 400 });
+    h.webhookService.put.mockResolvedValue({ success: false, error: "The URL did not confirm ownership.", status: 400 });
     const res = await send("PUT", "webhooks/subscription", { url: "https://evil.test" });
     expect(res.status).toBe(400);
     const body = await res.json();
@@ -789,7 +789,7 @@ describe("webhooks", () => {
   });
 
   it("GET returns the subscription, 404 when there is none", async () => {
-    h.webhookService.getV1.mockResolvedValueOnce({
+    h.webhookService.get.mockResolvedValueOnce({
       success: true,
       data: { id: "w1", url: "https://munzer.test/hook", events: ["expense.created"], status: "active", createdAt: created, lastDeliveryAt: created, lastStatus: "succeeded" },
     });
@@ -799,7 +799,7 @@ describe("webhooks", () => {
     expectContract("getWebhookSubscription", 200, okBody);
     expect(JSON.stringify(okBody)).not.toMatch(/secret/);
 
-    h.webhookService.getV1.mockResolvedValueOnce({ success: false, error: "No webhook subscription", status: 404 });
+    h.webhookService.get.mockResolvedValueOnce({ success: false, error: "No webhook subscription", status: 404 });
     const none = await get("webhooks/subscription");
     expect(none.status).toBe(404);
     expectContract("getWebhookSubscription", 404, await none.json());

@@ -119,7 +119,6 @@ Refresh tokens rotate: store the new one from every response and discard the old
 | `tabs:read` | See the person's profile, tabs, members, balances and ledgers, and read the change feed. |
 | `expenses:read` | Read expense and settlement details, including who paid and who owes how much. |
 | `webhooks:manage` | Create and manage the app's webhook subscription. |
-| `tab:read` | The older read scope. Implies `tabs:read` and `expenses:read`, not `webhooks:manage`. Existing readers keep working. |
 | `offline_access` | Get a refresh token. |
 
 Each endpoint in the [reference](/docs/api/reference) names the scope it needs. A token without it gets `403` with `insufficient_scope`, and the `WWW-Authenticate` header names the missing scope, so you can ask the person for more.

@@ -18,6 +18,25 @@ vi.mock("data", () => ({
     listUnfannedChanges: vi.fn(),
     pruneDeliveries: vi.fn(),
   },
+  ledgerSync: { getChanges: vi.fn() },
+  LedgerSyncError: class LedgerSyncError extends Error {
+    constructor(
+      readonly code: string,
+      message: string,
+    ) {
+      super(message);
+    }
+  },
+  toApiChanges: (entries: Array<Record<string, any>>) =>
+    entries.map((e) => ({
+      kind: e.entityType,
+      op: e.op,
+      id: e.entityId,
+      tabId: e.tabId,
+      version: e.op === "deleted" ? null : (e.item?.version ?? null),
+      occurredAt: e.occurredAt,
+      seq: e.seq,
+    })),
   oauthApp: { getClient: vi.fn(), hasConsent: vi.fn() },
   user: { getAccessStatus: vi.fn() },
   onChangesCommitted: vi.fn(),
@@ -33,13 +52,14 @@ vi.mock("queue", () => ({
   enqueueWebhookDelivery: vi.fn(),
   enqueueWebhookFanout: vi.fn(),
   getLastNotifiedSeq: vi.fn().mockResolvedValue(null),
+  initLastNotifiedSeq: vi.fn(),
   filterUnannouncedSeqs: vi.fn(async (s: number[]) => s),
   markSeqsAnnounced: vi.fn(),
   setLastNotifiedSeq: vi.fn(),
   WEBHOOK_MAX_ATTEMPTS: 8,
 }));
 
-const { webhook, oauthApp, user, getSafeHeadSeq, getFannedOutSeq, setFannedOutSeq } = await import("data");
+const { webhook, ledgerSync, oauthApp, user, getSafeHeadSeq, getFannedOutSeq, setFannedOutSeq } = await import("data");
 const queue = await import("queue");
 const { webhookService, DISABLE_AFTER_FAILING_MS } = await import("./webhook.js");
 const { encryptWebhookSecret } = await import("./webhook-crypto.js");
@@ -58,6 +78,7 @@ const sub = (over: Record<string, unknown> = {}) => ({
   failingSince: null,
   disabledAt: null,
   disabledReason: null,
+  events: null,
   ...over,
 });
 const job = { subscriptionId: "s1", tabId: "t1", eventId: "evt_1", deliveryId: "d1", seq: 10, occurredAt: "2026-12-21T09:15:00Z" };
@@ -77,41 +98,49 @@ beforeEach(() => {
   vi.mocked(webhook.tabAudience).mockResolvedValue({ current: ["u1"], removed: new Map() });
   vi.mocked(webhook.markFailure).mockResolvedValue({ failureCount: 0, failingSince: new Date() });
   vi.mocked(getSafeHeadSeq).mockResolvedValue(12);
+  vi.mocked(ledgerSync.getChanges).mockResolvedValue({
+    changes: [
+      { seq: "10", tabId: "t1", entityType: "expense", entityId: "e1", op: "created", occurredAt: "2026-12-21T09:15:00.000Z", item: { version: "v1" } },
+    ],
+    balances: {},
+    nextCursor: "10",
+    hasMore: false,
+  } as never);
   vi.mocked(queue.getLastNotifiedSeq).mockResolvedValue(null);
 });
 
 describe("subscription PUT", () => {
   test("create returns the secret once; update does not", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: true } as never);
-    const a = await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: echo as never });
+    const a = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
     expect(a.success && a.data.secret).toMatch(/^whsec_/);
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: false } as never);
-    const b = await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: echo as never });
+    const b = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
     expect(b.success && b.data.secret).toBeUndefined();
   });
   test("stores the secret encrypted", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: true } as never);
-    const r = await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: echo as never });
+    const r = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
     const stored = vi.mocked(webhook.upsert).mock.calls[0]![0].secret;
     expect(stored.startsWith("v1:")).toBe(true);
     expect(r.success && stored.includes(r.data.secret!)).toBe(false);
   });
   test("a URL that does not echo the challenge is refused and nothing is stored", async () => {
     const silent = vi.fn().mockResolvedValue(ok);
-    const r = await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: silent });
+    const r = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: silent });
     expect(r.success).toBe(false);
     expect(webhook.upsert).not.toHaveBeenCalled();
     const unreachable = vi.fn().mockResolvedValue({ kind: "retry", statusCode: null, error: "timed out", durationMs: 1 });
-    expect((await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: unreachable })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: unreachable })).success).toBe(false);
   });
   test("rejects a host the client doesn't own", async () => {
-    const r = await webhookService.put("u1", "c1", "https://evil.com/hook");
+    const r = await webhookService.put("u1", "c1", { url: "https://evil.com/hook" });
     expect(r.success).toBe(false);
     expect(webhook.upsert).not.toHaveBeenCalled();
   });
   test("saving goes through upsert, which re-enables a disabled subscription", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: false } as never);
-    await webhookService.put("u1", "c1", "https://api.munzer.app/hook", { send: echo as never });
+    await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
     expect(webhook.upsert).toHaveBeenCalledWith(expect.objectContaining({ clientId: "c1", userId: "u1" }));
   });
 });
@@ -123,7 +152,7 @@ describe("deliver", () => {
     expect(r.status).toBe("succeeded");
     expect(webhook.markSuccess).toHaveBeenCalledWith("s1");
     const body = JSON.parse(send.mock.calls[0]![0].body);
-    expect(body).toEqual({ id: "evt_1", type: "tab.changed", tabId: "t1", cursor: "12", occurredAt: job.occurredAt });
+    expect(body).toMatchObject({ type: "expense.created", data: { tabId: "t1", entityId: "e1", version: "v1" } });
     expect(send.mock.calls[0]![0].secret).toBe("whsec_x");
   });
   test("a non-2xx throws so the queue retries with backoff", async () => {
@@ -198,19 +227,6 @@ describe("deliver", () => {
     send.mockResolvedValue(ok);
     expect((await webhookService.deliver({ ...job, seq: 8 }, { attemptsMade: 0 }, { send })).status).toBe("succeeded");
   });
-  test("the ping cursor is the settled head, not the raw head", async () => {
-    vi.mocked(getSafeHeadSeq).mockResolvedValue(7);
-    const send = vi.fn().mockResolvedValue(ok);
-    await webhookService.deliver(job, { attemptsMade: 0 }, { send });
-    expect(JSON.parse(send.mock.calls[0]![0].body).cursor).toBe("7");
-    expect(queue.setLastNotifiedSeq).toHaveBeenCalledWith("s1", "t1", 7);
-  });
-  test("a change below an earlier ping's cursor is not skipped when that cursor was behind it", async () => {
-    // earlier ping stored settled head 80; this change (seq 90) is newer than that
-    vi.mocked(queue.getLastNotifiedSeq).mockResolvedValue(80);
-    const send = vi.fn().mockResolvedValue(ok);
-    expect((await webhookService.deliver({ ...job, seq: 90 }, { attemptsMade: 0 }, { send })).status).toBe("succeeded");
-  });
   test("a deleted subscription drops queued pings", async () => {
     vi.mocked(webhook.getById).mockResolvedValue(null);
     const send = vi.fn();
@@ -266,17 +282,5 @@ describe("sweep", () => {
     expect(r).toEqual({ tabs: 1, upTo: 5 });
     expect(queue.enqueueWebhookFanout).toHaveBeenCalledTimes(1);
     expect(queue.enqueueWebhookFanout).toHaveBeenCalledWith("t2", 5);
-  });
-});
-
-describe("test ping", () => {
-  test("sends a ping with no tabId", async () => {
-    vi.mocked(webhook.get).mockResolvedValue(sub() as never);
-    const send = vi.fn().mockResolvedValue(ok);
-    const r = await webhookService.test("u1", "c1", { send });
-    expect(r.success && r.data.delivered).toBe(true);
-    const body = JSON.parse(send.mock.calls[0]![0].body);
-    expect(body.type).toBe("ping");
-    expect(body.tabId).toBeUndefined();
   });
 });

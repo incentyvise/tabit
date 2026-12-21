@@ -3890,7 +3890,7 @@
     "securitySchemes": {
       "oauth2": {
         "type": "oauth2",
-        "description": "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. `tab:read` is the older read scope and implies `tabs:read` and `expenses:read`, but not `webhooks:manage`.",
+        "description": "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. The MCP scopes `tab:read` and `tab:write` do not apply to this API.",
         "flows": {
           "authorizationCode": {
             "authorizationUrl": "https://api.tabit.in/api/auth/oauth2/authorize",
@@ -3899,8 +3899,7 @@
             "scopes": {
               "tabs:read": "Tabs",
               "expenses:read": "Expenses",
-              "webhooks:manage": "Webhooks",
-              "tab:read": "Read"
+              "webhooks:manage": "Webhooks"
             }
           }
         }

@@ -11,10 +11,8 @@ describe("hasScope", () => {
     expect(hasScope(["expenses:read"], "webhooks:manage")).toBe(false);
   });
 
-  it("lets the older tab:read imply the read scopes, but not webhook management or writing", () => {
-    for (const s of ["tabs:read", "expenses:read"]) expect(hasScope(["tab:read"], s)).toBe(true);
-    expect(hasScope(["tab:read"], "webhooks:manage")).toBe(false);
-    expect(hasScope(["tab:read"], "tab:write")).toBe(false);
+  it("does not let the MCP scopes stand in for REST scopes", () => {
+    for (const s of ["tabs:read", "expenses:read", "webhooks:manage"]) expect(hasScope(["tab:read", "tab:write"], s)).toBe(false);
   });
 
   it("is not fooled by lookalikes", () => {
