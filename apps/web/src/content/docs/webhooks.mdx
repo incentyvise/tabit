@@ -1,0 +1,166 @@
+---
+title: "Webhooks"
+description: "Get a signed request when an expense, settlement or tab changes. Register a URL, verify the signature, handle retries, and use the event as a wake-up signal."
+order: 2
+group: Guides
+updated: 2026-12-21
+---
+
+A webhook tells your server that something changed, so you do not have to poll. Events contain **ids and versions only**: no names, no amounts. When one arrives, you fetch what changed from the API, normally by reading the [change feed](/docs/api/syncing).
+
+There is **one subscription per person and app**. It is removed when the person disconnects your app.
+
+## Register a URL
+
+Needs the `webhooks:manage` scope.
+
+```bash
+curl -X PUT https://api.tabit.in/api/v1/webhooks/subscription \
+  -H "Authorization: Bearer $TAB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://example.com/hooks/tab", "events": ["expense.created", "expense.updated", "expense.deleted"] }'
+```
+
+```json
+{
+  "id": "whs_2Dv6yKf9Pt",
+  "url": "https://example.com/hooks/tab",
+  "events": ["expense.created", "expense.updated", "expense.deleted"],
+  "createdAt": "2026-12-01T09:00:00.000Z",
+  "secret": "whsec_4b1f0c9d2a7e83165fd0b6c2a9e47d31"
+}
+```
+
+`events` is optional; leave it out to receive everything. **The `secret` is shown once**, on creation (`201`). Store it. Calling `PUT` again updates the subscription (`200`, `secret` is `null`). To get a new secret, [rotate it](/docs/api/reference#rotateWebhookSecret); the old one stops working at once.
+
+### URL rules
+
+- `https` only, on a domain name (not an IP address), without credentials in the URL.
+- The host must be your app's: the same as, or a subdomain of, a host in your registered redirect URIs.
+- Redirects are not followed. Tab connects only to public addresses, and refuses private and internal ones.
+- Your endpoint must answer within **5 seconds**.
+
+### Proving you own the URL
+
+Whenever you call `PUT`, Tab first sends a signed `verification` event to the URL:
+
+```json
+{ "id": "evt_…", "type": "verification", "challenge": "b7c2…", "occurredAt": "2026-12-21T09:15:00.000Z" }
+```
+
+Answer `2xx` with the challenge echoed back, within 5 seconds, or the `PUT` fails with `400` and nothing is saved:
+
+```json
+{ "challenge": "b7c2…" }
+```
+
+Verification events are signed like any other, so verify them too.
+
+## Events
+
+| Type | Sent when |
+| --- | --- |
+| `expense.created` | An expense appears for the person (added, or they became involved in it). |
+| `expense.updated` | An expense they see was edited. |
+| `expense.deleted` | An expense was deleted, **or stopped involving them**. |
+| `settlement.created`, `settlement.updated`, `settlement.deleted` | The same, for settlements. |
+| `tab.created` | A tab appeared for them: they joined it. |
+| `tab.updated` | A tab's own details (its currency or kind) changed. Expense and settlement events cover everything that moves a balance. |
+| `tab.deleted` | The tab was deleted, or they lost access. |
+
+These are exactly the entries of [`GET /changes`](/docs/api/reference#listChanges), so you can handle both with one code path.
+
+```http
+POST /hooks/tab HTTP/1.1
+Content-Type: application/json
+Tab-Event-Id: evt_3f9a1c0b7d2e4a6f8b1c5d9e
+Tab-Delivery-Id: dlv_8Fq3sXe6Wm
+Tab-Signature: t=1766311331,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
+
+{"id":"evt_3f9a1c0b7d2e4a6f8b1c5d9e","type":"expense.updated","createdAt":"2026-12-15T18:42:11.000Z","data":{"tabId":"tab_5Hj7cB2nQe","entityId":"exp_9Qk2mT7xVd","version":"4c1e9a07b2d3f580"}}
+```
+
+`data.version` is the same `version` the ledger and detail endpoints return, and `null` for a `deleted` event. The `id` is the same on every retry and is never used for another change: **de-duplicate on it**.
+
+## Verify the signature
+
+Anyone who learns your URL can POST to it, so check every request. The `Tab-Signature` header is `t=<unix seconds>,v1=<hex>`, where the value is **HMAC-SHA256 of `"<t>.<raw body>"`**, keyed with your subscription secret.
+
+1. Use the **raw bytes** of the body, before any JSON parsing or re-serialising.
+2. Compute the HMAC and compare it **in constant time**.
+3. Reject timestamps more than **5 minutes** from your clock, which stops replays.
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verify(secret: string, header: string, rawBody: string, nowSec = Math.floor(Date.now() / 1000)) {
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=") as [string, string]));
+  if (Math.abs(nowSec - Number(parts.t)) > 300) return false;
+  const expected = createHmac("sha256", secret).update(`${parts.t}.${rawBody}`).digest();
+  const given = Buffer.from(parts.v1 ?? "", "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+```
+
+```python
+import hashlib, hmac, time
+
+def verify(secret: str, header: str, raw_body: bytes, now: float | None = None) -> bool:
+    parts = dict(p.split("=", 1) for p in header.split(","))
+    if abs((now or time.time()) - int(parts["t"])) > 300:
+        return False
+    signed = parts["t"].encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts.get("v1", ""))
+```
+
+```go
+func Verify(secret, header string, rawBody []byte, now time.Time) bool {
+	parts := map[string]string{}
+	for _, p := range strings.Split(header, ",") {
+		if k, v, ok := strings.Cut(p, "="); ok {
+			parts[k] = v
+		}
+	}
+	t, err := strconv.ParseInt(parts["t"], 10, 64)
+	if err != nil || math.Abs(float64(now.Unix()-t)) > 300 {
+		return false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(parts["t"] + "."))
+	mac.Write(rawBody)
+	given, err := hex.DecodeString(parts["v1"])
+	return err == nil && hmac.Equal(mac.Sum(nil), given)
+}
+```
+
+<Callout kind="warning" title="Use the raw body">
+Frameworks that parse JSON before your handler runs change whitespace and key order, and the signature then never matches. Read the body as bytes or text first, verify, then parse.
+</Callout>
+
+## Respond quickly, work afterwards
+
+| Your response | What Tab does |
+| --- | --- |
+| any `2xx` | Done. |
+| `410 Gone` | Deletes the subscription. No retry. |
+| anything else, a timeout, or a redirect | Retries with exponential backoff, 8 attempts over about **24 hours**. |
+
+So: answer `200` as soon as the signature checks out, queue the real work, and run it afterwards. A receiver that is slow or down is retried, then eventually counts as failing.
+
+Changes to one tab within about two seconds are sent together, one request per event, in the order they happened. If any request in the batch fails, the whole batch is retried, so you may get an event you already acknowledged: that is what `id` de-duplication is for.
+
+After three days of continuous failure the subscription is `disabled`. Saving it again with `PUT` re-enables it.
+
+## Check on deliveries
+
+[`GET /webhooks/subscription`](/docs/api/reference#getWebhookSubscription) shows `status` (`active`, `failing` or `disabled`) and the last result. [`GET /webhooks/deliveries`](/docs/api/reference#listWebhookDeliveries) lists recent attempts with the HTTP status and error, newest first, kept for 14 days. A delivery is one send and can carry several events.
+
+## A sound receiver
+
+1. Verify the signature on the raw body. Otherwise `400`.
+2. Insert the event `id` into a table with a unique constraint. If it already exists, return `200`.
+3. Return `200`.
+4. In the background, [read the change feed](/docs/api/syncing) from your stored cursor.
+
+And keep your slow timer: webhooks are a hint, and a timer makes a lost one harmless.

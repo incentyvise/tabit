@@ -55,4 +55,18 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { blog, pages };
+/** Pages of the API documentation, at /docs/api. The reference itself is generated from OpenAPI. */
+const docs = defineCollection({
+  loader: glob({ base: "./src/content/docs", pattern: "**/*.mdx" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    /** Position in the sidebar. */
+    order: z.number(),
+    /** Sidebar group. */
+    group: z.enum(["Start", "Concepts", "Guides", "More"]),
+    updated: z.coerce.date(),
+  }),
+});
+
+export const collections = { blog, pages, docs };

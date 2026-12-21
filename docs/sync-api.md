@@ -1,5 +1,7 @@
 # Sync API: change feed, ledger reads and webhooks
 
+> A versioned REST equivalent of these tools now exists: see [api.md](./api.md). The MCP tools remain supported. `get_changes` entries additionally carry `op` (`created` | `updated` | `deleted`) and `occurredAt`.
+
 For OAuth clients that mirror part of a person's ledger (budgeting apps and the like). Everything here is
 generic: any OAuth client holding the `tab:read` scope can use it. No write access is involved.
 

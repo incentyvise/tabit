@@ -1,0 +1,19 @@
+---
+import { Code } from "astro:components";
+
+interface Props {
+  /** A value to show as pretty JSON, or ready-made text. */
+  code: unknown;
+  lang?: "json" | "bash" | "ts" | "python" | "go" | "http";
+  /** Short caption above the block. */
+  title?: string;
+}
+
+const { code, lang = "json", title } = Astro.props;
+const text = typeof code === "string" ? code : JSON.stringify(code, null, 2);
+---
+
+<figure class="api-code min-w-0">
+  {title && <figcaption class="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{title}</figcaption>}
+  <Code code={text} lang={lang} theme="github-dark" wrap={false} />
+</figure>

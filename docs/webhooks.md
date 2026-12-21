@@ -100,3 +100,38 @@ The subscription (and any queued pings) is removed when the user disconnects the
 | `WEBHOOK_API_RATE_LIMIT_PER_MIN` | 30 | Per-user limit on `/webhooks/*`. |
 
 Workers run the fan-out and delivery queues (`webhook-fanout`, `webhook-delivery` in Redis), the 10-second sweeper and the daily prune. Logs carry `event: webhook.delivery` with `eventId`, `subscriptionId`, `status` and `durationMs`; URLs are logged without query strings and secrets are never logged.
+
+## v1 (REST API) webhooks
+
+Subscriptions made through `/api/v1/webhooks/subscription` use the per-entity format below instead of the coalesced `tab.changed` ping. A subscription is one or the other. A v1 `PUT` converts a legacy subscription; a legacy `PUT` on a v1 subscription is refused with `409` (`DELETE` it first). Managing it needs `webhooks:manage`; `tab:read` is not enough. Registration, URL rules, ownership proof, signing, retries, consent re-checks and the audience rules above all apply unchanged.
+
+`PUT /api/v1/webhooks/subscription` takes `{ "url": "https://…", "events": ["expense.created", …] }`. `events` is optional (omit for all) and must be a non-empty list of known types, otherwise `400` lists the valid ones.
+
+### Event types
+
+`expense.created`, `expense.updated`, `expense.deleted`, `settlement.created`, `settlement.updated`, `settlement.deleted`, `tab.created`, `tab.updated`, `tab.deleted`.
+
+`tab.created` means the tab appeared for the user (they joined). `tab.deleted` covers the tab being deleted or the user losing access. An expense or settlement that stops involving the user is reported as `deleted`, the same as `/api/v1/changes`.
+
+### Payload
+
+One POST per changed entity, with no names, amounts or other personal data. Fetch details with the REST API.
+
+```json
+{
+  "id": "evt_3f9a1c0b7d2e4a6f8b1c5d9e",
+  "type": "expense.updated",
+  "createdAt": "2026-12-21T09:15:01.000Z",
+  "data": { "tabId": "…", "entityId": "…", "version": "9f2c4e1a7b3d5f60" }
+}
+```
+
+`version` is the same value the ledger and detail endpoints return, and `null` for `deleted`. `id` is deterministic: it is the same on every retry and never reused for another change, so de-duplicate on it. Headers: `Tab-Event-Id` (= `id`), `Tab-Delivery-Id`, `Tab-Signature` (`t=<unix>,v1=<hex hmac-sha256 of "t.body">`, see above).
+
+Changes to the same tab within about 2 seconds are sent together, one request per event, in feed order. If any request fails the whole batch is retried with exponential backoff (8 attempts over about 24 hours), so a receiver may see an event it already acknowledged: de-duplicate by `id`. Events are filtered by `events` after the feed is read, so unsubscribed types are skipped, not queued.
+
+### Delivery log
+
+`GET /api/v1/webhooks/deliveries?limit=&cursor=` lists recent deliveries, newest first: `{ items: [{ id, eventId, tabId, status, attempts, lastStatusCode, lastError, createdAt }], nextCursor }`. A delivery is one queued send, which can carry several events. Rows are kept for `WEBHOOK_DELIVERY_RETENTION_DAYS` (default 14).
+
+Migration: `packages/db/drizzle/0028_webhook_v1_format.sql` adds `webhook_subscription.format` (`legacy` | `v1`) and `events`.

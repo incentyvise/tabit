@@ -1,0 +1,142 @@
+---
+title: "Authentication"
+description: "Get an access token with OAuth 2.1: register a client, send the person to approve it with PKCE, exchange the code, refresh it, and know which scope each endpoint needs."
+order: 2
+group: Start
+updated: 2026-12-21
+---
+
+The API uses **OAuth 2.1**: authorization code with PKCE, dynamic client registration and refresh tokens. Any standard OAuth library works. Send the access token on every request:
+
+```http
+Authorization: Bearer <access token>
+```
+
+Nobody enters a password into your app: the person signs in to Tab It, sees what your app asks for, and approves.
+
+## Discovery
+
+Everything below is discoverable, so a good OAuth library needs only the API's address.
+
+| Document | URL |
+| --- | --- |
+| Authorization server metadata | `https://api.tabit.in/.well-known/oauth-authorization-server/api/auth` |
+| Protected resource metadata | `https://api.tabit.in/.well-known/oauth-protected-resource/mcp` |
+
+The protected resource's `resource` value is `https://api.tabit.in/mcp`. Tokens are issued for that resource, and the REST API accepts them. (It is the MCP server's identifier; the REST API shares the same OAuth setup.)
+
+## 1. Register your app
+
+There is no developer console. Your app registers itself with [dynamic client registration](https://datatracker.ietf.org/doc/html/rfc7591), once:
+
+```bash
+curl https://api.tabit.in/api/auth/oauth2/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_name": "My Budget App",
+    "redirect_uris": ["https://budget.example.com/callback"],
+    "grant_types": ["authorization_code", "refresh_token"],
+    "response_types": ["code"],
+    "token_endpoint_auth_method": "none",
+    "scope": "tabs:read expenses:read webhooks:manage offline_access"
+  }'
+```
+
+The response includes your `client_id`. Public clients like this one have no secret, which is why PKCE is required. `client_name` and the redirect URIs are what the person sees when they approve, so make them recognisable.
+
+## 2. Send the person to approve
+
+Create a PKCE verifier and challenge, then open the authorization URL in a browser.
+
+```ts
+import { createHash, randomBytes } from "node:crypto";
+
+const verifier = randomBytes(32).toString("base64url");
+const challenge = createHash("sha256").update(verifier).digest("base64url");
+const state = randomBytes(16).toString("base64url");
+
+const url = new URL("https://api.tabit.in/api/auth/oauth2/authorize");
+url.search = new URLSearchParams({
+  response_type: "code",
+  client_id: CLIENT_ID,
+  redirect_uri: "https://budget.example.com/callback",
+  scope: "tabs:read expenses:read offline_access",
+  state,
+  code_challenge: challenge,
+  code_challenge_method: "S256",
+  resource: "https://api.tabit.in/mcp",
+}).toString();
+// Keep `verifier` and `state` (server-side session or secure storage), then redirect to `url`.
+```
+
+After they approve, Tab It redirects to your `redirect_uri` with `code` and `state`. Check that `state` matches before you continue.
+
+<Callout kind="warning" title="Ask only for what you need">
+The person sees every scope you list. An app that asks for `tabs:read` alone is easier to approve than one that also wants webhooks.
+</Callout>
+
+## 3. Exchange the code
+
+```bash
+curl https://api.tabit.in/api/auth/oauth2/token \
+  -d grant_type=authorization_code \
+  -d code="$CODE" \
+  -d redirect_uri="https://budget.example.com/callback" \
+  -d client_id="$CLIENT_ID" \
+  -d code_verifier="$VERIFIER" \
+  -d resource="https://api.tabit.in/mcp"
+```
+
+```json
+{
+  "access_token": "eyJhbGciOi…",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "…",
+  "scope": "tabs:read expenses:read offline_access"
+}
+```
+
+A refresh token comes back only when you asked for `offline_access`.
+
+## 4. Refresh
+
+Access tokens are short-lived (read `expires_in`, in seconds). Use the refresh token before, or right after, the access token expires:
+
+```bash
+curl https://api.tabit.in/api/auth/oauth2/token \
+  -d grant_type=refresh_token \
+  -d refresh_token="$REFRESH_TOKEN" \
+  -d client_id="$CLIENT_ID"
+```
+
+Refresh tokens rotate: store the new one from every response and discard the old. Do not reuse a refresh token you already exchanged.
+
+## Scopes
+
+| Scope | Lets your app |
+| --- | --- |
+| `tabs:read` | See the person's profile, tabs, members, balances and ledgers, and read the change feed. |
+| `expenses:read` | Read expense and settlement details, including who paid and who owes how much. |
+| `webhooks:manage` | Create and manage the app's webhook subscription. |
+| `tab:read` | The older read scope. Implies `tabs:read` and `expenses:read`, not `webhooks:manage`. Existing readers keep working. |
+| `offline_access` | Get a refresh token. |
+
+Each endpoint in the [reference](/docs/api/reference) names the scope it needs. A token without it gets `403` with `insufficient_scope`, and the `WWW-Authenticate` header names the missing scope, so you can ask the person for more.
+
+The change feed lists entries for tabs with `tabs:read`, and for expenses and settlements only when the token also has `expenses:read`.
+
+## When a token stops working
+
+A `401` means the token is missing, expired, malformed, or **revoked**. Consent is checked on every request, so the moment the person removes your app in Tab It (Profile, Connected apps), every token and webhook it holds stops working.
+
+| Situation | What you see | What to do |
+| --- | --- | --- |
+| Access token expired | `401`, `WWW-Authenticate: Bearer error="invalid_token"` | Refresh once and retry. |
+| Refresh fails with `invalid_grant` | `400` from the token endpoint | Treat the person as signed out. Ask them to connect again. |
+| Account blocked | `403 forbidden` | Stop. Do not retry. |
+| Missing scope | `403 insufficient_scope` | Ask for the scope in the challenge, or do without. |
+
+## Self-hosting
+
+On your own Tab It, replace `https://api.tabit.in` with your API's address. The REST API is served together with the MCP server: setting `MCP_ENABLED=false` turns off both.

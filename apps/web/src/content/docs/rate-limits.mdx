@@ -1,0 +1,60 @@
+---
+title: "Rate limits"
+description: "600 requests a minute per person and app, with RateLimit headers on every response, a Retry-After on 429, and room for bursts of parallel reads."
+order: 3
+group: Concepts
+updated: 2026-12-21
+---
+
+Each combination of person and app gets **600 requests per minute**, counted in fixed one-minute windows. That leaves room for bursts: about 30 detail reads in parallel is fine. Other apps and other people do not use up your allowance.
+
+On a self-hosted Tab It the limit is `API_RATE_LIMIT_PER_MIN`.
+
+## Headers
+
+Every response, including errors, tells you where you stand, using the IETF `RateLimit` header fields:
+
+```http
+RateLimit-Policy: "default";q=600;w=60
+RateLimit: "default";r=598;t=41
+```
+
+| Part | Meaning |
+| --- | --- |
+| `q` | Requests allowed per window. |
+| `w` | Window length in seconds. |
+| `r` | Requests left in this window. |
+| `t` | Seconds until the window resets. |
+
+## When you go over
+
+You get `429` with the standard error body and a `Retry-After` header, in seconds:
+
+```http
+HTTP/2 429
+Retry-After: 12
+Content-Type: application/json
+
+{ "error": { "code": "rate_limited", "message": "Too many requests. Retry after 12 seconds.", "requestId": "req_Kq7mX2vTn9Lb4Hs1" } }
+```
+
+Wait that long, then retry. Do not retry sooner: requests that are refused still count.
+
+```ts
+async function call(url: string, init: RequestInit, attempt = 0): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status !== 429 || attempt >= 5) return res;
+  const wait = Number(res.headers.get("Retry-After") ?? 1) * 1000;
+  await new Promise((r) => setTimeout(r, wait + Math.random() * 250));
+  return call(url, init, attempt + 1);
+}
+```
+
+## Spending fewer requests
+
+- **Batch detail reads.** [`POST /expenses:batchGet`](/docs/api/reference#batchGetExpenses) takes up to 50 ids in one request. Prefer it to fifty `GET /expenses/{id}`.
+- **Use the change feed** instead of rereading ledgers. See [Keeping a copy in sync](/docs/api/syncing).
+- **Send `If-None-Match`.** A `304` is cheap for both of us.
+- **Use webhooks** to know when to look, instead of polling on a short timer.
+
+Webhook management endpoints are in the same allowance.

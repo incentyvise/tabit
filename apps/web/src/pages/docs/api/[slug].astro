@@ -1,0 +1,12 @@
+---
+import DocPage from "@/components/docs/DocPage.astro";
+import { getDocs } from "@/lib/docs";
+
+export async function getStaticPaths() {
+  return (await getDocs()).filter((doc) => doc.id !== "overview").map((doc) => ({ params: { slug: doc.id }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+---
+
+<DocPage doc={doc} />

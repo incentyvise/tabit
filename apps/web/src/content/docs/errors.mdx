@@ -1,0 +1,64 @@
+---
+title: "Errors"
+description: "Every error has the same JSON shape, a stable code to branch on, and a request id. See each code, its status and what to do about it."
+order: 4
+group: Concepts
+updated: 2026-12-21
+---
+
+Errors use the HTTP status you would expect and one JSON shape:
+
+```json
+{
+  "error": {
+    "code": "insufficient_scope",
+    "message": "This token cannot do that.",
+    "requestId": "req_Kq7mX2vTn9Lb4Hs1",
+    "details": { "requiredScopes": ["expenses:read"] }
+  }
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `code` | Stable and machine-readable. **Branch on this.** New codes may be added, so keep a default case. |
+| `message` | For people. It may change, so do not parse it. |
+| `requestId` | Same as the `X-Request-Id` header. Quote it when you ask for help. |
+| `details` | Optional and specific to the code. |
+
+## Codes
+
+| Status | `code` | When | What to do |
+| --- | --- | --- | --- |
+| `400` | `invalid_request` | A parameter or the body is wrong. `details.issues` lists each problem with its `path`. | Fix the request. Do not retry as is. |
+| `400` | `invalid_cursor` | The cursor is malformed, or belongs to another endpoint or filter. | Start the listing again without it. |
+| `401` | `unauthorized` | The token is missing, malformed, expired or revoked, or the person no longer approves your app. | Refresh the token once. If that fails, ask the person to connect again. |
+| `403` | `insufficient_scope` | The token lacks a scope. `details.requiredScopes` says which. | Ask for the scope, or do without. |
+| `403` | `forbidden` | The account is blocked. | Stop. |
+| `404` | `not_found` | There is no such thing, **or it is not visible to this person**. Unknown paths too. | Do not retry. Drop it from your copy if you stored it. |
+| `410` | `cursor_expired` | A change-feed cursor is older than the feed keeps. | Read the ledgers again and start a new feed. See [syncing](/docs/api/syncing#recovering). |
+| `413` | `payload_too_large` | The request body is over 64 KB. | Send less. Bodies here are a URL or a list of ids. |
+| `429` | `rate_limited` | Too many requests. `Retry-After` says how long. | Wait, then retry. See [rate limits](/docs/api/rate-limits). |
+| `500` | `internal_error` | Our fault. | Retry with backoff. If it persists, send us the `requestId`. |
+
+<Callout title="404 means 'not yours', too">
+A tab or expense the person cannot see answers exactly like one that does not exist. That is deliberate: the API never confirms that something exists. It also means a `404` for something you stored is a signal: the person lost access, or it was deleted.
+</Callout>
+
+## Authentication errors
+
+`401` and `403` carry a `WWW-Authenticate` header ([RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750)) pointing at the resource metadata, and for a missing scope, naming it:
+
+```http
+HTTP/2 403
+WWW-Authenticate: Bearer error="insufficient_scope", scope="expenses:read", resource_metadata="https://api.tabit.in/.well-known/oauth-protected-resource/mcp"
+```
+
+## Which errors to retry
+
+| Retry | Do not retry |
+| --- | --- |
+| `429` after `Retry-After`; `500`; network errors and timeouts (with exponential backoff and jitter) | `400`, `403`, `404`, `410`. They will fail the same way. |
+| `401` once, after refreshing the token | |
+
+Reads are safe to repeat. The only writes are webhook calls, and they are idempotent: repeating a `PUT` or `DELETE` gives the same result.

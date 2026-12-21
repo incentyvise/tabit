@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getPosts } from "@/lib/blog";
 import { site } from "@/lib/config";
+import { docPath, getDocs, referencePath } from "@/lib/docs";
 import { getGuideGroups } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
 
@@ -61,12 +62,18 @@ const section = (title: string, lines: string[]) => [`## ${title}`, "", ...lines
 export const GET: APIRoute = async () => {
   const groups = await getGuideGroups();
   const posts = await getPosts();
+  const docs = await getDocs();
   const body = [
     `${about}\n`,
     section("Free calculators (no sign-up)", allTools.map(({ name, path, description }) => link(name, path, description))),
     ...groups.map(({ title, guides }) =>
       section(title, guides.map(({ id, data }) => link(data.name, `/${id}`, data.description))),
     ),
+    section("API documentation (REST API, OpenAPI 3.1, OAuth, webhooks)", [
+      ...docs.map(({ id, data }) => link(data.title, docPath(id), data.description)),
+      link("API reference", referencePath, "Every endpoint with examples"),
+      link("OpenAPI document", "/docs/api/openapi.json", "Machine-readable contract for code generators"),
+    ]),
     section("Blog", posts.map(({ id, data }) => link(data.title, `/blog/${id}`, data.description))),
     section("Links", [
       link("Home", "/"),

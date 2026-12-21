@@ -1,0 +1,18 @@
+---
+interface Props {
+  kind?: "note" | "warning";
+  title?: string;
+}
+
+const { kind = "note", title } = Astro.props;
+---
+
+<aside
+  class:list={[
+    "not-prose my-6 rounded-xl border px-5 py-4 text-[0.9375rem] leading-relaxed [&_code]:rounded [&_code]:bg-raised [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_p]:m-0 [&_p+p]:mt-2",
+    kind === "warning" ? "border-negative/40 bg-negative/10" : "border-brand/40 bg-brand/10",
+  ]}
+>
+  {title && <p class="mb-1 font-semibold text-text">{title}</p>}
+  <slot />
+</aside>

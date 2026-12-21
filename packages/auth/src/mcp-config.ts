@@ -3,6 +3,14 @@
  * that protects it. The API mounts the MCP endpoint at `${apiBaseUrl}/mcp`.
  */
 
+import {
+  API_EXPENSES_READ_SCOPE,
+  API_TABS_READ_SCOPE,
+  API_WEBHOOKS_SCOPE,
+  MCP_READ_SCOPE,
+  MCP_WRITE_SCOPE,
+} from "shared";
+
 function stripTrailingSlash(url: string): string {
   return url.replace(/\/+$/, "");
 }
@@ -34,14 +42,24 @@ export function getMcpResource(): string {
   return `${getApiBaseUrl()}/mcp`;
 }
 
-export const MCP_READ_SCOPE = "tab:read";
-export const MCP_WRITE_SCOPE = "tab:write";
+export {
+  API_EXPENSES_READ_SCOPE,
+  API_TABS_READ_SCOPE,
+  API_WEBHOOKS_SCOPE,
+  MCP_READ_SCOPE,
+  MCP_WRITE_SCOPE,
+  OAUTH_SCOPES,
+  hasScope,
+} from "shared";
 
 /** Human-readable descriptions shown on the consent screen. */
 export const MCP_SCOPE_DESCRIPTIONS: Record<string, string> = {
   [MCP_READ_SCOPE]: "See your tabs, friends, balances, expenses and settlements, and be notified when they change",
   [MCP_WRITE_SCOPE]:
     "Add, edit and delete expenses and settlements, manage tabs, and send friend requests, pokes and payment reminders",
+  [API_TABS_READ_SCOPE]: "See your tabs, their members and your balances, and the change feed that tells an app what changed",
+  [API_EXPENSES_READ_SCOPE]: "See the expenses and settlements you are involved in, and who owes what on each",
+  [API_WEBHOOKS_SCOPE]: "Register a URL that is notified when your tabs change",
   offline_access: "Stay connected without asking you to sign in again",
   openid: "Confirm your identity",
   profile: "See your name and username",

@@ -6,7 +6,7 @@ import {
   webhookDelivery,
   webhookSubscription,
 } from "db";
-import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { createId } from "shared";
 
 export type WebhookSubscriptionRow = typeof webhookSubscription.$inferSelect;
@@ -62,13 +62,21 @@ export const webhook = {
     userId: string;
     url: string;
     secret: string;
+    /** Delivery format; defaults to legacy pings. */
+    format?: "legacy" | "v1";
+    /** v1 only: subscribed event types; null/omitted = all. */
+    events?: string[] | null;
   }): Promise<{ row: WebhookSubscriptionRow; created: boolean }> => {
     const existing = await webhook.get(input.clientId, input.userId);
+    const format = input.format ?? "legacy";
+    const events = format === "v1" ? (input.events ?? null) : null;
     if (existing) {
       const [row] = await db
         .update(webhookSubscription)
         .set({
           url: input.url,
+          format,
+          events,
           disabledAt: null,
           disabledReason: null,
           failureCount: 0,
@@ -86,6 +94,8 @@ export const webhook = {
         userId: input.userId,
         url: input.url,
         secret: input.secret,
+        format,
+        events,
       })
       .onConflictDoNothing()
       .returning();
@@ -215,6 +225,36 @@ export const webhook = {
     const out = new Map<string, WebhookDeliveryRow>();
     for (const r of rows) if (!out.has(r.subscriptionId)) out.set(r.subscriptionId, r);
     return out;
+  },
+
+  /** The newest delivery row of a subscription. */
+  latestDelivery: async (subscriptionId: string): Promise<WebhookDeliveryRow | null> => {
+    const [row] = await db
+      .select()
+      .from(webhookDelivery)
+      .where(eq(webhookDelivery.subscriptionId, subscriptionId))
+      .orderBy(desc(webhookDelivery.createdAt), desc(webhookDelivery.id))
+      .limit(1);
+    return row ?? null;
+  },
+
+  /** Deliveries of a subscription, newest first, keyset-paged on (createdAt, id). */
+  listDeliveries: async (
+    subscriptionId: string,
+    opts: { limit: number; after?: { createdAt: Date; id: string } },
+  ): Promise<WebhookDeliveryRow[]> => {
+    const keyset = opts.after
+      ? or(
+          lt(webhookDelivery.createdAt, opts.after.createdAt),
+          and(eq(webhookDelivery.createdAt, opts.after.createdAt), lt(webhookDelivery.id, opts.after.id)),
+        )
+      : undefined;
+    return db
+      .select()
+      .from(webhookDelivery)
+      .where(and(eq(webhookDelivery.subscriptionId, subscriptionId), keyset))
+      .orderBy(desc(webhookDelivery.createdAt), desc(webhookDelivery.id))
+      .limit(opts.limit);
   },
 
   /** Deletes delivery rows older than the retention window. */

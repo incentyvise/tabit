@@ -1,0 +1,31 @@
+---
+title: "Moving from the MCP tools"
+description: "How the MCP sync tools map to the REST API: list_tabs, get_tab_ledger, get_changes and get_expense_breakdown, with the differences in fields, errors and scopes."
+order: 1
+group: More
+updated: 2026-12-21
+---
+
+Apps that already read Tab through its [MCP server](/mcp) can move to the REST API. Both stay supported and read from the same data, so there is no deadline, and you can move one call at a time.
+
+| MCP tool | REST | What changes |
+| --- | --- | --- |
+| `list_tabs { includeDirect: true }` | [`GET /tabs?includeDirect=true`](/docs/api/reference#listTabs) | Paged (`limit`, `nextCursor`). Adds `kind`, `memberCount`, `lastActivity`, `archived`. |
+| `get_tab_ledger { tabId, from, limit, cursor }` | [`GET /tabs/{tabId}/ledger`](/docs/api/reference#getTabLedger) | Adds `to`, `balanceAsOf`, `changesCursor`, and `currency` plus `deleted: false` on items. A tab the person is not in is `404`. |
+| `get_changes { cursor }` | [`GET /changes`](/docs/api/reference#listChanges) | Entries are flat `{ kind, op, id, tabId, version, occurredAt }`, with no embedded `item`. Fetch what changed. Adds `op` and the `tab` kind. |
+| `get_expense_breakdown { expenseId }` | [`GET /expenses/{expenseId}`](/docs/api/reference#getExpense) or [`POST /expenses:batchGet`](/docs/api/reference#batchGetExpenses) | Returns `shares`, `payers`, `createdAt`, `updatedAt`, `createdBy`. Up to 50 per batch. Unknown ids come back in `missing`. |
+
+## Other differences
+
+- **Errors** are `{ "error": { "code", "message", "requestId" } }` with real HTTP statuses. MCP tools returned `isError` results. See [Errors](/docs/api/errors).
+- **Scopes** are finer: `tabs:read`, `expenses:read`, `webhooks:manage`. `tab:read` still implies the two read scopes, so your existing grants keep reading. Managing a REST webhook subscription needs `webhooks:manage`, which `tab:read` does not give: ask for it when you migrate webhooks.
+- **Pagination and caching** follow the same rules on every endpoint, with `ETag` and `If-None-Match` on every read.
+- **Rate limit:** 600 per minute per person and app, with headers. The MCP endpoint keeps its own limit.
+- **Webhooks:** the REST subscription sends one signed event **per entity** (`expense.updated`) with `Tab-Signature`, instead of a `tab.changed` ping per tab. The [older `/webhooks/*` endpoints](https://github.com/incentyvise/tabit/blob/main/docs/webhooks.md) and their pings are unchanged, so you can switch independently. A subscription is one format or the other. A REST `PUT` converts a legacy subscription; a legacy `PUT` on a REST subscription is refused with `409`, so per-entity events are never lost by accident.
+
+## A safe order to migrate
+
+1. Switch reads that do not affect your sync state: `list_tabs`, then expense details.
+2. Back-fill the ledgers with the REST endpoints and take the new `changesCursor`. The MCP and REST cursors are **not** interchangeable, so make the change in one go for each person.
+3. Follow `GET /changes` instead of `get_changes`.
+4. Move webhooks last, and keep your timer.

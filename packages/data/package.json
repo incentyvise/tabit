@@ -18,7 +18,7 @@
     "build": "rm -rf dist && tsc",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "test:db": "REQUIRE_DB_TESTS=1 vitest run src/change-feed.db.test.ts",
+    "test:db": "REQUIRE_DB_TESTS=1 vitest run --no-file-parallelism src/change-feed.db.test.ts src/ledger-v1.db.test.ts",
     "test:watch": "vitest",
     "test:ui": "vitest --ui"
   },

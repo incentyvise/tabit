@@ -190,3 +190,100 @@
     font-size: 0.9rem;
   }
 }
+
+/* API documentation. */
+.doc-text code,
+.doc-prose code {
+  border-radius: 4px;
+  background: var(--color-raised);
+  padding: 0.0625rem 0.3125rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  color: var(--color-text);
+}
+
+.doc-text strong,
+.doc-prose strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.doc-text a,
+.doc-prose a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.doc-prose {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+
+  & > * + * {
+    margin-top: 0.75rem;
+  }
+
+  & ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+}
+
+/* Code blocks, from Markdown and from <Code>: the site's panel colour, not the theme's. */
+.docs pre.astro-code {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background-color: var(--color-panel) !important;
+  padding: 1rem 1.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+.docs .prose pre.astro-code {
+  font-size: 0.8125rem;
+}
+
+.docs .code-block {
+  position: relative;
+}
+
+.docs .copy-code {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  min-height: 1.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-raised);
+  padding: 0 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-soft);
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.docs .code-block:hover .copy-code,
+.docs .copy-code:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .docs .copy-code {
+    opacity: 1;
+  }
+}
+
+/* Wide tables in guides scroll instead of squeezing. */
+.docs .prose > table {
+  display: block;
+  overflow-x: auto;
+}

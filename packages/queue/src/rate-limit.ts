@@ -22,6 +22,10 @@ export type RateLimitResult = {
   allowed: boolean;
   /** Seconds until the next attempt is allowed (0 when allowed). */
   retryAfterSec: number;
+  /** Hits left in the window. Absent when the limiter could not say (Redis unavailable). */
+  remaining?: number;
+  /** Seconds until the window resets. Absent when unknown. */
+  resetSec?: number;
 };
 
 /**
@@ -51,8 +55,8 @@ export async function consumeRateLimit(
       await r.expire(fullKey, windowSec);
       ttl = windowSec;
     }
-    if (count <= limit) return { allowed: true, retryAfterSec: 0 };
-    return { allowed: false, retryAfterSec: ttl };
+    if (count <= limit) return { allowed: true, retryAfterSec: 0, remaining: limit - count, resetSec: ttl };
+    return { allowed: false, retryAfterSec: ttl, remaining: 0, resetSec: ttl };
   } catch {
     return { allowed: true, retryAfterSec: 0 };
   }

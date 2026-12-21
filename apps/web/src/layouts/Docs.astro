@@ -1,0 +1,127 @@
+---
+import { ChevronDown } from "@lucide/astro";
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import NavTree from "@/components/docs/NavTree.astro";
+import Base from "@/layouts/Base.astro";
+import { docsHome } from "@/lib/docs";
+import { formatDate, isoDate } from "@/lib/blog";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  heading: string;
+  /** Lead paragraph under the heading. */
+  lead?: string;
+  /** Headings for the "On this page" list. */
+  sections?: { slug: string; text: string }[];
+  updated?: Date;
+  /** Reference pages are wide and have no contents list. */
+  wide?: boolean;
+  jsonLd?: object;
+}
+
+const { title, description, path, heading, lead, sections = [], updated, wide = false, jsonLd } = Astro.props;
+const crumbs = [
+  { name: "API", path: docsHome },
+  ...(path === docsHome ? [] : [{ name: heading, path }]),
+];
+---
+
+<Base title={title} description={description} path={path} jsonLd={jsonLd}>
+  <div class="docs mx-auto w-full max-w-[88rem] px-5 pt-6 pb-24 sm:px-8 sm:pt-8">
+    <Breadcrumbs items={crumbs} />
+    <div class:list={["mt-6 grid gap-8 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-12", !wide && sections.length > 0 && "xl:grid-cols-[14.5rem_minmax(0,1fr)_13rem]"]}>
+      <aside class="min-w-0">
+        <details class="group rounded-xl border border-line bg-panel lg:hidden" data-docs-menu>
+          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-semibold text-text [&::-webkit-details-marker]:hidden">
+            API documentation
+            <ChevronDown class="size-5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <nav aria-label="API documentation" class="border-t border-line px-2 py-4"><NavTree current={path} /></nav>
+        </details>
+        <nav aria-label="API documentation" class="hidden max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2 lg:sticky lg:top-24 lg:block">
+          <NavTree current={path} />
+        </nav>
+      </aside>
+
+      <article class="min-w-0">
+        <header class:list={[!wide && "max-w-3xl"]}>
+          <h1 class="display text-5xl sm:text-6xl">{heading}</h1>
+          {lead && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-text">{lead}</p>}
+          {updated && (
+            <p class="mt-4 text-sm text-muted">Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time></p>
+          )}
+        </header>
+        <div class:list={["mt-10", !wide && "max-w-3xl"]}><slot /></div>
+      </article>
+
+      {!wide && sections.length > 0 && (
+        <nav aria-label="On this page" class="hidden xl:sticky xl:top-24 xl:block xl:self-start">
+          <p class="text-sm font-semibold text-text">On this page</p>
+          <ul class="mt-3 border-l border-line text-sm">
+            {sections.map(({ slug, text }) => (
+              <li>
+                <a href={`#${slug}`} data-section class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-muted hover:text-text aria-[current]:border-brand-text aria-[current]:text-text">{text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </div>
+  </div>
+</Base>
+
+<script>
+  // Copy buttons on every code block.
+  for (const pre of document.querySelectorAll<HTMLElement>(".docs pre")) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block";
+    pre.replaceWith(wrapper);
+    wrapper.append(pre);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-code";
+    button.textContent = "Copy";
+    button.setAttribute("aria-label", "Copy code");
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent ?? "");
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Press Ctrl+C";
+      }
+      setTimeout(() => (button.textContent = "Copy"), 1800);
+    });
+    wrapper.append(button);
+  }
+
+  // Mark the section being read, in the contents list and in the reference's endpoint list.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-section], [data-op]")];
+  const targets = links
+    .map((link) => ({ link, el: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+    .filter((t): t is { link: HTMLAnchorElement; el: HTMLElement } => t.el !== null);
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const passed = targets.filter((t) => t.el.getBoundingClientRect().top < innerHeight * 0.3);
+    const kinds = new Set(targets.map((t) => t.link.hasAttribute("data-op")));
+    for (const kind of kinds) {
+      const group = targets.filter((t) => t.link.hasAttribute("data-op") === kind);
+      const active = passed.filter((t) => group.includes(t)).at(-1);
+      for (const t of group) {
+        if (t === active) t.link.setAttribute("aria-current", "true");
+        else t.link.removeAttribute("aria-current");
+      }
+    }
+  };
+  if (targets.length > 0) {
+    addEventListener("scroll", () => !queued && ((queued = true), requestAnimationFrame(update)), { passive: true });
+    update();
+  }
+
+  // Close the mobile menu after choosing a page or endpoint.
+  document.querySelector<HTMLDetailsElement>("[data-docs-menu]")?.addEventListener("click", (event) => {
+    if ((event.target as Element).closest("a")) (event.currentTarget as HTMLDetailsElement).open = false;
+  });
+</script>

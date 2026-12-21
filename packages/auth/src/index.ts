@@ -26,8 +26,7 @@ import {
   getApiBaseUrl,
   getMcpResource,
   getPwaUrl,
-  MCP_READ_SCOPE,
-  MCP_WRITE_SCOPE,
+  OAUTH_SCOPES,
 } from "./mcp-config.js";
 
 export * from "./mcp-config.js";
@@ -81,7 +80,7 @@ export function isAllowlistedAdmin(email: string | null | undefined): boolean {
   return !!email && getAdminEmails().has(email.toLowerCase());
 }
 
-const MCP_SCOPES = ["openid", "profile", "offline_access", MCP_READ_SCOPE, MCP_WRITE_SCOPE];
+const MCP_SCOPES = OAUTH_SCOPES;
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,

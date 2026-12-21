@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getPosts, isoDate } from "@/lib/blog";
 import { site } from "@/lib/config";
+import { docPath, getDocs, referencePath } from "@/lib/docs";
 import { getGuides, lastChanged } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
 
@@ -30,11 +31,14 @@ export const GET: APIRoute = async () => {
     path: `/${guide.id}`,
     lastmod: isoDate(lastChanged(guide)),
   }));
+  const docs = (await getDocs()).map((doc) => ({ path: docPath(doc.id), lastmod: isoDate(doc.data.updated) }));
   const tools = allTools.map(({ path, updated }) => ({ path, lastmod: updated }));
   const entries = [
     ...pages,
     ...withIndex("/guides", guides),
     ...withIndex("/tools", tools),
+    ...docs,
+    { path: referencePath, lastmod: "2026-12-21" },
     ...withIndex("/blog", posts),
   ];
 
