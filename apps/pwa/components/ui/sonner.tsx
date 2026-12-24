@@ -1,10 +1,21 @@
-"use client"
+import type { ComponentProps, CSSProperties } from "react";
+import { Toaster as Sonner } from "sonner";
 
-import { Toaster as Sonner } from "sonner"
+/** Sonner's own colours, set to the app's panels. */
+const COLORS = {
+  "--border-radius": "20px",
+  "--normal-bg": "var(--secondary)",
+  "--normal-border": "transparent",
+  "--normal-text": "#ffffff",
+  "--success-bg": "var(--positive-panel)",
+  "--success-border": "transparent",
+  "--success-text": "var(--positive-label)",
+  "--error-bg": "var(--danger-panel)",
+  "--error-border": "transparent",
+  "--error-text": "#ffb0b0",
+} as CSSProperties;
 
-type ToasterProps = React.ComponentProps<typeof Sonner>
-
-const Toaster = ({ ...props }: ToasterProps) => {
+export function Toaster(props: ComponentProps<typeof Sonner>) {
   return (
     <Sonner
       theme="dark"
@@ -12,21 +23,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       position="top-center"
       offset={{ top: "calc(var(--safe-top) + 12px)" }}
       mobileOffset={{ top: "calc(var(--safe-top) + 12px)" }}
-      className="toaster group"
+      style={COLORS}
       toastOptions={{
         classNames: {
-          toast:
-            "group toast group-[.toaster]:rounded-[22px] group-[.toaster]:font-sans group-[.toaster]:text-[15px] group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
+          toast: "font-sans! text-[15px]! font-medium! shadow-lg!",
           actionButton:
-            "group-[.toast]:h-9! group-[.toast]:rounded-full! group-[.toast]:px-4! group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton:
-            "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "h-9! rounded-full! bg-primary! px-4! text-[15px]! text-primary-foreground!",
         },
       }}
       {...props}
     />
-  )
+  );
 }
-
-export { Toaster }
