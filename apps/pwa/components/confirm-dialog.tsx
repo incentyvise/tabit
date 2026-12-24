@@ -43,7 +43,7 @@ export function ConfirmDialog({
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <Button
             variant={destructive ? "destructive" : "default"}
-            className="h-auto min-h-12 whitespace-normal"
+            className="h-auto min-h-12 whitespace-normal px-3 py-2 leading-tight"
             disabled={pending}
             onClick={onConfirm}
           >

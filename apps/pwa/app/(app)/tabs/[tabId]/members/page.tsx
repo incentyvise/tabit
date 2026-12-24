@@ -1,353 +1,189 @@
-import { useMemo, useEffect, useState } from "react";
-import { useParams, Link } from "@/lib/navigation";
-import { useNavTitle } from "../../../context/nav-title-context";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api-client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useState } from "react";
+import { UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Face } from "@/components/face";
+import { Row } from "@/components/rows";
+import { ScreenFooter, SectionTitle } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Settings } from "lucide-react";
-import { InviteShare } from "@/components/invite-share";
-import { UserAvatar } from "@/components/user-avatar";
-import { MembersPageSkeleton } from "@/components/page-skeletons";
-import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
-import { getDisplayName } from "@/lib/display-name";
-import { PlaceholderParticipantsCard } from "../placeholder-participants-card";
-import { tabQuery } from "@/lib/queries";
+import { Spinner } from "@/components/ui/spinner";
+import { api } from "@/lib/api-client";
+import { Link, useParams } from "@/lib/navigation";
+import { TabScreen } from "../tab-screen";
+import { useTab, type TabPerson } from "../use-tab";
 
 export function TabMembersPage() {
-  const params = useParams<{ tabId: string }>();
-  const tabId = params.tabId as string;
-  const [username, setUsername] = useState("");
-  const [searchResults, setSearchResults] = useState<
-    { id: string; username: string | null; name: string | null }[]
-  >([]);
-  const [searching, setSearching] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [removeMemberId, setRemoveMemberId] = useState<string | null>(null);
-  const [removing, setRemoving] = useState(false);
-  const setNavTitle = useNavTitle();
+  const { tabId = "" } = useParams<{ tabId: string }>();
+  const view = useTab(tabId);
+  const [removing, setRemoving] = useState<TabPerson | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  const { data: session } = authClient.useSession();
-  const { data: tab, isPending: tabPending } = useQuery(tabQuery(tabId));
-  const currentUserId = session?.user?.id ?? "";
-  const memberToRemove = removeMemberId
-    ? tab?.members.find((m) => m.userId === removeMemberId)
-    : null;
-
-  async function handleRemoveMember(userId: string) {
-    if (!tabId) return;
-    setRemoving(true);
-    const result = await api.tabs.removeMember(tabId, userId);
-    setRemoving(false);
-    setRemoveMemberId(null);
-    if (result.success) {
-      toast.success("Member removed");
-    } else {
-      toast.error(result.error ?? "Failed to remove member");
-    }
-  }
-
-  const otherMember = tab?.members.find(
-    (m) => m.userId !== currentUserId,
-  )?.user;
-  const navTitle = tab
-    ? tab.isDirect && otherMember
-      ? `Tab with ${getDisplayName(otherMember, currentUserId)}`
-      : tab.name
-    : "Invite members";
-  const avatarUserIds = useMemo(
-    () =>
-      tab?.members
-        .filter((m) => m.userId !== currentUserId)
-        .map((m) => m.userId) ?? [],
-    [tab?.members, currentUserId],
-  );
-  const avatarDisplayName =
-    tab?.isDirect && otherMember
-      ? getDisplayName(otherMember, currentUserId)
-      : undefined;
-
-  useEffect(() => {
-    setNavTitle?.({
-      title: navTitle,
-      backHref: `/tabs/${tabId}`,
-      avatarUserIds: avatarUserIds.length > 0 ? avatarUserIds : undefined,
-      avatarDisplayName,
-    });
-  }, [setNavTitle, navTitle, tabId, avatarUserIds, avatarDisplayName]);
-
-  const memberIds = useMemo(
-    () => new Set(tab?.members.map((m) => m.userId) ?? []),
-    [tab?.members],
-  );
-
-  useEffect(() => {
-    if (!username.trim() || username.trim().length < 3) {
-      setSearchResults([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      const result = await api.friends.search(username, {
-        includeFriends: true,
-      });
-      const users = result.success ? result.users : [];
-      setSearchResults(users.filter((u) => !memberIds.has(u.id)));
-      setSearching(false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [username, memberIds]);
-
-  async function handleInvite(targetUsername: string) {
-    if (!tabId) return;
-    setLoading(true);
-    setError(null);
-
-    const result = await api.tabInvites.sendRequest(tabId, targetUsername);
-
-    if (result.success) {
-      toast.success("Invite sent");
-      setSearchResults((prev) =>
-        prev.filter((u) => u.username !== targetUsername),
-      );
-    } else {
-      setError(result.error ?? "Failed to send invite");
-    }
-    setLoading(false);
-  }
-
-  if (!tabId) return null;
-
-  if (tabPending) {
-    return <MembersPageSkeleton />;
-  }
-
-  if (!tab) {
-    return (
-      <div className="p-4">
-        <div className="mx-auto max-w-md">
-          <Alert variant="destructive">
-            <AlertDescription>
-              Tab not found or you don't have access.
-            </AlertDescription>
-          </Alert>
-          <Button variant="outline" className="mt-4" asChild>
-            <Link to="/tabs">Go back</Link>
-          </Button>
-        </div>
-      </div>
-    );
+  async function remove() {
+    if (!removing?.userId) return;
+    setPending(true);
+    const result = await api.tabs.removeMember(tabId, removing.userId);
+    setPending(false);
+    setAsking(false);
+    if (result.success) toast.success(`${removing.name} removed`);
+    else toast.error(result.error ?? "Couldn’t remove them");
   }
 
   return (
-    <div className="p-4">
-      <div className="mx-auto max-w-md space-y-6">
-        <section className="space-y-4">
-          <h2 className="text-base font-medium mb-1">Manage tab</h2>
-          <p className="text-xs text-muted-foreground mb-4">
-            Rename this tab, set currency, and import expenses
-          </p>
-          <Button
-            variant="outline"
-            className="w-full justify-center gap-2"
-            asChild
-          >
-            <Link to={`/tabs/${tabId}/manage`}>
-              <Settings className="h-4 w-4" />
-              Manage tab
+    <TabScreen
+      view={view}
+      title="Members"
+      subtitle={view.title}
+      backHref={`/tabs/${tabId}/manage`}
+      footer={
+        <ScreenFooter>
+          <Button asChild size="lg">
+            <Link to={`/tabs/${tabId}/invite`}>
+              <UserPlus />
+              Invite people
             </Link>
           </Button>
-        </section>
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-base font-medium mb-1">Members</h2>
-            <p className="text-xs text-muted-foreground mb-4">
-              {tab.members.length} member{tab.members.length !== 1 ? "s" : ""}{" "}
-              in this tab
-            </p>
-          </div>
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {tab.members.map((m) => (
-              <li
-                key={m.userId}
-                className="flex items-center justify-between gap-3 px-4 py-3"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <UserAvatar userId={m.userId} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">
-                        {getDisplayName(m.user, currentUserId)}
-                      </span>
-                      {m.role === "owner" && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-                          Admin
-                        </span>
-                      )}
-                    </div>
-                    {m.user.username && (
-                      <span className="block text-sm text-muted-foreground">
-                        @{m.user.username}
+        </ScreenFooter>
+      }
+    >
+      {(tab) => {
+        const admins = new Set(tab.members.filter((m) => m.role === "owner").map((m) => m.userId));
+        const memberIds = new Set(tab.members.map((m) => m.userId));
+        const members = view.people.filter((p) => p.userId && memberIds.has(p.userId));
+        const withoutAccount = view.people.filter((p) => !p.userId);
+        return (
+          <>
+            <SectionTitle>In this tab</SectionTitle>
+            {members.map((p) => (
+              <Row
+                key={p.participantId}
+                className="px-1"
+                icon={<Face person={p.person} size={44} />}
+                title={
+                  <>
+                    {p.name}
+                    {admins.has(p.userId!) && (
+                      <span className="ml-2 rounded-full bg-quiet px-2 py-0.5 text-sm font-medium text-quiet-foreground">
+                        Admin
                       </span>
                     )}
-                  </div>
-                </div>
-                {m.userId !== currentUserId && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => setRemoveMemberId(m.userId)}
-                    disabled={removing}
-                  >
-                    Remove
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {!tab.isDirect && (
-          <PlaceholderParticipantsCard
-            tabIdOrEmpty={tabId}
-            tab={tab}
-            currentUserId={currentUserId}
-          />
-        )}
-
-        <AlertDialog
-          open={removeMemberId !== null}
-          onOpenChange={(open) => !open && setRemoveMemberId(null)}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remove member?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {memberToRemove
-                  ? `Are you sure you want to remove ${getDisplayName(memberToRemove.user, currentUserId)} from this tab? They will lose access to the tab and its expenses.`
-                  : "Are you sure you want to remove this member from the tab? They will lose access to the tab and its expenses."}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                onClick={() =>
-                  removeMemberId && handleRemoveMember(removeMemberId)
+                  </>
                 }
-              >
-                Remove
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-base font-medium mb-1">Invite members</h2>
-            <p className="text-xs text-muted-foreground mb-4">
-              Search by username or share a link to add people to this tab
-            </p>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">
-                Search by username
-              </CardTitle>
-              <CardDescription>
-                Enter a username to invite them to this tab. They must accept
-                first.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="username"
-                disabled={loading}
-                className="text-sm"
-              />
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              {searching && (
-                <p className="text-sm text-muted-foreground">Searching...</p>
-              )}
-              {searchResults.length > 0 && (
-                <div className="space-y-2">
-                  {searchResults.map((u) => (
-                    <div
-                      key={u.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border p-3"
+                subtitle={p.username && `@${p.username}`}
+                right={
+                  !p.isMe && (
+                    <Button
+                      variant="link"
+                      size="inline"
+                      className="font-medium text-muted-foreground"
+                      aria-label={`Remove ${p.name}`}
+                      onClick={() => {
+                        setRemoving(p);
+                        setAsking(true);
+                      }}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <UserAvatar userId={u.id} size="sm" />
-                        <div className="flex flex-col">
-                          <span className="font-medium">
-                            {u.name ?? u.username ?? "Unknown"}
-                          </span>
-                          {u.username && (
-                            <span className="text-sm text-muted-foreground">
-                              @{u.username}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        onClick={() => handleInvite(u.username ?? "")}
-                        disabled={loading}
-                      >
-                        Invite to tab
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                      Remove
+                    </Button>
+                  )
+                }
+              />
+            ))}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium">
-                QR code / Invite link
-              </CardTitle>
-              <CardDescription>
-                One link for everyone: share it in your group chat or let people
-                scan it. New users sign up and then join.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <InviteShare kind="tab" tabId={tabId} tabName={navTitle} />
-            </CardContent>
-          </Card>
-        </section>
+            {!tab.isDirect && (
+              <>
+                <SectionTitle>Without an account</SectionTitle>
+                {withoutAccount.map((p) => (
+                  <Row
+                    key={p.participantId}
+                    className="px-1"
+                    icon={<Face person={p.person} size={44} />}
+                    title={p.name}
+                    subtitle="You can split with them already"
+                    to={`/tabs/${tabId}/people/${p.participantId}`}
+                    chevron
+                  />
+                ))}
+                {withoutAccount.length === 0 && (
+                  <p className="px-1 pb-2 text-muted-foreground">
+                    Split with someone who isn’t on Tab yet. When they join, their expenses can
+                    move to them.
+                  </p>
+                )}
+                <AddByName tabId={tabId} />
+              </>
+            )}
+
+            <ConfirmDialog
+              open={asking}
+              onOpenChange={setAsking}
+              title={`Remove ${removing?.name} from ${tab.isDirect ? "this tab" : tab.name}?`}
+              description="They lose access to the tab. Their past expenses stay. Invite links shared so far stop working."
+              confirmLabel="Remove"
+              pending={pending}
+              onConfirm={() => void remove()}
+            />
+          </>
+        );
+      }}
+    </TabScreen>
+  );
+}
+
+function AddByName({ tabId }: { tabId: string }) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  async function add() {
+    const displayName = name.trim();
+    if (!displayName) {
+      setError("Enter a name.");
+      return;
+    }
+    setAdding(true);
+    setError(null);
+    const result = await api.tabs.createPlaceholder(tabId, displayName);
+    setAdding(false);
+    if (!result.success) {
+      setError(result.error ?? "Couldn’t add them");
+      return;
+    }
+    setName("");
+    toast.success(`${displayName} added`);
+  }
+
+  return (
+    <form
+      className="mt-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void add();
+      }}
+    >
+      <div className="flex gap-2">
+        <Input
+          aria-label="Name of someone without an account"
+          placeholder="Add someone by name"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={80}
+          value={name}
+          aria-invalid={!!error}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+        <Button type="submit" variant="quiet" className="h-[50px]" disabled={adding}>
+          {adding ? <Spinner size="sm" /> : "Add"}
+        </Button>
       </div>
-    </div>
+      {error && (
+        <p role="alert" className="px-1 pt-1.5 text-sm text-danger-text">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

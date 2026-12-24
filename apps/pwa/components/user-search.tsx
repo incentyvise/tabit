@@ -103,7 +103,9 @@ export function UserSearch({
           <p className="px-1 py-3 text-negative-text">{shown.error}</p>
         ) : shown && shown.q === q && users.length === 0 ? (
           <p className="px-1 py-3 text-muted-foreground">
-            Nobody found with that username.
+            {shown.users.length > 0
+              ? "They’re already here."
+              : "Nobody found with that username."}
           </p>
         ) : q.length >= 3 && shown?.q !== q && users.length === 0 ? (
           <p className="px-1 py-3 text-muted-foreground">Searching…</p>

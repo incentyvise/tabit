@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightLeft, Receipt, SearchX, Settings } from "lucide-react";
+import { ArrowRightLeft, Receipt, Settings } from "lucide-react";
 import useInfiniteScroll from "react-infinite-scroll-hook";
 import { EmptyState } from "@/components/empty-state";
 import { Face, FaceGroup } from "@/components/face";
@@ -22,6 +22,7 @@ import { QuickLinks } from "./quick-links";
 import { SettleSheet } from "./settle-sheet";
 import { TabFeed } from "./tab-feed";
 import { useAddedExpenseHighlight } from "./use-added-expense-highlight";
+import { TabNotFound } from "./tab-screen";
 import { useTab, type TabView } from "./use-tab";
 import { useTabFeed } from "./use-tab-feed";
 
@@ -79,17 +80,7 @@ export function TabPage() {
   if (!tab && query.isSuccess) {
     return (
       <Screen header={<ScreenHeader left={<BackButton href="/tabs" />} />}>
-        <EmptyState
-          icon={SearchX}
-          title="We can’t find this tab"
-          action={
-            <Button asChild size="lg">
-              <Link to="/tabs">Go to Home</Link>
-            </Button>
-          }
-        >
-          It may be gone, or you’re not in it any more.
-        </EmptyState>
+        <TabNotFound />
       </Screen>
     );
   }
