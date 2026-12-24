@@ -945,6 +945,8 @@ export const expenseService = {
     const paidByUserId = payerParticipant.userId;
     const payerOk =
       payerParticipant.kind === "placeholder" ||
+      // Someone who left stays the payer of what they paid.
+      paidByParticipantId === existingExp.paidByParticipantId ||
       (!!paidByUserId && (await tab.isMember(tabId, paidByUserId)));
     if (!payerOk) {
       return err("Payer must be a tab participant", 400);

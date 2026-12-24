@@ -99,6 +99,26 @@ export function useGoBack() {
   );
 }
 
+/** Goes a step back and puts `href` in place of the page that was there. */
+export function useReplacePrevious() {
+  const router = useRouter();
+  const navigate = useNavigate();
+  return useCallback(
+    (href: string) => {
+      if (!router.history.canGoBack()) {
+        void navigate(href, { replace: true });
+        return;
+      }
+      const unsubscribe = router.history.subscribe(() => {
+        unsubscribe();
+        void navigate(href, { replace: true });
+      });
+      router.history.back();
+    },
+    [router, navigate],
+  );
+}
+
 export function useParams<
   T extends Record<string, string | undefined> = Record<string, string>,
 >(): T {

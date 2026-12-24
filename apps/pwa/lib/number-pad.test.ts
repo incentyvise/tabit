@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pressKey } from "./number-pad";
+import { fitAmount, pressKey } from "./number-pad";
 
 const type = (keys: string, decimals = 2, start = "") =>
   keys
@@ -27,5 +27,18 @@ describe("pressKey", () => {
   });
   it("limits the size", () => {
     expect(type("1234567890123")).toBe("123456789");
+  });
+});
+
+describe("fitAmount", () => {
+  it("rounds to what the currency can hold", () => {
+    expect(fitAmount("12.50", "JPY")).toBe("13");
+    expect(fitAmount("12.", "JPY")).toBe("12");
+    expect(fitAmount("0.2", "JPY")).toBe("");
+  });
+  it("leaves a fitting amount as typed", () => {
+    expect(fitAmount("12.5", "EUR")).toBe("12.5");
+    expect(fitAmount("12.", "EUR")).toBe("12.");
+    expect(fitAmount("", "JPY")).toBe("");
   });
 });

@@ -14,7 +14,7 @@ import { dayLabel } from "@/lib/activity-days";
 import { readDraft, useFormDraft } from "@/lib/form-drafts";
 import { formatAmount } from "@/lib/format-amount";
 import { localNoon } from "@/lib/format-date";
-import { currencyDecimals } from "@/lib/number-pad";
+import { currencyDecimals, fitAmount } from "@/lib/number-pad";
 import { balancesQuery } from "@/lib/queries";
 import { debtRows } from "@/lib/tab-debts";
 import { useExpenseFxPreview } from "@/lib/use-expense-fx-preview";
@@ -70,9 +70,12 @@ export function PaymentForm({
   /** Fill in what's owed when the people change, until an amount is typed. */
   suggestAmounts?: boolean;
 }) {
-  const { tab, people, currency: tabCurrency, userId, findPerson } = view;
+  const { tab, currency: tabCurrency, userId, findPerson } = view;
   const tabId = tab!.id;
   const online = useOnlineStatus();
+  const people = view.people.filter(
+    (p) => !p.left || [initial.fromParticipantId, initial.toParticipantId].includes(p.participantId),
+  );
   const { data: balances } = useQuery(balancesQuery(tabId));
   const [restored, setRestored] = useState(() => {
     const saved = draftKey ? readDraft<SavedPayment>(draftKey) : null;
@@ -216,7 +219,9 @@ export function PaymentForm({
             <ScreenFooter>
               {!online && (
                 <p className="text-center text-sm text-negative-label">
-                  You’re offline. It’s kept on this phone until you’re back.
+                  {draftKey
+                    ? "You’re offline. It’s kept on this phone until you’re back."
+                    : "You’re offline. You can save it when you’re back."}
                 </p>
               )}
               <Button size="lg" disabled={saving || !online} onClick={() => void save()}>
@@ -328,7 +333,7 @@ export function PaymentForm({
         notes={{ [tabCurrency]: "this tab’s currency" }}
         onChange={(currency) => {
           setTyped(true);
-          update({ currency });
+          update({ currency, amount: fitAmount(values.amount, currency) });
         }}
       />
     </>

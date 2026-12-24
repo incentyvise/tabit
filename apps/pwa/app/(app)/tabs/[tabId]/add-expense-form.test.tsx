@@ -21,12 +21,13 @@ vi.mock("@/components/face", () => ({ Face: () => null, FaceGroup: () => null })
 
 const { AddExpenseForm } = await import("./add-expense-form");
 
-const person = (id: string, name: string, userId: string | null): TabPerson => ({
+const person = (id: string, name: string, userId: string | null, left = false): TabPerson => ({
   participantId: id,
   userId,
   name,
   username: null,
   isMe: userId === "me",
+  left,
   person: { id: userId ?? id, name, placeholder: !userId },
 });
 const people = [person("p-me", "You", "me"), person("p-mei", "Mei", "mei"), person("p-priya", "Priya", null)];
@@ -34,6 +35,7 @@ const viewOf = (list: TabPerson[]) =>
   ({
     tab: { id: "t1" },
     people: list,
+    current: list.filter((p) => !p.left),
     me: list[0],
     currency: "USD",
     title: "Goa",
@@ -106,6 +108,23 @@ test("starts with you paying for everyone, also whoever joins meanwhile", async 
     splitType: "equal",
     participantIds: ["p-me", "p-mei", "p-priya"],
   });
+});
+
+test("someone who left isn't offered for a new expense", async () => {
+  render(form([...people, person("p-gone", "Gus", "gus", true)]));
+  expect(screen.queryByRole("button", { name: "Include Gus" })).toBeNull();
+  press("9");
+  describe_("Tea");
+  add();
+  expect((await body()).participantIds).toEqual(["p-me", "p-mei", "p-priya"]);
+});
+
+test("a repeat can't end before the expense", () => {
+  keep({ repeat: { schedule: { type: "monthly_nth", dayOfMonth: 3 }, endsOn: "2026-12-01" } });
+  render(form());
+  add();
+  expect(screen.getByRole("alert").textContent).toContain("stops repeating before");
+  expect(mocks.create).not.toHaveBeenCalled();
 });
 
 test("says what's missing instead of saving", () => {

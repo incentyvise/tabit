@@ -26,6 +26,7 @@ import { toEntryDate } from "@/lib/format-date";
 import { useGoBack, useParams } from "@/lib/navigation";
 import { currencyDecimals } from "@/lib/number-pad";
 import { expenseQuery } from "@/lib/queries";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import {
   AmountInput,
@@ -118,6 +119,7 @@ function EditExpense({
     },
   });
   const { edits, update, save, saving } = editor;
+  useHoldUpdates(editor.changed);
 
   return (
     <>

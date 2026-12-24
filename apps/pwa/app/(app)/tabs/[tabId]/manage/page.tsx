@@ -19,7 +19,7 @@ import { useTab } from "../use-tab";
 export function TabManagePage() {
   const { tabId = "" } = useParams<{ tabId: string }>();
   const view = useTab(tabId);
-  const { currency, people, others } = view;
+  const { currency, current, others } = view;
   const currencySheet = useSheet("currency");
   const [wanted, setWanted] = useState(currency);
   const [asking, setAsking] = useState(false);
@@ -57,7 +57,7 @@ export function TabManagePage() {
             <SettingRow
               icon={Users}
               label="Members"
-              value={people.length}
+              value={current.length}
               to={`/tabs/${tabId}/members`}
             />
             <SettingRow

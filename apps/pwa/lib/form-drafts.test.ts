@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   clearDrafts,
   dismissUnfinishedForm,
+  keepDraft,
   keepOpenDrafts,
   offerKeptDraft,
   readDraft,
@@ -43,6 +44,14 @@ test("leaving the form inside the app discards it", () => {
   form.unmount();
   expect(readDraft("k")).toBeNull();
   expect(hasUnsavedWork()).toBe(false);
+});
+
+test("keeping a draft of a form that isn't open doesn't stick to the next one", () => {
+  keepDraft("k");
+  const form = renderHook(() => useFormDraft("k", { text: "dinner" }, true, { label: "Dinner", href: "/x" }));
+  form.unmount();
+  expect(readDraft("k")).toBeNull();
+  expect(useUnfinishedForm.getState().form).toBeNull();
 });
 
 test("without a key nothing is stored, but updates still wait", () => {

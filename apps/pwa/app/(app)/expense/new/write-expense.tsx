@@ -11,12 +11,13 @@ import { Screen, ScreenFooter } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { readDraft, useFormDraft } from "@/lib/form-drafts";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import { useSpeechRecognition } from "@/lib/use-speech-recognition";
 import { useSpeechRecognitionSettings } from "@/lib/use-speech-recognition-settings";
 import { cn } from "@/lib/utils";
 import { vibrate } from "@/lib/vibrate";
-import { DraftReview } from "./draft-review";
+import { DraftReview, type CardStart } from "./draft-review";
 import { Question } from "./question";
 
 /** What was sent to be read: everything, or one expense with a correction. */
@@ -64,6 +65,8 @@ export function WriteExpense({
   const [index, setIndex] = useState(0);
   /** Goes up with every correction, so the card starts from the new values. */
   const [revision, setRevision] = useState(0);
+  /** What the card on screen has to start with, see `CardStart`. */
+  const card = useRef<CardStart>({});
   const [added, setAdded] = useState<AddedExpense[]>([]);
   /** Going back drops an answer that is still on its way. */
   const latest = useRef(0);
@@ -91,6 +94,9 @@ export function WriteExpense({
       href: `/expense/new?mode=write${tabId ? `&tabId=${tabId}` : ""}`,
     },
   );
+
+  // The card has a hold of its own, but a question can cover it.
+  useHoldUpdates(asked !== null && asked.reading.replaces !== null);
 
   /** Without answers this is an AI call; with them it continues the last one. */
   async function read(
@@ -127,10 +133,12 @@ export function WriteExpense({
     }
     setAsked(null);
     if (reading.replaces === null) {
+      card.current = {};
       setDrafts(result.drafts);
       setIndex(0);
     } else {
       const at = reading.replaces;
+      card.current = { repeat: card.current.edits ? card.current.edits.repeat : card.current.repeat };
       setDrafts((prev) => prev && [...prev.slice(0, at), ...result.drafts, ...prev.slice(at + 1)]);
       setRevision((r) => r + 1);
     }
@@ -145,6 +153,7 @@ export function WriteExpense({
 
   function next(all: AddedExpense[]) {
     stopReading();
+    card.current = {};
     setAdded(all);
     if (index + 1 >= drafts!.length) onDone(all);
     else setIndex(index + 1);
@@ -175,6 +184,8 @@ export function WriteExpense({
       <DraftReview
         key={`${index}:${revision}`}
         draft={draft}
+        start={card.current}
+        onEdit={(edits) => (card.current = { edits })}
         index={index}
         count={drafts!.length}
         correcting={loading}

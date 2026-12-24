@@ -72,8 +72,9 @@ export function useHome() {
     firstName: session?.user?.name?.trim().split(/\s+/)[0] ?? "",
     totals,
     items,
-    /** Totals would be wrong until the rates are in. */
-    loading: !tabs || !friends || (needRates.length > 0 && rates.isPending && rates.fetchStatus !== "paused"),
+    loading: !tabs || !friends,
+    /** The totals would be wrong until the rates are in. */
+    ratesPending: needRates.length > 0 && rates.isPending && rates.fetchStatus !== "paused",
     failed: (tabsResult.isError && !tabs) || (friendsResult.isError && !friends),
     retry: () => {
       void tabsResult.refetch();

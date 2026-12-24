@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, CircleAlert, Loader2 } from "lucide-react";
-import type { ExpenseDraft } from "models";
+import { AI_TEXT_MAX, type ExpenseDraft } from "models";
 import { FormSkeleton } from "@/components/page-skeletons";
 import { QueryErrorCard } from "@/components/query-error";
 import { Card } from "@/components/rows";
@@ -16,15 +16,28 @@ import {
   ExpenseSheets,
   FacePicker,
 } from "@/app/(app)/tabs/[tabId]/expense-fields";
-import { useExpenseEditor } from "@/app/(app)/tabs/[tabId]/use-expense-editor";
+import {
+  useExpenseEditor,
+  type ExpenseEdits,
+} from "@/app/(app)/tabs/[tabId]/use-expense-editor";
 import { useTab, type TabView } from "@/app/(app)/tabs/[tabId]/use-tab";
 import { draftFormDefaults } from "@/lib/expense-form";
+import { useHoldUpdates } from "@/lib/update-guard";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import { describeDraft } from "./describe-draft";
+
+export type CardStart = {
+  /** Changed by hand before, when coming back to the same card. */
+  edits?: ExpenseEdits;
+  /** Set on the card a correction replaced; the text can't carry it. */
+  repeat?: ExpenseEdits["repeat"];
+};
 
 /** One expense as it was understood. Nothing is saved until the user adds it. */
 export function DraftReview({
   draft,
+  start,
+  onEdit,
   index,
   count,
   correcting,
@@ -35,6 +48,8 @@ export function DraftReview({
   onAdded,
 }: {
   draft: ExpenseDraft;
+  start: CardStart;
+  onEdit: (edits: ExpenseEdits) => void;
   index: number;
   count: number;
   correcting: boolean;
@@ -82,7 +97,7 @@ export function DraftReview({
     <DraftCard
       view={view}
       header={header}
-      {...{ draft, correcting, correctionError, onCorrect, onAdded }}
+      {...{ draft, start, onEdit, correcting, correctionError, onCorrect, onAdded }}
     />
   );
 }
@@ -90,6 +105,8 @@ export function DraftReview({
 function DraftCard({
   view,
   draft,
+  start,
+  onEdit,
   header,
   correcting,
   correctionError,
@@ -98,6 +115,8 @@ function DraftCard({
 }: {
   view: TabView;
   draft: ExpenseDraft;
+  start: CardStart;
+  onEdit: (edits: ExpenseEdits) => void;
   header: React.ReactNode;
   correcting: boolean;
   correctionError: string | null;
@@ -106,7 +125,8 @@ function DraftCard({
 }) {
   const online = useOnlineStatus();
   const [change, setChange] = useState("");
-  const [initial] = useState(() => {
+  const [initial] = useState((): ExpenseEdits => {
+    if (start.edits) return start.edits;
     const { values, payerParticipantId, split } = draftFormDefaults(
       draft,
       view.people.map((p) => ({ id: p.participantId, userId: p.userId })),
@@ -119,7 +139,7 @@ function DraftCard({
       participantIds: values.participantIds,
       payerId: payerParticipantId,
       split,
-      repeat: null,
+      repeat: start.repeat ?? null,
     };
   });
   const editor = useExpenseEditor({
@@ -133,6 +153,13 @@ function DraftCard({
     },
   });
   const { edits, update, saving, save, payer } = editor;
+  const onEditRef = useRef(onEdit);
+  onEditRef.current = onEdit;
+  useEffect(() => {
+    if (editor.changed) onEditRef.current(edits);
+  }, [editor.changed, edits]);
+  // Only the text is kept as a draft, not what was changed here.
+  useHoldUpdates(!!start.edits || !!start.repeat || editor.changed || !!change.trim());
 
   return (
     <>
@@ -145,8 +172,14 @@ function DraftCard({
             onSubmit={(e) => {
               e.preventDefault();
               if (!change.trim() || correcting || saving) return;
+              const correction = ` Correction: ${change.trim()}`;
+              const known = describeDraft(
+                { ...edits, participantIds: editor.participantIds },
+                editor.people,
+                payer,
+              );
               onCorrect(
-                `${describeDraft(edits, view.people, payer)} Correction: ${change.trim()}`,
+                known.slice(0, AI_TEXT_MAX - correction.length) + correction,
                 view.tab!.id,
               );
             }}

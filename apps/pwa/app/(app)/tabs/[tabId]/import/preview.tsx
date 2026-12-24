@@ -20,7 +20,7 @@ import {
 } from "@/lib/csv-import";
 import { formatAmount } from "@/lib/format-amount";
 import { formatAbsoluteDate } from "@/lib/format-date";
-import { useNavigate } from "@/lib/navigation";
+import { useReplacePrevious } from "@/lib/navigation";
 import { expensesAllQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { TabView } from "../use-tab";
@@ -60,7 +60,7 @@ export function ImportPreview({
 }) {
   const tabId = view.tab?.id ?? "";
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const replacePrevious = useReplacePrevious();
   const [filter, setFilter] = useState<Filter>("all");
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +138,8 @@ export function ImportPreview({
     const problem = await runImport();
     setImporting(false);
     if (problem) setError(problem);
-    else void navigate(`/tabs/${tabId}`, { replace: true });
+    // From this sheet onto the page under it, so Back doesn’t show an empty import.
+    else replacePrevious(`/tabs/${tabId}`);
   }
 
   return (

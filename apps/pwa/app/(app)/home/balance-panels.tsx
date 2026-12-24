@@ -25,16 +25,27 @@ function totalSize(text: string): string {
 export function BalancePanels({
   header,
   totals,
+  pending,
   onShowEveryone,
 }: {
   header: ReactNode;
   totals: HomeTotals;
+  /** Still waiting for exchange rates. */
+  pending: boolean;
   onShowEveryone: (side: "owed" | "owe") => void;
 }) {
+  if (pending) {
+    return (
+      <Panel>
+        {header}
+        <TotalsSkeleton />
+      </Panel>
+    );
+  }
   const { owed, owe } = totals;
   return (
     <div className="shrink-0">
-      <section className="rounded-[32px] bg-primary px-[18px] pb-4 pt-1">
+      <Panel>
         {header}
         {owed.length > 0 ? (
           <Side
@@ -51,7 +62,7 @@ export function BalancePanels({
               : "You’re all settled up"}
           </h2>
         )}
-      </section>
+      </Panel>
       {owe.length > 0 && (
         <section className="mt-1.5 rounded-[32px] bg-negative-panel px-[18px] py-3.5">
           <Side
@@ -75,6 +86,21 @@ export function BalancePanels({
             .join(", ")}
         </p>
       )}
+    </div>
+  );
+}
+
+export function Panel({ children }: { children: ReactNode }) {
+  return (
+    <section className="shrink-0 rounded-[32px] bg-primary px-[18px] pb-4 pt-1">{children}</section>
+  );
+}
+
+export function TotalsSkeleton() {
+  return (
+    <div aria-hidden className="h-[100px] animate-pulse py-6">
+      <div className="h-4 w-24 rounded-full bg-white/20" />
+      <div className="mt-3 h-7 w-32 rounded-full bg-white/20" />
     </div>
   );
 }

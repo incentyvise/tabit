@@ -1,4 +1,6 @@
 import { Face } from "@/components/face";
+import { RowsSkeleton } from "@/components/page-skeletons";
+import { QueryErrorCard } from "@/components/query-error";
 import { SectionTitle } from "@/components/screen";
 import { Sheet, type SheetControl } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
@@ -14,15 +16,30 @@ export function BalancesSheet({
   view,
   mine,
   others,
+  state,
+  onRetry,
   onSettle,
 }: {
   sheet: SheetControl;
   view: TabView;
   mine: DebtRow[];
   others: DebtRow[];
+  state: "ready" | "loading" | "missing";
+  onRetry: () => void;
   onSettle: () => void;
 }) {
   const { currency, tab, userId } = view;
+  if (state !== "ready") {
+    return (
+      <Sheet sheet={sheet} title="Balances">
+        {state === "loading" ? (
+          <RowsSkeleton />
+        ) : (
+          <QueryErrorCard title="We couldn’t load the balances" onRetry={onRetry} />
+        )}
+      </Sheet>
+    );
+  }
   const nothing = mine.length === 0 && others.length === 0;
   return (
     <Sheet sheet={sheet} title="Balances">

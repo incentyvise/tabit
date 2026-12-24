@@ -310,10 +310,19 @@ export const settlementService = {
       return err("Payer and payee must be different people", 400);
     }
 
-    if (fromUserResolved && !(await tab.isMember(tabId, fromUserResolved))) {
+    // Someone who left stays on the payments they were part of.
+    if (
+      fromUserResolved &&
+      fromUserResolved !== existing.fromUserId &&
+      !(await tab.isMember(tabId, fromUserResolved))
+    ) {
       return err("Payer must be a tab member when paying as a user", 400);
     }
-    if (toUserResolved && !(await tab.isMember(tabId, toUserResolved))) {
+    if (
+      toUserResolved &&
+      toUserResolved !== existing.toUserId &&
+      !(await tab.isMember(tabId, toUserResolved))
+    ) {
       return err("Payee must be a tab member when receiving as a user", 400);
     }
 

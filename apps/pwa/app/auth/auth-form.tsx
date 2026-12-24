@@ -98,6 +98,7 @@ export function AuthForm() {
   );
   const [now, setNow] = useState(() => Date.now());
   const resendIn = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  const [resending, setResending] = useState(false);
   const [resendError, setResendError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -209,7 +210,9 @@ export function AuthForm() {
   async function handleResend() {
     setResendError(null);
     otpForm.reset();
+    setResending(true);
     setResendError(await sendCode(email));
+    setResending(false);
     document.getElementById("otp")?.focus();
   }
 
@@ -300,8 +303,13 @@ export function AuthForm() {
           {resendIn > 0 ? (
             <span className="text-muted-foreground">New code in {resendIn} seconds</span>
           ) : (
-            <Button variant="link" size="inline" onClick={() => void handleResend()}>
-              Send a new code
+            <Button
+              variant="link"
+              size="inline"
+              disabled={resending}
+              onClick={() => void handleResend()}
+            >
+              {resending ? "Sending…" : "Send a new code"}
             </Button>
           )}
         </div>

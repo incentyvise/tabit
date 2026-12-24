@@ -27,13 +27,16 @@ import { useTab, type TabView } from "./use-tab";
 import { useTabFeed } from "./use-tab-feed";
 
 /** A tab with only you in it. */
-const isAlone = (view: TabView) => view.people.length <= 1;
+const isAlone = (view: TabView) => view.current.length <= 1;
 
 export function TabPage() {
   const { tabId = "" } = useParams<{ tabId: string }>();
   const view = useTab(tabId);
   const { tab, query, userId, friend, currency } = view;
-  const { data: balances } = useQuery(balancesQuery(tabId));
+  const balancesResult = useQuery(balancesQuery(tabId));
+  const balances = balancesResult.data;
+  const balancesMissing =
+    !balances && (balancesResult.isError || balancesResult.fetchStatus === "paused");
   const feed = useTabFeed(tabId, userId);
 
   const debts = useMemo(
@@ -93,7 +96,14 @@ export function TabPage() {
         friend ? (
           <FriendPanel view={view} friend={friend} net={net} />
         ) : (
-          <GroupHeader view={view} net={net} debts={debts} alone={alone} />
+          <GroupHeader
+            view={view}
+            net={net}
+            debts={debts}
+            alone={alone}
+            missing={balancesMissing}
+            onRetry={() => void balancesResult.refetch()}
+          />
         )
       }
       footer={tab && !alone && <Composer tabId={tabId} friendName={friend?.name} />}
@@ -145,13 +155,18 @@ function GroupHeader({
   net,
   debts,
   alone,
+  missing,
+  onRetry,
 }: {
   view: TabView;
   net: number | undefined;
   debts: ReturnType<typeof debtRows>;
   alone: boolean;
+  /** The balances failed to load, with none kept from before. */
+  missing: boolean;
+  onRetry: () => void;
 }) {
-  const { tab, others, people, currency, title } = view;
+  const { tab, others, current, currency, title } = view;
   const tabId = tab?.id ?? "";
   const balancesSheet = useSheet("balances");
   const settleSheet = useSheet("settle");
@@ -165,12 +180,12 @@ function GroupHeader({
           others.length > 0 ? (
             <FaceGroup people={others.map((p) => p.person)} size={38} />
           ) : (
-            people[0] && <Face person={people[0].person} size={38} />
+            current[0] && <Face person={current[0].person} size={38} />
           )
         }
         title={tab ? title : <Skeleton className="h-5 w-32 rounded-full" />}
         subtitle={
-          !tab ? undefined : isAlone(view) ? "Just you so far" : people.map((p) => p.name).join(", ")
+          !tab ? undefined : isAlone(view) ? "Just you so far" : current.map((p) => p.name).join(", ")
         }
         right={
           <Button asChild variant="ghost" size="icon" className="text-foreground [&_svg]:size-[22px]">
@@ -182,13 +197,19 @@ function GroupHeader({
       />
       {!alone && (
         <>
-          <BalanceBar
-            net={net}
-            currency={currency}
-            nothingOwed={nothingOwed}
-            onOpen={balancesSheet.show}
-            onSettle={settleSheet.show}
-          />
+          {missing ? (
+            <div className="mx-3.5 mt-1">
+              <QueryErrorInline message="Couldn’t load the balances" onRetry={onRetry} />
+            </div>
+          ) : (
+            <BalanceBar
+              net={net}
+              currency={currency}
+              nothingOwed={nothingOwed}
+              onOpen={balancesSheet.show}
+              onSettle={settleSheet.show}
+            />
+          )}
           <QuickLinks tabId={tabId}>
             <button type="button" onClick={balancesSheet.show}>
               <ArrowRightLeft /> Balances
@@ -201,6 +222,8 @@ function GroupHeader({
         view={view}
         mine={debts.mine}
         others={debts.others}
+        state={missing ? "missing" : net === undefined ? "loading" : "ready"}
+        onRetry={onRetry}
         onSettle={settleSheet.swap}
       />
       <SettleSheet sheet={settleSheet} view={view} mine={debts.mine} others={debts.others} />

@@ -18,6 +18,9 @@ export type SheetControl = {
   close: () => void;
 };
 
+/** The browser goes back a moment later; a second close until then would leave the page. */
+let closing = false;
+
 export function useSheet(id: string): SheetControl {
   const router = useRouter();
   const open = useRouterState({
@@ -47,7 +50,16 @@ export function useSheet(id: string): SheetControl {
   }, [router, id]);
 
   const close = useCallback(() => {
-    if (router.latestLocation.state.sheets?.includes(id)) router.history.back();
+    if (closing || !router.latestLocation.state.sheets?.includes(id)) return;
+    closing = true;
+    const done = () => {
+      closing = false;
+      unsubscribe();
+      clearTimeout(timer);
+    };
+    const unsubscribe = router.history.subscribe(done);
+    const timer = setTimeout(done, 1000);
+    router.history.back();
   }, [router, id]);
 
   return { open, show, swap, close };

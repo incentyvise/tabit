@@ -32,14 +32,14 @@ export function FacePicker({
   size?: number;
   className?: string;
 }) {
-  const { view, participantIds, togglePerson, shareOf, edits } = editor;
+  const { people, participantIds, togglePerson, shareOf, edits } = editor;
   return (
     <div
       role="group"
       aria-label="Split between"
       className={cn("flex flex-wrap justify-center gap-y-2 px-1.5 pb-2 pt-3", className)}
     >
-      {view.people.map((p) => {
+      {people.map((p) => {
         const on = participantIds.includes(p.participantId);
         const share = shareOf(p);
         return (
@@ -107,7 +107,7 @@ export function DetailRows({
   editor: ExpenseEditor;
   repeat?: boolean;
 }) {
-  const { payer, edits, sheets, participantIds, view, openRepeat } = editor;
+  const { payer, edits, sheets, participantIds, people, openRepeat } = editor;
   return (
     <div className="divide-y divide-white/8">
       <DetailRow
@@ -124,7 +124,7 @@ export function DetailRows({
         icon={<SplitSquareHorizontal size={22} />}
         label={`Split ${splitLabel(edits.split).toLowerCase()}`}
         value={
-          participantIds.length === view.people.length && view.people.length > 2
+          participantIds.length === people.length && people.length > 2
             ? `All ${participantIds.length}`
             : `${participantIds.length} ${participantIds.length === 1 ? "person" : "people"}`
         }
@@ -266,13 +266,15 @@ export function ExpenseSheets({
   /** Only while adding: later on the repeat has its own page. */
   repeat?: boolean;
 }) {
-  const { view, edits, update, sheets, payer, participantIds, total, fx } = editor;
+  const { view, people, edits, update, sheets, payer, participantIds, total, fx } = editor;
+  const isEveryone = (ids: string[]) =>
+    ids.length === view.current.length && view.current.every((p) => ids.includes(p.participantId));
   return (
     <>
       <PersonSheet
         sheet={sheets.payer}
         title="Who paid?"
-        people={view.people}
+        people={people}
         value={payer?.participantId}
         onChange={(payerId) => update({ payerId })}
       />
@@ -283,7 +285,7 @@ export function ExpenseSheets({
       />
       <SplitSheet
         sheet={sheets.split}
-        people={view.people}
+        people={people}
         included={participantIds}
         config={edits.split}
         total={total}
@@ -291,7 +293,7 @@ export function ExpenseSheets({
         subtitle={edits.description || view.title}
         onDone={(ids, split) =>
           update({
-            participantIds: !split && ids.length === view.people.length ? null : ids,
+            participantIds: !split && isEveryone(ids) ? null : ids,
             split,
           })
         }

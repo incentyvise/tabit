@@ -28,7 +28,7 @@ export function TabFeed({
   return (
     <>
       {days.map((day) => (
-        <Fragment key={`${day.label}:${day.entries[0]!.id}`}>
+        <Fragment key={day.label}>
           <DayDivider>{day.label}</DayDivider>
           {day.entries.map((entry) =>
             entry.type === "expense" ? (

@@ -17,6 +17,11 @@ describe("parseInviteLink", () => {
       parseInviteLink('Join "Goa"\nhttps://x.test/invite?type=tab&token=abc thanks'),
     ).toEqual({ kind: "tab", token: "abc" });
   });
+  it("ignores punctuation after the link", () => {
+    for (const end of [".", ").", "!", "”"]) {
+      expect(parseInviteLink(`(https://x.test/invite?type=tab&token=abc-_${end}`)?.token).toBe("abc-_");
+    }
+  });
   it("rejects anything else", () => {
     expect(parseInviteLink("hello")).toBeNull();
     expect(parseInviteLink("https://x.test/tabs/1?token=abc")).toBeNull();

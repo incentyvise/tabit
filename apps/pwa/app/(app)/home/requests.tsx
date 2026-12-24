@@ -22,13 +22,17 @@ type Request = {
   createdAt: Date | string;
 };
 
-export function usePendingRequests(): { requests: Request[]; loaded: boolean } {
+export function usePendingRequests(): { requests: Request[]; refresh: () => Promise<number> } {
   const friends = useQuery(pendingFriendRequestsQuery());
   const invites = useQuery(pendingTabInviteRequestsQuery());
   const person = (name: string | null, username: string | null) =>
     getDisplayName({ name, username }) || "Someone";
   return {
-    loaded: !!friends.data && !!invites.data,
+    /** Fetches them again; resolves with how many there are. */
+    refresh: async () => {
+      const [f, i] = await Promise.all([friends.refetch(), invites.refetch()]);
+      return (f.data?.length ?? 0) + (i.data?.length ?? 0);
+    },
     requests: [
       ...(invites.data ?? []).map((r) => ({
         kind: "tab" as const,

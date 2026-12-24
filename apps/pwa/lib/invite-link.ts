@@ -14,7 +14,7 @@ export function parseInviteParams(params: URLSearchParams): InviteTarget | null 
 export function parseInviteLink(text: string): InviteTarget | null {
   for (const [match] of text.matchAll(/https?:\/\/\S+/g)) {
     try {
-      const url = new URL(match);
+      const url = new URL(match.replace(/[.,;:!?)\]}>"'”’»*]+$/, ""));
       const target = parseInviteParams(url.searchParams);
       if (target) return target;
       // Older friend codes: /friends/add-by-qr?token=…

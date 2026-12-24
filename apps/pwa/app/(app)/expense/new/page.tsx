@@ -28,7 +28,7 @@ import {
   useGoBack,
   useLocation,
   useNavigate,
-  useRouter,
+  useReplacePrevious,
   useSearchParams,
 } from "@/lib/navigation";
 import { friendsQuery, preferencesQuery, tabsQuery } from "@/lib/queries";
@@ -62,7 +62,7 @@ export function LogExpensePage() {
 function AddExpense({ userId }: { userId: string }) {
   const navigate = useNavigate();
   const goBack = useGoBack();
-  const router = useRouter();
+  const replacePrevious = useReplacePrevious();
   const cameFrom = (useLocation().state as unknown as Record<string, unknown> | undefined)?.[
     ADD_EXPENSE_FROM
   ] as string | undefined;
@@ -117,6 +117,11 @@ function AddExpense({ userId }: { userId: string }) {
     setRound((r) => r + 1);
   }
 
+  /** Once something is typed, preferences that load later don't switch it. */
+  function stayInMode() {
+    setChosenMode((chosen) => chosen ?? mode);
+  }
+
   function changeMode(next: Mode) {
     if (next === mode) return;
     if (mode === "form") carryOver();
@@ -148,16 +153,9 @@ function AddExpense({ userId }: { userId: string }) {
       goBack(closeHref);
       return;
     }
-    if (landsWhereStarted(href, cameFrom) && router.history.canGoBack()) {
-      // Step back to that page, then add ?added to it, so history holds it once.
-      const unsubscribe = router.history.subscribe(() => {
-        unsubscribe();
-        void navigate(href, { replace: true });
-      });
-      router.history.back();
-    } else {
-      void navigate(href, { replace: true });
-    }
+    // Back on that page, so history holds it once.
+    if (landsWhereStarted(href, cameFrom)) replacePrevious(href);
+    else void navigate(href, { replace: true });
   }
 
   if (added) {
@@ -226,7 +224,7 @@ function AddExpense({ userId }: { userId: string }) {
     >
       {view.tab && (
         <FaceGroup
-          people={(view.others.length > 0 ? view.others : view.people).map((p) => p.person)}
+          people={(view.others.length > 0 ? view.others : view.current).map((p) => p.person)}
           size={36}
         />
       )}
@@ -254,7 +252,10 @@ function AddExpense({ userId }: { userId: string }) {
           tabId={activeTabId}
           draftKey={textKey}
           initialText={written.current}
-          onText={(text) => (written.current = text)}
+          onText={(text) => {
+            written.current = text;
+            if (text) stayInMode();
+          }}
           onDone={(saved) => (saved.length > 0 ? setAdded(saved) : goBack(closeHref))}
         />
         {pickerSheet}
@@ -298,7 +299,7 @@ function AddExpense({ userId }: { userId: string }) {
     );
   }
 
-  if (view.people.length < 2) {
+  if (view.current.length < 2) {
     return (
       <>
         <Screen header={header} className={SCREEN_PADDING}>
@@ -335,7 +336,10 @@ function AddExpense({ userId }: { userId: string }) {
         start={start}
         draftKey={formKey}
         restoreDraft={round === 0}
-        onEdit={(edits) => (typed.current = edits)}
+        onEdit={(edits) => {
+          typed.current = edits;
+          if (edits.amount || edits.description) stayInMode();
+        }}
         onAdded={(one) => setAdded([one])}
       />
       {pickerSheet}

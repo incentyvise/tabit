@@ -21,6 +21,16 @@ export function pressKey(value: string, key: string, decimals: number): string {
   return whole.length >= MAX_WHOLE_DIGITS ? value : value + key;
 }
 
+/** The amount as the currency can hold it: 12.50 becomes 13 in yen. */
+export function fitAmount(amount: string, currency: string): string {
+  const decimals = currencyDecimals(currency);
+  if ((amount.split(".")[1]?.length ?? 0) <= decimals && !(decimals === 0 && amount.includes("."))) {
+    return amount;
+  }
+  const fitted = Number(amount).toFixed(decimals);
+  return Number(fitted) === 0 ? "" : fitted;
+}
+
 export function currencyDecimals(currency?: string | null): number {
   return getCurrency(currency ?? "USD")?.decimal_digits ?? 2;
 }

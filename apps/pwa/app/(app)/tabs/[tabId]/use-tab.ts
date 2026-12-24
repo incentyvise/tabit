@@ -12,6 +12,8 @@ export type TabPerson = {
   name: string;
   username: string | null;
   isMe: boolean;
+  /** Not in the tab any more, but still on some of its entries. */
+  left: boolean;
   /** For Face / FaceGroup. */
   person: Person;
 };
@@ -23,7 +25,9 @@ export function useTab(tabId: string) {
   const query = useQuery(tabQuery(tabId));
   const tab = query.data;
 
+  /** Everyone on an entry of this tab, so also people who have left. */
   const people = useMemo((): TabPerson[] => {
+    const members = new Set(tab?.members.map((m) => m.userId));
     const list = (tab?.participants ?? []).map((p): TabPerson => {
       const name = p.user ? getDisplayName(p.user, userId) : p.displayName;
       return {
@@ -32,11 +36,13 @@ export function useTab(tabId: string) {
         name,
         username: p.user?.username ?? null,
         isMe: !!userId && p.userId === userId,
+        left: !!p.userId && !tab?.isDirect && !members.has(p.userId),
         person: { id: p.userId ?? p.id, name, placeholder: !p.userId },
       };
     });
     return [...list.filter((p) => p.isMe), ...list.filter((p) => !p.isMe)];
-  }, [tab?.participants, userId]);
+  }, [tab?.participants, tab?.members, tab?.isDirect, userId]);
+  const current = useMemo(() => people.filter((p) => !p.left), [people]);
 
   /** By user id, or participant id for someone without an account. */
   const findPerson = useCallback(
@@ -62,7 +68,7 @@ export function useTab(tabId: string) {
     [findPerson, userId],
   );
 
-  const others = useMemo(() => people.filter((p) => !p.isMe), [people]);
+  const others = useMemo(() => current.filter((p) => !p.isMe), [current]);
   const friend = tab?.isDirect ? others[0] : undefined;
 
   return {
@@ -70,6 +76,8 @@ export function useTab(tabId: string) {
     query,
     userId,
     people,
+    /** Without the ones who left. */
+    current,
     others,
     /** The other person in a tab for two friends. */
     friend,

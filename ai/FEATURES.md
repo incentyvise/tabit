@@ -15,7 +15,7 @@ A running list of features in the app.
 
 - Real-time notifications via Socket.IO on workers (`wrk.tabit.in`); session cookie auth (no separate WS token)
 - BullMQ notification queue: socket emit plus web push on every notification (push even when connected)
-- Connection state (disconnected/reconnecting) shown on bottom navbar via border styling
+- Connection state (offline/reconnecting) shown as a line at the top of the app
 - Web push type **`payment_reminder`**: sent when someone uses **Remind** on a direct tab (friend must be owed); deep link opens that tab
 - Offline queue: friend/tab invite actions, expense CRUD, and settlements sync when back online (server wins on conflict)
 
@@ -47,8 +47,8 @@ A running list of features in the app.
 - The API prefetches latest EUR and USD rate maps on startup and once daily (Europe/Berlin) to warm the cache for those bases; other currencies are not prefetched but still convert on first need
 - Filter tab expenses by All, I'm involved, I'm owed, I owe
 - Search tab expenses by description (collapsible search next to the filter; server-side, debounced; results are expenses only)
-- Log Expense page (/expense/new) with AI/Manual pill slider; bottom nav plus opens page
-- Unified add-expense flow with AI/Manual tabs; preference persisted in user preferences
+- Add expense page (/expense/new) with Write and Form modes; Add in the bottom bar opens it
+- Last used mode (Write or Form) persisted in user preferences
 - AI expense entry by text or voice: reads uneven splits, dates, currencies and several expenses at once, asks when something is unclear, then opens the filled-in form. Nothing is saved until you tap Add expense
 - AI entry is limited to 10 requests a minute and 100 a day per person
 - Emoji reactions on expenses (add, remove, full emoji picker)

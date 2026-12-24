@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { PendingRecurringRuleWithoutTemplate } from "models";
 import { useSheet } from "@/components/sheet";
@@ -10,6 +10,7 @@ import {
 } from "@/lib/expense-form";
 import { formSubmitError } from "@/lib/form-zod";
 import { localNoon } from "@/lib/format-date";
+import { fitAmount } from "@/lib/number-pad";
 import { preferencesQuery } from "@/lib/queries";
 import { dayInZone, startRepeat, type Repeat } from "@/lib/repeat";
 import { convertParts, round2, shareAmounts, type SplitConfig } from "@/lib/split";
@@ -55,10 +56,16 @@ export function useExpenseEditor({
   /** Resolves with what went wrong, or null when it was saved. */
   onSave: (expense: ExpenseToSave) => Promise<string | null>;
 }) {
-  const { tab, people, me, currency: tabCurrency } = view;
+  const { tab, me, people: everyone, current, currency: tabCurrency } = view;
   const tabId = tab!.id;
   const { data: preferences } = useQuery(preferencesQuery());
-  const [edits, setEdits] = useState(initial);
+  const [opened] = useState(() => ({
+    ...initial,
+    amount: fitAmount(initial.amount, initial.currency),
+  }));
+  const [edits, setEdits] = useState(opened);
+  /** As typed, so trying a currency without cents doesn't lose them. */
+  const typedAmount = useRef(opened.amount);
   // As it was on opening, like `initial`: a refetch gives new objects.
   const [original] = useState(originalSplit);
   const [saving, setSaving] = useState(false);
@@ -71,9 +78,20 @@ export function useExpenseEditor({
     repeat: useSheet("repeat"),
   };
 
+  /** Who can be on it: people in the tab, and whoever was on it already. */
+  const people = useMemo(
+    () =>
+      everyone.filter(
+        (p) =>
+          !p.left ||
+          p.participantId === opened.payerId ||
+          opened.participantIds?.includes(p.participantId),
+      ),
+    [everyone, opened],
+  );
   const participantIds = useMemo(
-    () => edits.participantIds ?? people.map((p) => p.participantId),
-    [edits.participantIds, people],
+    () => edits.participantIds ?? current.map((p) => p.participantId),
+    [edits.participantIds, current],
   );
   const payerId = edits.payerId ?? me?.participantId ?? people[0]?.participantId ?? "";
   const payer = people.find((p) => p.participantId === payerId);
@@ -98,7 +116,12 @@ export function useExpenseEditor({
 
   function update(patch: Partial<ExpenseEdits>) {
     setError(null);
-    setEdits((e) => ({ ...e, ...patch }));
+    if (patch.amount !== undefined) typedAmount.current = patch.amount;
+    setEdits((e) => ({
+      ...e,
+      ...patch,
+      ...(patch.currency ? { amount: fitAmount(typedAmount.current, patch.currency) } : {}),
+    }));
   }
 
   function togglePerson(participantId: string) {
@@ -131,7 +154,14 @@ export function useExpenseEditor({
       return "The exact amounts don’t add up to the total any more. Open the split to fix it.";
     }
     if (!foreign) return split;
+    const untouched =
+      !!original &&
+      split === original.split &&
+      edits.amount === opened.amount &&
+      edits.currency === opened.currency &&
+      edits.date.getTime() === opened.date.getTime();
     if (fx.tabTotalForSplit === null) {
+      if (untouched) return original.stored;
       return fx.fxPreviewLoading
         ? "Getting the exchange rate. Try again in a moment."
         : "We couldn’t get the exchange rate for that day. Split it another way, or try again.";
@@ -179,8 +209,13 @@ export function useExpenseEditor({
       }
       const { date } = edits;
       const saved = date.getHours() === 0 && date.getMinutes() === 0 ? localNoon(date) : date;
+      const startsOn = dayInZone(saved, preferences?.timezone);
+      if (edits.repeat.endsOn && edits.repeat.endsOn <= startsOn) {
+        setError("It stops repeating before this expense. Change when it ends.");
+        return false;
+      }
       repeat = {
-        ...startRepeat(edits.repeat, dayInZone(saved, preferences?.timezone)),
+        ...startRepeat(edits.repeat, startsOn),
         template: buildRecurringTemplate(values, payerId, split, participants),
       };
     }
@@ -211,7 +246,10 @@ export function useExpenseEditor({
 
   return {
     view,
+    people,
     edits,
+    /** Something differs from how it opened. */
+    changed: edits !== opened,
     update,
     total,
     fx,

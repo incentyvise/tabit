@@ -28,7 +28,7 @@ export function NumberPad({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (el?.matches("input, textarea, select, [contenteditable]")) return;
-      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      if (document.querySelector('[role$="dialog"][data-state="open"]')) return;
       const key = e.key === "Backspace" ? "del" : e.key === "," ? "." : e.key;
       if (!KEYS.includes(key)) return;
       e.preventDefault();

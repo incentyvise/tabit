@@ -31,9 +31,11 @@ export const useUnfinishedForm = create<{ form: (Resume & { key: string }) | nul
 
 /** Leaving to make a tab or add a friend first: the draft is there on return. */
 export function keepDraft(key: string): void {
-  kept.add(key);
   const resume = open.get(key);
-  if (resume) useUnfinishedForm.setState({ form: { key, ...resume } });
+  // Nothing typed, or not on screen: the mark would stick to the next form.
+  if (!resume) return;
+  kept.add(key);
+  useUnfinishedForm.setState({ form: { key, ...resume } });
 }
 
 /** Leaving for a notification: nothing on this screen may be lost. */
@@ -118,6 +120,7 @@ export function useFormDraft(
 
   useEffect(() => {
     if (!key) return;
+    kept.delete(key);
     if (useUnfinishedForm.getState().form?.key === key) {
       useUnfinishedForm.setState({ form: null });
     }

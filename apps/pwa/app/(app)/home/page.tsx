@@ -21,7 +21,7 @@ import {
 import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
 import { splitSettledTabs } from "@/lib/tab-sections";
 import { cn } from "@/lib/utils";
-import { BalancePanels } from "./balance-panels";
+import { BalancePanels, Panel, TotalsSkeleton } from "./balance-panels";
 import { EveryoneSheet, type Side } from "./everyone-sheet";
 import { RequestsBanner, RequestsSheet, usePendingRequests } from "./requests";
 import { useHome } from "./use-home";
@@ -45,7 +45,7 @@ function savedSort(): HomeSort {
 
 export function HomePage() {
   const home = useHome();
-  const { requests, loaded: requestsLoaded } = usePendingRequests();
+  const { requests, refresh: refreshRequests } = usePendingRequests();
   const [sort, setSort] = useState(savedSort);
   const [side, setSide] = useState<Side>("owed");
   const sortSheet = useSheet("sort");
@@ -58,12 +58,18 @@ export function HomePage() {
   const wantsRequests = searchParams.has("requests");
   const showRequests = requestsSheet.show;
   useEffect(() => {
-    if (!wantsRequests || !requestsLoaded) return;
-    void Promise.resolve(navigate("/tabs", { replace: true })).then(() => {
-      if (requests.length > 0) showRequests();
-    });
+    if (!wantsRequests) return;
+    let cancelled = false;
+    void (async () => {
+      // The kept list may be from before the request this is about.
+      const count = requests.length || (await refreshRequests());
+      if (cancelled) return;
+      await navigate("/tabs", { replace: true });
+      if (count > 0) showRequests();
+    })();
+    return () => void (cancelled = true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantsRequests, requestsLoaded]);
+  }, [wantsRequests]);
 
   function pickSort(next: HomeSort) {
     setSort(next);
@@ -111,10 +117,7 @@ export function HomePage() {
           header={
             <Panel>
               {header}
-              <div aria-hidden className="h-[100px] animate-pulse py-6">
-                <div className="h-4 w-24 rounded-full bg-white/20" />
-                <div className="mt-3 h-7 w-32 rounded-full bg-white/20" />
-              </div>
+              <TotalsSkeleton />
             </Panel>
           }
         >
@@ -128,6 +131,7 @@ export function HomePage() {
             <BalancePanels
               header={header}
               totals={home.totals}
+              pending={home.ratesPending}
               onShowEveryone={(s) => {
                 setSide(s);
                 everyone.show();
@@ -138,7 +142,7 @@ export function HomePage() {
         >
           {banner}
           <GettingStarted userId={home.userId} className="mx-4 mt-3" />
-          <EvenedOut items={active} totals={home.totals} />
+          {!home.ratesPending && <EvenedOut items={active} totals={home.totals} />}
           <HomeList items={active} sort={sort} />
           {settled.length > 0 && <Settled items={settled} />}
         </Screen>
@@ -159,10 +163,6 @@ export function HomePage() {
       <RequestsSheet sheet={requestsSheet} requests={requests} />
     </>
   );
-}
-
-function Panel({ children }: { children: ReactNode }) {
-  return <div className="shrink-0 rounded-[32px] bg-primary px-[18px] pb-4 pt-1">{children}</div>;
 }
 
 /** The top counts people, the list counts tabs: says so when only one shows a debt. */

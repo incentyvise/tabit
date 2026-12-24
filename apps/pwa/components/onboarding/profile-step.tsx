@@ -125,7 +125,7 @@ export function ProfileStep({
             <UsernameField
               value={field.state.value}
               onChange={(value) => {
-                setUsernameTouched(value !== "");
+                setUsernameTouched(true);
                 field.handleChange(value);
               }}
               error={field.state.meta.errors[0] ? String(field.state.meta.errors[0]) : undefined}

@@ -42,7 +42,7 @@ function restore(key: string, view: TabView): ExpenseEdits | null {
   if (!saved?.values) return null;
   const { values, payerParticipantId, split, repeat } = restoreExpenseForm(
     saved,
-    view.people.map((p) => ({ id: p.participantId, userId: p.userId })),
+    view.current.map((p) => ({ id: p.participantId, userId: p.userId })),
   );
   const basics = {
     amount: values.amount,
