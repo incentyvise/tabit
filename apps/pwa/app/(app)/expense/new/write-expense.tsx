@@ -86,6 +86,10 @@ export function WriteExpense({
     drafts && drafts.length > 1 ? null : draftKey,
     text,
     text !== "" || isListening,
+    {
+      label: "Your expense",
+      href: `/expense/new?mode=write${tabId ? `&tabId=${tabId}` : ""}`,
+    },
   );
 
   /** Without answers this is an AI call; with them it continues the last one. */

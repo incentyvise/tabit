@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Undo2 } from "lucide-react";
+import { Undo2, WifiOff } from "lucide-react";
 import { AmountDisplay, NumberPad } from "@/components/number-pad";
 import { Notice } from "@/components/rows";
 import { Screen, ScreenFooter } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { restoreExpenseForm, type SavedExpenseForm } from "@/lib/expense-form";
+import { formatAmount } from "@/lib/format-amount";
 import { readDraft, useFormDraft } from "@/lib/form-drafts";
 import { useKeyboardOpen } from "@/lib/use-app-viewport";
 import { useOnlineStatus } from "@/lib/use-online-status";
@@ -137,6 +138,13 @@ function ExpenseForm({
       repeat: edits.repeat,
     } satisfies SavedExpenseForm,
     edits.amount !== "" || edits.description !== "" || !!edits.split || !!edits.repeat,
+    {
+      label:
+        [edits.description.trim(), edits.amount && formatAmount(Number(edits.amount), edits.currency)]
+          .filter(Boolean)
+          .join(", ") || "Your expense",
+      href: `/expense/new?mode=form&tabId=${view.tab!.id}`,
+    },
   );
 
   function submit() {
@@ -160,9 +168,9 @@ function ExpenseForm({
             )}
             <ScreenFooter>
               {!online && (
-                <p className="text-center text-sm text-negative-label">
-                  You’re offline. It’s kept on this phone until you’re back.
-                </p>
+                <Notice icon={WifiOff} tone="warning">
+                  Kept on this device for 24 hours. Add it when you’re back online.
+                </Notice>
               )}
               <Button size="lg" disabled={saving || !online} onClick={submit}>
                 {saving ? "Adding…" : "Add expense"}

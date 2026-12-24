@@ -2,7 +2,15 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { clearDrafts, readDraft, useFormDraft } from "./form-drafts";
+import {
+  clearDrafts,
+  dismissUnfinishedForm,
+  keepOpenDrafts,
+  offerKeptDraft,
+  readDraft,
+  useFormDraft,
+  useUnfinishedForm,
+} from "./form-drafts";
 import { stubLocalStorage } from "./test-storage";
 import { hasUnsavedWork } from "./update-guard";
 
@@ -53,4 +61,33 @@ test("expires after a day, survives bad data, and clears on sign-out", () => {
   expect(readDraft("k")).toBeNull();
   clearDrafts();
   expect(Object.keys(localStorage)).toEqual(["other"]);
+});
+
+test("a form left for a notification is kept and offered until it's opened again", () => {
+  const resume = { label: "Dinner", href: "/expense/new" };
+  const show = () =>
+    renderHook(() => useFormDraft("expense:u1", { text: "dinner" }, true, resume), {
+      wrapper: StrictMode,
+    });
+  const form = show();
+  expect(useUnfinishedForm.getState().form).toBeNull();
+  keepOpenDrafts();
+  form.unmount();
+  expect(readDraft("expense:u1")).toEqual({ text: "dinner" });
+  expect(useUnfinishedForm.getState().form).toMatchObject(resume);
+
+  // The app restarted meanwhile.
+  useUnfinishedForm.setState({ form: null });
+  offerKeptDraft("someone-else");
+  expect(useUnfinishedForm.getState().form).toBeNull();
+  offerKeptDraft("u1");
+  expect(useUnfinishedForm.getState().form).toMatchObject(resume);
+
+  dismissUnfinishedForm();
+  offerKeptDraft("u1");
+  expect(useUnfinishedForm.getState().form).toBeNull();
+  expect(readDraft("expense:u1")).toEqual({ text: "dinner" });
+
+  show();
+  expect(useUnfinishedForm.getState().form).toBeNull();
 });

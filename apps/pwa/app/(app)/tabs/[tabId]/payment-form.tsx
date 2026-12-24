@@ -102,6 +102,7 @@ export function PaymentForm({
     draftKey,
     { ...values, date: values.date.toISOString() } satisfies SavedPayment,
     dirty && !saving,
+    { label: "Your payment", href: `/tabs/${tabId}/settle/record` },
   );
 
   const debts = useMemo(() => {

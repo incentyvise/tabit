@@ -21,6 +21,7 @@ import { syncPush } from "@/lib/push";
 import { BottomNavbar, hasBottomNav } from "@/app/(app)/components/bottom-navbar";
 import { LoadingScreen } from "@/app/(app)/components/loading-screen";
 import { ConnectionBar } from "@/app/(app)/components/connection-bar";
+import { UnfinishedBar } from "@/app/(app)/components/unfinished-bar";
 import { ensureCacheOwner, hasSignedInBefore } from "@/lib/session-cache";
 import { readSignIn } from "@/lib/sign-in-progress";
 import { requestPersistentStorage } from "@/src/lib/sw-update";
@@ -127,6 +128,7 @@ function AuthenticatedLayoutContent() {
   return (
     <div className="app-shell mx-auto flex max-w-xl flex-col">
       {pathname !== "/onboarding" && <ConnectionBar state={connectionState} />}
+      <UnfinishedBar userId={session.user.id} pathname={pathname} />
       <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
