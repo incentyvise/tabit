@@ -7,6 +7,7 @@ import {
   useSearch,
 } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth-client";
+import { safeInternalPath } from "@/lib/navigation";
 import { needsProfileSetup } from "@/lib/profile";
 import { useIdentifyUser } from "@/lib/use-identify-user";
 import { useNotifications } from "@/lib/use-notifications";
@@ -21,6 +22,7 @@ import { BottomNavbar, hasBottomNav } from "@/app/(app)/components/bottom-navbar
 import { LoadingScreen } from "@/app/(app)/components/loading-screen";
 import { ConnectionBar } from "@/app/(app)/components/connection-bar";
 import { ensureCacheOwner, hasSignedInBefore } from "@/lib/session-cache";
+import { readSignIn } from "@/lib/sign-in-progress";
 import { requestPersistentStorage } from "@/src/lib/sw-update";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -70,6 +72,15 @@ function AuthenticatedLayoutContent() {
     if (!session?.user) {
       if (signedOutRedirect.current) return;
       signedOutRedirect.current = true;
+      // The app was closed while they were getting the code from their email.
+      const signingIn = pathname === "/" ? readSignIn() : null;
+      if (signingIn) {
+        void router.navigate({
+          href: safeInternalPath(signingIn.page, "/login"),
+          replace: true,
+        });
+        return;
+      }
       // Opened the app itself, and never signed in here: introduce it first.
       if (pathname === "/" && !hasSignedInBefore()) {
         void router.navigate({

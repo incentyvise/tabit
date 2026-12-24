@@ -1,23 +1,17 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ShieldCheck, ShieldAlert, Loader2, Check, ExternalLink } from "lucide-react";
-import { orpcClient } from "@/src/lib/orpc-client";
-import { authClient, getAuthBaseUrl } from "@/lib/auth-client";
-import { useHoldUpdates } from "@/lib/update-guard";
-import { getSignedOAuthQuery, submitOAuthConsent } from "@/lib/oauth-flow";
+import { Bot, Check, CircleAlert, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { FlowError } from "@/components/onboarding/flow-shell";
+import { Card, IconBubble, Notice } from "@/components/rows";
+import { Screen, ScreenFooter, SectionTitle } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-linear-to-b from-primary/5 via-background to-background p-6 sm:p-8 top-nav-safe">
-      <img src="/icon-192x192.png" alt="" className="mb-6 h-14 w-14 rounded-2xl shadow-md" />
-      {children}
-    </main>
-  );
-}
+import { authClient, getAuthBaseUrl } from "@/lib/auth-client";
+import { getSignedOAuthQuery, submitOAuthConsent } from "@/lib/oauth-flow";
+import { useHoldUpdates } from "@/lib/update-guard";
+import { appConfig } from "@/src/config";
+import { orpcClient } from "@/src/lib/orpc-client";
 
 /**
  * OAuth consent for MCP clients (Claude, ChatGPT, Cursor…). Better Auth
@@ -53,38 +47,27 @@ export function OAuthConsentPage() {
       const url = await submitOAuthConsent(accept, getAuthBaseUrl());
       window.location.href = url;
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : "Something went wrong");
+      setSubmitError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       setSubmitting(null);
     }
   }
 
-  if (!oauthQuery) {
+  if (!oauthQuery || context.isError) {
     return (
-      <Shell>
-        <Alert variant="destructive" className="max-w-sm">
-          <AlertDescription>
-            This page is opened by apps connecting to Tab. Start the connection from the app (for example Claude) again.
-          </AlertDescription>
-        </Alert>
-      </Shell>
+      <Screen className="grid place-content-center">
+        <EmptyState icon={CircleAlert} title="We can’t connect this app">
+          {context.error?.message ??
+            "This page is opened by apps connecting to Tab. Start again from the app, for example Claude."}
+        </EmptyState>
+      </Screen>
     );
   }
 
   if (sessionPending || !session?.user || context.isPending) {
     return (
-      <Shell>
+      <div className="grid flex-1 place-items-center">
         <Spinner />
-      </Shell>
-    );
-  }
-
-  if (context.isError) {
-    return (
-      <Shell>
-        <Alert variant="destructive" className="max-w-sm">
-          <AlertDescription>{context.error.message}</AlertDescription>
-        </Alert>
-      </Shell>
+      </div>
     );
   }
 
@@ -93,89 +76,84 @@ export function OAuthConsentPage() {
   const visibleScopes = scopes.filter((s) => s.scope !== "openid");
 
   return (
-    <Shell>
-      <Card className="w-full max-w-sm shadow-lg">
-        <CardHeader className="space-y-2 pb-4">
-          <div className="flex items-center gap-2">
-            {verified ? (
-              <ShieldCheck className="h-5 w-5 text-primary" />
-            ) : (
-              <ShieldAlert className="h-5 w-5 text-amber-500" />
-            )}
-            <CardTitle className="text-lg">Connect {client.name} to Tab?</CardTitle>
-          </div>
-          <CardDescription className="space-y-1">
-            <span className="block">
-              {verified ? (
-                <>
-                  Verified app from <strong>{client.host}</strong>.
-                </>
-              ) : (
-                <>
-                  This app says it is “{client.name}”
-                  {client.host ? (
-                    <>
-                      {" "}
-                      from <strong>{client.host}</strong>
-                    </>
-                  ) : null}
-                  . Only continue if you started this from an app you trust.
-                </>
-              )}
-            </span>
-            <span className="block">
-              Signed in as <strong>{session.user.email}</strong>.
-            </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <p className="mb-2 text-sm font-medium">It will be able to:</p>
-            <ul className="space-y-2">
-              {visibleScopes.map((s) => (
-                <li key={s.scope} className="flex gap-2 text-sm text-muted-foreground">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <span>{s.description}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Tab data the app reads (names, balances, expense descriptions) is sent to that app and its AI provider.
-            Changes it makes show as “via {client.name}” and notify the people involved. You can disconnect it any
-            time from your profile.
-          </p>
-          {redirectHost ? (
-            <p className="text-[11px] text-muted-foreground">
-              You’ll be sent back to <span className="font-mono">{redirectHost}</span>.
-            </p>
-          ) : null}
-          {client.uri ? (
-            <a
-              href={client.uri}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground underline"
+    <Screen
+      className="px-4 pb-6 md:flex-initial"
+      footer={
+        <ScreenFooter>
+          <FlowError>{submitError}</FlowError>
+          <div className="flex gap-2.5 *:flex-1">
+            <Button
+              size="lg"
+              variant="quiet"
+              disabled={!!submitting}
+              onClick={() => void decide(false)}
             >
-              {client.uri}
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          ) : null}
-          {submitError ? (
-            <Alert variant="destructive">
-              <AlertDescription>{submitError}</AlertDescription>
-            </Alert>
-          ) : null}
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" className="h-11" disabled={!!submitting} onClick={() => decide(false)}>
-              {submitting === "deny" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancel"}
+              {submitting === "deny" ? "Cancelling…" : "Cancel"}
             </Button>
-            <Button className="h-11" disabled={!!submitting} onClick={() => decide(true)}>
-              {submitting === "allow" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Allow"}
+            <Button size="lg" disabled={!!submitting} onClick={() => void decide(true)}>
+              {submitting === "allow" ? "Connecting…" : "Allow"}
             </Button>
           </div>
-        </CardContent>
+        </ScreenFooter>
+      }
+    >
+      <div className="px-1 pt-8 text-center">
+        <div aria-hidden className="flex items-center justify-center -space-x-3">
+          <img
+            src={appConfig.icons.sm.src}
+            alt=""
+            className="size-[72px] rounded-[18px] ring-4 ring-background"
+          />
+          <IconBubble icon={Bot} size={72} className="ring-4 ring-background" />
+        </div>
+        <h1 className="text-balance pt-4 font-display text-[28px] font-semibold leading-tight wrap-anywhere">
+          Connect {client.name} to Tab?
+        </h1>
+        <p className="pt-1.5 text-soft wrap-anywhere">Signed in as {session.user.email}</p>
+      </div>
+
+      <div className="pt-5">
+        {verified ? (
+          <Notice icon={ShieldCheck} title={`Verified app from ${client.host}`} />
+        ) : (
+          <Notice
+            icon={ShieldAlert}
+            tone="warning"
+            title={`This app says it’s “${client.name}”${client.host ? ` from ${client.host}` : ""}`}
+          >
+            Only allow it if you just started this from an app you trust.
+          </Notice>
+        )}
+      </div>
+
+      <SectionTitle>It will be able to</SectionTitle>
+      <Card className="grid gap-2.5">
+        {visibleScopes.map((s) => (
+          <p key={s.scope} className="flex gap-2.5">
+            <Check size={18} className="mt-0.5 shrink-0 text-link" />
+            {s.description}
+          </p>
+        ))}
       </Card>
-    </Shell>
+      <div className="grid gap-2 px-1 pt-3.5 text-sm text-muted-foreground">
+        <p>
+          What it reads (names, balances, expenses) goes to that app and its AI provider. Changes it
+          makes show as “via {client.name}” and notify the people involved.
+        </p>
+        <p>You can disconnect it any time: You, then Connected apps.</p>
+        {redirectHost && <p>You’ll be sent back to {redirectHost}.</p>}
+        {client.uri && (
+          <a
+            href={client.uri}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 break-all text-link"
+          >
+            {client.uri}
+            <ExternalLink size={14} className="shrink-0" />
+          </a>
+        )}
+      </div>
+    </Screen>
   );
 }

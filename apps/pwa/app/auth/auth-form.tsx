@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useHoldUpdates } from "@/lib/update-guard";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { ClipboardPaste } from "lucide-react";
 import {
   useGoBack,
   useNavigate,
@@ -12,16 +12,14 @@ import {
 import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { OFFLINE_MESSAGE } from "@/lib/network-error";
-import { detectLocale } from "@/lib/detect-locale";
 import { followOAuthRedirect, getSignedOAuthQuery } from "@/lib/oauth-flow";
 import { getPendingInvite } from "@/lib/pending-invite";
 import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
-import { FlowHeading, FlowShell } from "@/components/onboarding/flow-shell";
-import { SampleTab } from "@/components/onboarding/previews";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { clearSignIn, readSignIn, saveSignIn } from "@/lib/sign-in-progress";
+import { cn } from "@/lib/utils";
+import { FlowError, FlowShell } from "@/components/onboarding/flow-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 
 const RESEND_SECONDS = 30;
@@ -45,7 +43,6 @@ function destinationFor(callbackURL: string): string {
   return `/onboarding?step=device&returnTo=${encodeURIComponent(callbackURL)}`;
 }
 
-/** One form for new and returning people: we don't know which until the code is in. */
 /** The auth client throws when offline; turn that into an ordinary error. */
 async function answered<T extends { data: unknown; error: unknown }>(
   request: () => Promise<T>,
@@ -60,16 +57,19 @@ async function answered<T extends { data: unknown; error: unknown }>(
 function codeErrorMessage(error: { code?: string; message?: string }): string {
   switch (error.code) {
     case "INVALID_OTP":
-      return "That code isn't right. Check the latest email and try again.";
+      return "That code isn’t right. Check the latest email and try again.";
     case "OTP_EXPIRED":
       return "That code has expired. Send a new one below.";
     case "TOO_MANY_ATTEMPTS":
       return "Too many wrong codes. Send a new one below.";
     default:
-      return error.message ?? "Couldn't check the code. Try again.";
+      return error.message ?? "Couldn’t check the code. Try again.";
   }
 }
 
+const currentPage = () => window.location.pathname + window.location.search;
+
+/** One form for new and returning people: we don't know which until the code is in. */
 export function AuthForm() {
   const [searchParams] = useSearchParams();
   const callbackURL = safeInternalPath(searchParams.get("callbackURL"), "/tabs");
@@ -83,11 +83,21 @@ export function AuthForm() {
   const navigate = useNavigate();
   const goBack = useGoBack();
   const { data: session, isPending } = authClient.useSession();
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
+  const [resumed] = useState(() => {
+    const saved = readSignIn();
+    // A code asked for on the way to one invite or app isn't for another.
+    return saved?.page === currentPage() ? saved : null;
+  });
+  const [step, setStep] = useState<"email" | "code">(resumed ? "code" : "email");
+  const [email, setEmail] = useState(resumed?.email ?? "");
   // They leave for their email app here and come back to type the code.
   useHoldUpdates(step === "code");
-  const [resendIn, setResendIn] = useState(0);
+  /** When a new code may be asked for. A time, as timers stop in the background. */
+  const [resendAt, setResendAt] = useState(
+    resumed ? resumed.sentAt + RESEND_SECONDS * 1000 : 0,
+  );
+  const [now, setNow] = useState(() => Date.now());
+  const resendIn = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const [resendError, setResendError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -96,23 +106,26 @@ export function AuthForm() {
 
   useEffect(() => {
     if (resendIn <= 0) return;
-    const timer = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
     return () => clearTimeout(timer);
-  }, [resendIn]);
+  }, [resendIn, now]);
 
   async function sendCode(to: string): Promise<string | null> {
     const { error } = await answered(() =>
       authClient.emailOtp.sendVerificationOtp({ email: to, type: "sign-in" }),
     );
-    if (error) return error.message ?? "Couldn't send the code. Try again.";
-    setResendIn(RESEND_SECONDS);
+    if (error) return error.message ?? "Couldn’t send the code. Try again.";
+    const sentAt = Date.now();
+    setNow(sentAt);
+    setResendAt(sentAt + RESEND_SECONDS * 1000);
+    saveSignIn({ email: to, sentAt, page: currentPage() });
     return null;
   }
 
   const emailForm = useForm({
     // Otherwise a failed attempt blocks trying again until a field changes.
     canSubmitWhenInvalid: true,
-    defaultValues: { email: "" },
+    defaultValues: { email },
     validators: {
       onSubmit: ({ value }) => zodFieldErrors(emailSchema, value),
     },
@@ -155,13 +168,14 @@ export function AuthForm() {
           error.code === "OTP_EXPIRED" ||
           error.code === "TOO_MANY_ATTEMPTS"
         ) {
-          setResendIn(0);
+          setResendAt(0);
         }
         otpForm.setErrorMap({
           onSubmit: { form: codeErrorMessage(error), fields: {} },
         });
         return;
       }
+      clearSignIn();
       trackEvent("onboarding_step_completed", { step: "code", entry });
 
       if (oauthFlow) {
@@ -199,177 +213,207 @@ export function AuthForm() {
     document.getElementById("otp")?.focus();
   }
 
+  /** Takes typed, filled in and pasted text; six digits send themselves. */
+  function enterCode(text: string) {
+    const otp = text.replace(/\D/g, "").slice(0, 6);
+    const complete = otp.length === 6 && otp !== otpForm.state.values.otp;
+    otpForm.setFieldValue("otp", otp);
+    if (complete) void otpForm.handleSubmit();
+  }
+
+  async function pasteCode() {
+    setResendError(null);
+    try {
+      const text = await navigator.clipboard.readText();
+      // The whole email may have been copied; its code stands on its own.
+      const code = /(?<!\d)\d{6}(?!\d)/.exec(text)?.[0] ?? /(?<!\d)\d{3}[ -]\d{3}(?!\d)/.exec(text)?.[0];
+      if (code) enterCode(code);
+      else setResendError("There’s no 6-digit code to paste. Copy it from the email first.");
+    } catch {
+      document.getElementById("otp")?.focus();
+    }
+  }
+
   if (isPending || (session?.user && !oauthFlow)) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="grid flex-1 place-items-center">
         <Spinner />
       </div>
     );
   }
 
-  const aside = <SampleTab currency={detectLocale().currency} />;
-
   if (step === "code") {
     return (
       <FlowShell
-        aside={aside}
-        progress={0.3}
+        progress={0.25}
         onBack={() => setStep("email")}
+        title="Check your email"
+        intro={
+          <>
+            Enter the 6-digit code we sent to{" "}
+            <span className="font-medium text-foreground">{email}</span>. It works for 5 minutes.
+          </>
+        }
         footer={
-          <Button
-            type="submit"
-            form="code-form"
-            className="h-12 w-full text-base"
-            disabled={verifying}
-          >
-            {verifying && <Loader2 className="animate-spin" />}
-            {verifying ? "Checking..." : "Continue"}
+          <Button type="submit" form="code-form" size="lg" disabled={verifying}>
+            {verifying ? "Checking…" : "Continue"}
           </Button>
         }
       >
-        <FlowHeading title="Check your email">
-          We sent a 6-digit code to{" "}
-          <span className="text-foreground">{email}</span>. It works
-          for 5 minutes.
-        </FlowHeading>
         <form
           id="code-form"
+          className="pt-6"
           onSubmit={(e) => {
             e.preventDefault();
             e.stopPropagation();
             void otpForm.handleSubmit();
           }}
-          className="space-y-4"
         >
           <otpForm.Field name="otp">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="otp">Code</Label>
-                <Input
-                  id="otp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  autoFocus
+              <>
+                <CodeInput
                   value={field.state.value}
-                  onChange={(e) => {
-                    const otp = e.target.value.replace(/\D/g, "").slice(0, 6);
-                    const complete =
-                      otp.length === 6 && otp !== field.state.value;
-                    field.handleChange(otp);
-                    if (complete) void otpForm.handleSubmit();
-                  }}
+                  onChange={enterCode}
                   readOnly={verifying}
-                  placeholder="000000"
-                  className="h-14 text-center font-mono text-2xl! tracking-[0.4em] placeholder:text-muted-foreground/40"
                 />
-                {field.state.meta.errors[0] ? (
-                  <p className="text-sm text-destructive">
-                    {String(field.state.meta.errors[0])}
-                  </p>
-                ) : null}
-              </div>
+                <FlowError>
+                  {field.state.meta.errors[0] ? String(field.state.meta.errors[0]) : null}
+                </FlowError>
+              </>
             )}
           </otpForm.Field>
-          {(otpError ?? resendError) ? (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {String(otpError ?? resendError)}
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          <FlowError>{(otpError ?? resendError) ? String(otpError ?? resendError) : null}</FlowError>
         </form>
-        <div className="mt-4 text-sm text-muted-foreground">
-          No email? Check spam, or{" "}
-          {resendIn > 0 ? (
-            <span className="tabular-nums">resend in {resendIn}s</span>
-          ) : (
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-4">
+          {typeof navigator.clipboard?.readText === "function" && (
             <Button
-              type="button"
-              variant="link"
-              className="h-auto p-0"
-              onClick={() => void handleResend()}
+              variant="quiet"
+              size="sm"
+              disabled={verifying}
+              onClick={() => void pasteCode()}
             >
-              send a new code
+              <ClipboardPaste />
+              Paste code
+            </Button>
+          )}
+          {resendIn > 0 ? (
+            <span className="text-muted-foreground">New code in {resendIn} seconds</span>
+          ) : (
+            <Button variant="link" size="inline" onClick={() => void handleResend()}>
+              Send a new code
             </Button>
           )}
         </div>
+        <p className="pt-3 text-sm text-muted-foreground">Can’t find it? Look in spam.</p>
       </FlowShell>
     );
   }
 
   return (
     <FlowShell
-      aside={aside}
-      progress={0.15}
+      progress={0.12}
       onBack={oauthFlow ? undefined : () => goBack("/welcome")}
+      title={
+        oauthFlow
+          ? "Sign in to connect an app"
+          : invite?.title
+            ? invite.kind === "tab"
+              ? `Enter your email to join ${invite.title}`
+              : `Enter your email to add ${invite.title}`
+            : "What’s your email?"
+      }
+      intro={
+        oauthFlow
+          ? "We’ll send you a code, then ask what the app can do."
+          : "We’ll send you a code. No password, and it works for new accounts too."
+      }
       footer={
-        <Button
-          type="submit"
-          form="email-form"
-          className="h-12 w-full text-base"
-          disabled={emailSending}
-        >
-          {emailSending && <Loader2 className="animate-spin" />}
-          {emailSending ? "Sending..." : "Continue with email"}
+        <Button type="submit" form="email-form" size="lg" disabled={emailSending}>
+          {emailSending ? "Sending…" : "Continue with email"}
         </Button>
       }
     >
-      <FlowHeading
-        title={
-          oauthFlow
-            ? "Sign in to connect an app"
-            : invite?.title
-              ? invite.kind === "tab"
-                ? `Enter your email to join ${invite.title}`
-                : `Enter your email to add ${invite.title}`
-              : "What's your email?"
-        }
-      >
-        {oauthFlow
-          ? "We'll send you a 6-digit code, then ask what the app can access."
-          : "We'll send you a 6-digit code, no password needed. If you're new, this creates your account."}
-      </FlowHeading>
       <form
         id="email-form"
         noValidate
+        className="pt-6"
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
           void emailForm.handleSubmit();
         }}
-        className="space-y-4"
       >
         <emailForm.Field name="email">
           {(field) => (
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+            <>
               <Input
                 id="email"
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                enterKeyHint="go"
                 autoFocus
+                aria-label="Email"
+                aria-invalid={!!field.state.meta.errors[0]}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
-                disabled={emailSending}
+                readOnly={emailSending}
                 placeholder="you@example.com"
-                className="h-12"
+                className="h-[58px] text-[19px]"
               />
-              {field.state.meta.errors[0] ? (
-                <p className="text-sm text-destructive">
-                  {String(field.state.meta.errors[0])}
-                </p>
-              ) : null}
-            </div>
+              <FlowError>
+                {field.state.meta.errors[0] ? String(field.state.meta.errors[0]) : null}
+              </FlowError>
+            </>
           )}
         </emailForm.Field>
-        {emailError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{String(emailError)}</AlertDescription>
-          </Alert>
-        ) : null}
+        <FlowError>{emailError ? String(emailError) : null}</FlowError>
       </form>
     </FlowShell>
+  );
+}
+
+/** Six boxes over one real field, so filling in and pasting keep working. */
+function CodeInput({
+  value,
+  onChange,
+  readOnly,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  readOnly: boolean;
+}) {
+  return (
+    <div className="group relative">
+      <div aria-hidden className="flex gap-2">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span
+            key={i}
+            className={cn(
+              "grid h-[62px] min-w-0 flex-1 place-items-center rounded-2xl border font-display text-[28px] font-semibold",
+              value[i] ? "border-transparent bg-card" : "border-[#3a3e47]",
+              i === Math.min(value.length, 5) && "group-focus-within:border-link",
+            )}
+          >
+            {value[i]}
+          </span>
+        ))}
+      </div>
+      <input
+        id="otp"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        aria-label="6-digit code"
+        autoFocus
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        readOnly={readOnly}
+        // Invisible, but it takes the taps, the keyboard and the pasted text.
+        className="absolute inset-0 size-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
+      />
+    </div>
   );
 }

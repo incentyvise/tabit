@@ -1,13 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Face } from "@/components/face";
 import { Row } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api-client";
-
-type FoundUser = { id: string; username: string | null; name: string | null };
+import { useUserSearch, type FoundUser } from "@/lib/use-user-search";
 
 /** Finds people by username and sends them a request. */
 export function UserSearch({
@@ -26,29 +24,10 @@ export function UserSearch({
   excludeIds?: string[];
 }) {
   const [query, setQuery] = useState("");
-  /** Results and the text they belong to. */
-  const [found, setFound] = useState<{ q: string; users: FoundUser[]; error?: string } | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const q = query.trim().replace(/^@/, "");
-
-  useEffect(() => {
-    if (q.length < 3) return;
-    let stale = false;
-    const timer = window.setTimeout(async () => {
-      const result = await api.friends.search(q, { includeFriends });
-      if (stale) return;
-      setFound(
-        result.success
-          ? { q, users: result.users }
-          : { q, users: [], error: result.error },
-      );
-    }, 300);
-    return () => {
-      stale = true;
-      window.clearTimeout(timer);
-    };
-  }, [q, includeFriends]);
+  const shown = useUserSearch(q, { includeFriends });
 
   async function send(user: FoundUser) {
     if (!user.username) return;
@@ -63,7 +42,6 @@ export function UserSearch({
     toast.success(sentMessage);
   }
 
-  const shown = q.length >= 3 ? found : null;
   const users = shown?.users.filter((u) => !excludeIds.includes(u.id)) ?? [];
 
   return (

@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AppFrame } from "@/components/app-frame";
 import { InvitePage } from "@/app/invite/page";
 
 export const Route = createFileRoute("/invite")({
   component: () => (
-    <main className="h-full">
+    <AppFrame>
       <InvitePage />
-    </main>
+    </AppFrame>
   ),
 });
