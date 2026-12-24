@@ -30,6 +30,7 @@ export const tabService = {
     const tabs = await tab.getTabsForUser(userId, {
       includeDirect: false,
       includeBalance: true,
+      includeDebts: true,
       includeMemberIds: true,
       includeLastExpenseDate: true,
       includeExpenseCount: true,

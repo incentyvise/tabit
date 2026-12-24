@@ -2,6 +2,7 @@ import { friendsProcedures } from "./procedures/friends.js";
 import { tabInvitesProcedures } from "./procedures/tab-invites.js";
 import { tabsProcedures } from "./procedures/tabs.js";
 import { expensesProcedures } from "./procedures/expenses.js";
+import { fxProcedures } from "./procedures/fx.js";
 import { recurringExpensesProcedures } from "./procedures/recurring-expenses.js";
 import { activityProcedures } from "./procedures/activity.js";
 import { profileProcedures } from "./procedures/profile.js";
@@ -19,6 +20,7 @@ export const appRouter = {
   tabInvites: tabInvitesProcedures,
   tabs: tabsProcedures,
   expenses: expensesProcedures,
+  fx: fxProcedures,
   recurringExpenses: recurringExpensesProcedures,
   activity: activityProcedures,
   profile: profileProcedures,

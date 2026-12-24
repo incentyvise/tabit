@@ -1,7 +1,6 @@
 import {
   createExpenseSchema,
   type ExpenseDraft,
-  type PendingRecurringRuleWithoutTemplate,
 } from "models";
 import {
   fieldError,
@@ -10,7 +9,9 @@ import {
   type FormFieldErrors,
 } from "@/lib/form-zod";
 import { localNoon } from "@/lib/format-date";
-import type { SplitConfig } from "@/components/split-dialog";
+import { currencyDecimals } from "@/lib/number-pad";
+import type { Repeat } from "@/lib/repeat";
+import { convertParts, type SplitConfig } from "@/lib/split";
 
 export function parseExpenseAmount(value: string): number | null {
   const num = parseFloat(value);
@@ -18,7 +19,7 @@ export function parseExpenseAmount(value: string): number | null {
   return num;
 }
 
-type ExpenseFormValues = {
+export type ExpenseFormValues = {
   amount: string;
   currency: string;
   description: string;
@@ -33,9 +34,8 @@ export function draftFormDefaults(
 ): {
   values: ExpenseFormValues;
   payerParticipantId: string;
-  splitConfig: SplitConfig | null;
-  /** In the draft's currency; the form stores the tab's. */
-  customSplit: Array<{ userId: string; amount: number }> | null;
+  /** Exact amounts are in the expense's currency, like everything in the form. */
+  split: SplitConfig | null;
 } {
   const [year, month, day] = draft.date.split("-").map(Number);
   const picked = new Date(year!, month! - 1, day!);
@@ -47,24 +47,25 @@ export function draftFormDefaults(
     tabParticipants.find((p) => p.id === participantId)?.userId ?? participantId;
   return {
     values: {
-      amount: draft.amount == null ? "" : draft.amount.toFixed(2),
+      amount: draft.amount == null ? "" : draft.amount.toFixed(currencyDecimals(draft.currency)),
       currency: draft.currency,
       description: draft.description,
       expenseDate: isToday ? now : picked,
       participantIds: draft.participantIds,
     },
     payerParticipantId: draft.payerParticipantId,
-    splitConfig:
-      split.splitType === "percent" || split.splitType === "shares"
-        ? {
-            splitType: split.splitType,
-            splits: split.splits.map((s) => ({ userId: lineId(s.participantId), weight: s.weight })),
-          }
-        : null,
-    customSplit:
-      split.splitType === "custom"
-        ? split.splits.map((s) => ({ userId: lineId(s.participantId), amount: s.amount }))
-        : null,
+    split:
+      split.splitType === "equal"
+        ? null
+        : split.splitType === "custom"
+          ? {
+              splitType: "custom",
+              splits: split.splits.map((s) => ({ userId: lineId(s.participantId), amount: s.amount })),
+            }
+          : {
+              splitType: split.splitType,
+              splits: split.splits.map((s) => ({ userId: lineId(s.participantId), weight: s.weight })),
+            },
   };
 }
 
@@ -77,9 +78,9 @@ type TabParticipant = {
 export type SavedExpenseForm = {
   values: Omit<ExpenseFormValues, "expenseDate"> & { expenseDate: string };
   payerParticipantId: string | null;
-  splitConfig: SplitConfig | null;
-  customSplit: Array<{ userId: string; amount: number }> | null;
-  pendingRecurring: PendingRecurringRuleWithoutTemplate | null;
+  split: SplitConfig | null;
+  repeat: Repeat | null;
+  tabId: string;
 };
 
 /** The kept form, minus anyone who has left the tab since. */
@@ -103,9 +104,54 @@ export function restoreExpenseForm(
     payerParticipantId: exists(saved.payerParticipantId)
       ? saved.payerParticipantId
       : null,
-    splitConfig: everyoneStillHere ? saved.splitConfig : null,
-    customSplit: everyoneStillHere ? saved.customSplit : null,
-    pendingRecurring: saved.pendingRecurring,
+    split: everyoneStillHere ? (saved.split ?? null) : null,
+    repeat: saved.repeat ?? null,
+  };
+}
+
+type SplitSource = {
+  splitType: string;
+  /** In the tab's currency, and as entered. */
+  amount: number;
+  originalAmount: number;
+  splits: Array<{
+    userId: string | null;
+    participantId: string | null;
+    amount: number;
+    weight: number | null;
+  }>;
+};
+
+/**
+ * How a saved expense was split. Exact amounts are stored in the tab's
+ * currency; `entered` has them in the expense's, as the form shows them.
+ */
+export function splitOfExpense(expense: SplitSource): {
+  entered: SplitConfig | null;
+  stored: SplitConfig | null;
+} {
+  const { splitType, splits } = expense;
+  const id = (s: SplitSource["splits"][0]) => s.userId ?? s.participantId ?? "";
+  if (splitType === "equal") return { entered: null, stored: null };
+  if (
+    (splitType === "percent" || splitType === "shares") &&
+    splits.every((s) => s.weight != null)
+  ) {
+    const split = {
+      splitType: splitType as "percent" | "shares",
+      splits: splits.map((s) => ({ userId: id(s), weight: s.weight! })),
+    };
+    return { entered: split, stored: split };
+  }
+  const amounts = splits.map((s) => s.amount);
+  if (amounts.length === 0) return { entered: null, stored: null };
+  const exact = (parts: number[]): SplitConfig => ({
+    splitType: "custom",
+    splits: splits.map((s, i) => ({ userId: id(s), amount: parts[i]! })),
+  });
+  return {
+    entered: exact(convertParts(amounts, expense.amount, expense.originalAmount)),
+    stored: exact(amounts),
   };
 }
 
@@ -144,30 +190,6 @@ export function resolveExpensePayerParticipantId(
   return tabParticipants[0]!.id;
 }
 
-export function isExpenseFormSubmitDisabled(
-  tabId: string,
-  value: ExpenseFormValues,
-  paidByParticipantId: string,
-  splitConfig: SplitConfig | null,
-  tabParticipants: TabParticipant[],
-  options: {
-    isSubmitting?: boolean;
-    splitButtonDisabled?: boolean;
-  } = {},
-): boolean {
-  if (options.isSubmitting) return true;
-  if (options.splitButtonDisabled) return true;
-  return (
-    validateExpenseFormValues(
-      tabId,
-      value,
-      paidByParticipantId,
-      splitConfig,
-      tabParticipants,
-    ) != null
-  );
-}
-
 export function validateExpenseFormValues(
   tabId: string,
   value: ExpenseFormValues,
@@ -176,24 +198,24 @@ export function validateExpenseFormValues(
   tabParticipants: TabParticipant[],
 ): FormFieldErrors | undefined {
   if (!paidByParticipantId.trim()) {
-    return formError("Select who paid");
+    return formError("Choose who paid.");
   }
 
   const parsedAmount = parseExpenseAmount(value.amount);
   if (parsedAmount === null) {
-    return fieldError("amount", "Please enter a valid amount (min $0.01)");
+    return fieldError("amount", "Enter an amount.");
   }
   if (!value.description.trim()) {
-    return fieldError("description", "Please add a description");
+    return fieldError("description", "Say what it was for.");
   }
   if (value.participantIds.length < 1) {
-    return formError("At least one person must be in the split");
+    return formError("Choose who it’s split with.");
   }
   if (
     value.participantIds.length === 1 &&
     value.participantIds[0] === paidByParticipantId
   ) {
-    return formError("Payer cannot be the only member of the split");
+    return formError("Add someone besides the person who paid.");
   }
 
   const payerParticipant = tabParticipants.find(

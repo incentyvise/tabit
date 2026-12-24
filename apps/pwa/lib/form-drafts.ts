@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
 import { useHoldUpdates } from "@/lib/update-guard";
 
 /**
@@ -9,6 +8,14 @@ import { useHoldUpdates } from "@/lib/update-guard";
  */
 const PREFIX = "tabit:draft:";
 const MAX_AGE_MS = 24 * 60 * 60_000;
+
+/** Drafts that outlive their form once, see `keepDraft`. */
+const kept = new Set<string>();
+
+/** Leaving to make a tab or add a friend first: the draft is there on return. */
+export function keepDraft(key: string): void {
+  kept.add(key);
+}
 
 /** Returns null for a missing, expired or unreadable draft. */
 export function readDraft<T>(key: string): T | null {
@@ -60,13 +67,10 @@ export function useFormDraft(key: string | null, value: unknown, dirty: boolean)
     if (!key) return;
     // React remounts effects in development; put back what the cleanup removed.
     if (jsonRef.current !== null) writeDraft(key, jsonRef.current);
-    return () => removeDraft(key);
+    return () => {
+      if (!kept.delete(key)) removeDraft(key);
+    };
   }, [key]);
-}
-
-/** Old text in a form that should be empty needs an explanation. */
-export function notifyRestored(what: "expense" | "settlement"): void {
-  toast(`We kept your unsaved ${what}`, { id: "draft-restored" });
 }
 
 /** On sign-out: the next person on this device must not see them. */

@@ -144,7 +144,7 @@ export const settlementService = {
     settlementDate?: Date | null,
     fromParticipantId?: string | null,
     toParticipantId?: string | null,
-  ): Promise<Result<void>> => {
+  ): Promise<Result<{ settlementId: string }>> => {
     const isMember = await tab.isMember(tabId, performedById);
     if (!isMember) {
       return err("Not a member", 403);
@@ -253,7 +253,7 @@ export const settlementService = {
       toUserId: toUserResolved,
       amount: amountTab,
     });
-    return ok(undefined);
+    return ok({ settlementId });
   },
 
   update: async (

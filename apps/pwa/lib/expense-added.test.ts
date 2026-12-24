@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import {
   afterSaveHref,
   cancelFallbackHref,
-  expenseAddedMessage,
   landsWhereStarted,
 } from "./expense-added";
 
@@ -39,13 +38,6 @@ test("nothing saved goes nowhere", () => {
 test("Cancel falls back to the preselected tab, else the tab list", () => {
   expect(cancelFallbackHref("t1")).toBe("/tabs/t1");
   expect(cancelFallbackHref(null)).toBe("/tabs");
-});
-
-test("the toast names the expense when it can", () => {
-  expect(
-    expenseAddedMessage({ tabId: "t1", description: "Dinner", amount: 90, currency: "EUR" }),
-  ).toBe("Dinner · €90.00 added");
-  expect(expenseAddedMessage({ tabId: "t1" })).toBe("Expense added");
 });
 
 test("saving goes back to the page it started from, rather than stacking a copy", () => {

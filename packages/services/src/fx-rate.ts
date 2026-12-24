@@ -196,3 +196,31 @@ export async function warmLatestRatesForBases(bases: string[]): Promise<void> {
     }
   }
 }
+
+/** Big enough that the 2-decimal rounding above doesn't cost rate precision. */
+const RATE_PROBE = 1_000_000;
+
+/**
+ * Today's rate from each currency to `to`. A currency without a rate is left
+ * out, so callers can show it separately instead of a wrong total.
+ */
+export async function latestRatesTo(
+  to: string,
+  from: string[],
+): Promise<Record<string, number>> {
+  const asOfDate = new Date();
+  const entries = await Promise.all(
+    [...new Set(from)].map(async (currency) => {
+      const conv = await convertToTabCurrency({
+        originalAmount: RATE_PROBE,
+        from: currency,
+        tabCurrency: to,
+        asOfDate,
+      });
+      return conv.success
+        ? ([currency, conv.data.amountTab / RATE_PROBE] as const)
+        : null;
+    }),
+  );
+  return Object.fromEntries(entries.filter((e) => e !== null));
+}

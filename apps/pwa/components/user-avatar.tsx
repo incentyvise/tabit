@@ -9,10 +9,13 @@ import { cn } from "@/lib/utils";
 export function UserAvatar({
   userId,
   className,
+  style,
   size = "default",
 }: {
   userId: string | null;
   className?: string;
+  /** Exact size, instead of `size`. */
+  style?: React.CSSProperties;
   size?: "xs" | "sm" | "default" | "lg" | "xl";
 }) {
   const seed = userId && userId.length > 0 ? userId : "unknown";
@@ -39,7 +42,7 @@ export function UserAvatar({
   };
 
   return (
-    <Avatar className={cn(sizeClasses[size], className)}>
+    <Avatar className={cn(sizeClasses[size], className)} style={style}>
       <AvatarImage src={dataUrl} alt="" />
       <AvatarFallback className="text-xs">?</AvatarFallback>
     </Avatar>

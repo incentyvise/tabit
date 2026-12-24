@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { useNavigate } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,13 @@ import { Button } from "@/components/ui/button";
  * Only accounts created through the new onboarding have an `onboarding`
  * preference, so nobody who already uses the app sees this.
  */
-export function GettingStarted({ userId }: { userId: string }) {
+export function GettingStarted({
+  userId,
+  className,
+}: {
+  userId: string;
+  className?: string;
+}) {
   const navigate = useNavigate();
   const { data: onboarding } = useQuery({
     ...preferencesQuery(),
@@ -80,34 +86,32 @@ export function GettingStarted({ userId }: { userId: string }) {
   return (
     <section
       aria-labelledby="getting-started"
-      className="rounded-xl border border-border bg-card p-4"
+      className={cn("rounded-3xl bg-card p-4", className)}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="getting-started" className="text-base font-semibold">
-            Getting started
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {doneCount} of {items.length} done
-          </p>
-        </div>
+      <div className="flex items-center gap-3">
+        <h2 id="getting-started" className="flex-1 font-semibold">
+          Getting started
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {doneCount} of {items.length}
+        </span>
         <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-2 -mt-2 size-11 text-muted-foreground"
+          variant="link"
+          size="inline"
+          className="-my-2 font-medium text-muted-foreground"
           onClick={dismiss}
           aria-label="Hide getting started"
         >
-          <X />
+          Hide
         </Button>
       </div>
-      <ul className="mt-2">
+      <ul className="mt-1">
         {items.map((item) => (
           <li key={item.id}>
             {item.done ? (
-              <div className="flex min-h-11 items-center gap-3 text-sm text-muted-foreground">
+              <div className="flex min-h-[45px] items-center gap-3 text-muted-foreground">
                 <Mark done />
-                <span className="line-through">{item.label}</span>
+                {item.label}
                 <span className="sr-only">(done)</span>
               </div>
             ) : (
@@ -118,11 +122,11 @@ export function GettingStarted({ userId }: { userId: string }) {
                   e.preventDefault();
                   navigate(item.href);
                 }}
-                className="flex min-h-11 items-center gap-3 rounded-md text-sm font-medium transition-colors hover:text-primary"
+                className="flex min-h-[45px] items-center gap-3 rounded-lg active:bg-white/6 focus-visible:outline-2 focus-visible:outline-link"
               >
                 <Mark />
                 <span className="flex-1">{item.label}</span>
-                <ChevronRight className="size-4 text-muted-foreground" />
+                <ChevronRight size={18} className="text-muted-foreground" />
               </a>
             )}
           </li>
@@ -136,11 +140,11 @@ function Mark({ done = false }: { done?: boolean }) {
   return (
     <span
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full border",
-        done ? "border-positive bg-positive text-white" : "border-muted-foreground/60",
+        "grid size-6 shrink-0 place-items-center rounded-full border-2",
+        done ? "border-positive bg-positive text-white" : "border-[#4a4e57]",
       )}
     >
-      {done && <Check className="size-3" />}
+      {done && <Check size={14} />}
     </span>
   );
 }

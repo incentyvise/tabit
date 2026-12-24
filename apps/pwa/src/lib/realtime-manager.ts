@@ -65,7 +65,7 @@ class RealtimeManager {
   }
 
   /** Skips the backoff wait when the page is back online or visible. */
-  private readonly retryNow = () => {
+  readonly retryNow = () => {
     if (document.visibilityState === "hidden") return;
     this.wake?.();
   };

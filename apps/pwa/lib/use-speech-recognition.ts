@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getPlatform } from "@/lib/platform";
 
 function getSpeechRecognition(): typeof SpeechRecognition | undefined {
   if (typeof window === "undefined") return undefined;
+  // The installed iPhone app has the API, but it never hears anything.
+  const { os, standalone } = getPlatform();
+  if (os === "ios" && standalone) return undefined;
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
 

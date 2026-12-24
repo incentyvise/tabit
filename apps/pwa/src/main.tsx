@@ -1,4 +1,5 @@
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/gabarito/wght.css";
 import "./globals.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -28,7 +29,23 @@ const router = createRouter({
 
 captureInstallPrompt();
 
-router.subscribe("onResolved", () => {
+// The system already animated an edge swipe, and a sheet animates itself.
+window.addEventListener(
+  "popstate",
+  (event) => {
+    const before = router.latestLocation.state.sheets?.length ?? 0;
+    const after =
+      (event.state as { sheets?: string[] } | null)?.sheets?.length ?? 0;
+    if (event.hasUAVisualTransition || before !== after) {
+      router.shouldViewTransition = false;
+    }
+  },
+  { capture: true },
+);
+
+router.subscribe("onResolved", ({ hrefChanged }) => {
+  // Opening or closing a sheet adds a history entry but isn't a new page.
+  if (!hrefChanged) return;
   // Route template ("/tabs/$tabId"), so ids never reach analytics.
   trackPageview(router.state.matches.at(-1)?.fullPath ?? "/");
 });
@@ -40,7 +57,9 @@ initCacheSync(queryClient);
 // pages, and every screen change doubles as an update check.
 initServiceWorker({
   onNavigation: (listener) => {
-    router.subscribe("onResolved", listener);
+    router.subscribe("onResolved", ({ hrefChanged }) => {
+      if (hrefChanged) listener();
+    });
   },
 });
 
@@ -49,6 +68,10 @@ initNotificationNavigation((href) => void router.navigate({ href }));
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
+  }
+  interface HistoryState {
+    /** Ids of the open sheets, bottom one first (see components/sheet.tsx). */
+    sheets?: string[];
   }
 }
 

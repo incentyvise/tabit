@@ -6,7 +6,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Gabarito Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -34,6 +35,23 @@
   --color-warning: var(--warning);
   --color-negative: var(--negative);
   --color-tab-icon: var(--tab-icon);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-quiet: var(--quiet);
+  --color-quiet-foreground: var(--quiet-foreground);
+  --color-sheet: var(--sheet);
+  --color-field: var(--field);
+  --color-link: var(--link);
+  --color-positive-text: var(--positive-text);
+  --color-positive-strong: var(--positive-strong);
+  --color-positive-panel: var(--positive-panel);
+  --color-positive-label: var(--positive-label);
+  --color-negative-text: var(--negative-text);
+  --color-negative-panel: var(--negative-panel);
+  --color-negative-label: var(--negative-label);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-panel: var(--danger-panel);
+  --color-danger-text: var(--danger-text);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
@@ -65,75 +83,8 @@
   -moz-appearance: textfield;
 }
 
-/* Frosted glass for bottom nav - use class to ensure Safari gets -webkit prefix */
-.frosted-glass {
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  transform: translateZ(0); /* Force own compositing layer */
-}
-
-/* Grainy glass - frosted glass with subtle noise texture overlay */
-.grainy-glass {
-  position: relative;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  transform: translateZ(0);
-}
-.grainy-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  opacity: 0.15;
-  mix-blend-mode: overlay;
-  pointer-events: none;
-}
-
-@property --ray-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes border-ray-spin {
-  to {
-    --ray-angle: 360deg;
-  }
-}
-.navbar-ring-reconnecting {
-  position: relative;
-  overflow: visible;
-}
-.navbar-ring-reconnecting::before {
-  --ray-angle: 0deg;
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  padding: 1px;
-  background: conic-gradient(
-    from var(--ray-angle),
-    transparent 0%,
-    var(--primary) 5%,
-    var(--primary) 15%,
-    transparent 25%,
-    transparent 100%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  animation: border-ray-spin 1.5s linear infinite;
-  pointer-events: none;
-}
-
 /* Respect the OS "reduce motion" setting for CSS animations (Radix enter/exit,
-   reconnect ring, transitions). Framer Motion is covered by <MotionConfig>. */
+   transitions). Framer Motion is covered by <MotionConfig>. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -143,6 +94,14 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Buttons and rows are pressed, not selected; iOS shows no link preview. */
+button,
+[role="button"],
+nav a {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* Hide scrollbars in app layout - scroll still works */
@@ -171,60 +130,58 @@ body,
   overflow: hidden;
 }
 
+/*
+ * The whole app: banner, page and bottom bar stacked in a column, nothing fixed.
+ * While the on-screen keyboard is open, `useAppViewport` sets the height and
+ * offset to the part of the page that's still visible. iOS neither resizes the
+ * page for the keyboard nor supports `interactive-widget` before 27.3.
+ */
 .app-shell {
-  height: 100%;
-  height: -webkit-fill-available;
-  height: 100dvh;
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+  padding-top: var(--safe-top);
+  /* Landscape notch / Dynamic Island sit on the left or right edge. */
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
 
-/*
- * Layout insets — must match top-navbar + bottom-navbar geometry.
- * Top: env(safe-area-inset-top) + h-14 bar row.
- * Bottom: bottom-4 float + pill + FAB protrusion + env(safe-area-inset-bottom).
- *
- * Use env() only — no max(..., 44px) fallbacks (over-inset on real iOS).
- * Nav floats at bottom-4; safe padding lives on the nav element itself.
- */
 :root {
-  --app-bar-height: 3.5rem;
-  --app-nav-float-offset: 1rem; /* bottom-4 on bottom-navbar */
-  --app-nav-pill-height: 3.5rem; /* h-14 pill */
-  --app-fab-protrusion: 1.5rem; /* size-18 centered on h-14 with -my-4 */
-  --app-nav-body-height: calc(
-    var(--app-nav-float-offset) + var(--app-nav-pill-height) +
-      var(--app-fab-protrusion)
-  );
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
-/* Scrollable main content area beneath fixed nav bars */
-.app-main {
-  padding-top: calc(var(--app-bar-height) + var(--safe-top));
-  padding-bottom: calc(var(--app-nav-body-height) + var(--safe-bottom));
-  /* Landscape notch / Dynamic Island sit on the left or right edge. */
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
+/*
+ * In Safari (not standalone), env() still reports the home-indicator inset
+ * while Safari's own toolbar also takes that space.
+ */
+@media (max-width: 768px) and (not (display-mode: standalone)) {
+  :root {
+    --safe-bottom: 0px;
+  }
+}
+
+/* The keyboard covers the home indicator. */
+html[data-keyboard] {
+  --safe-bottom: 0px;
 }
 
 /*
- * Route view transitions: a quick cross-fade of the content only. The fixed
- * nav bars get their own transition names so they stay put instead of
- * fading with the page.
+ * Route view transitions: a quick cross-fade of the content only. The
+ * bottom bar gets its own transition name so it stays put instead of fading
+ * with the page.
  */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 150ms;
 }
-.app-top-nav {
-  view-transition-name: app-top-nav;
-}
 .app-bottom-nav {
   view-transition-name: app-bottom-nav;
 }
-::view-transition-group(app-top-nav),
 ::view-transition-group(app-bottom-nav) {
   animation: none;
 }
@@ -238,35 +195,6 @@ body,
   textarea,
   select {
     font-size: max(1rem, 1em);
-  }
-}
-
-.top-nav-safe {
-  padding-top: var(--safe-top);
-}
-
-/* The app's fixed top bar spans the full width, so it also clears a landscape notch. */
-.app-top-nav {
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
-}
-
-.bottom-nav-safe {
-  padding-bottom: var(--safe-bottom);
-}
-
-/*
- * In Safari (not standalone), skip bottom safe-area on nav/main — env() still
- * reports the home-indicator inset while Safari's toolbar also consumes space,
- * which double-counts and floats the nav too high.
- */
-@media (max-width: 768px) and (not (display-mode: standalone)) {
-  .app-main {
-    padding-bottom: var(--app-nav-body-height);
-  }
-
-  .bottom-nav-safe {
-    padding-bottom: 0 !important;
   }
 }
 
@@ -285,7 +213,7 @@ body,
   --secondary: #1e2233;
   --secondary-foreground: #b4bcd0;
   --muted: #1a1c1f;
-  --muted-foreground: #8a8f98;
+  --muted-foreground: #9297a1;
   --accent: #1a1c1f;
   --accent-foreground: #b4bcd0;
   --destructive: #eb5757;
@@ -293,6 +221,24 @@ body,
   --negative: #e67e22;
   --warning: #d97706;
   --tab-icon: #5e6ad2;
+  /* Panels, labels and quiet surfaces around the palette above. */
+  --panel: #4c57b8;
+  --soft: #b4bcd0;
+  --quiet: #262b40;
+  --quiet-foreground: #d4daf0;
+  --sheet: #141619;
+  --field: #0e1012;
+  --link: #aeb6ff;
+  --positive-text: #4cb782;
+  --positive-strong: #2f8259;
+  --positive-panel: #17362a;
+  --positive-label: #a9e3c6;
+  --negative-text: #f0924a;
+  --negative-panel: #3a2617;
+  --negative-label: #ffcfa8;
+  --danger-strong: #c23d3d;
+  --danger-panel: #3b1d1f;
+  --danger-text: #ff8a8a;
   --border: #282a2f;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --input: #282a2f;
@@ -312,6 +258,16 @@ body,
   --sidebar-border: #282a2f;
   --sidebar-ring: #5e6ad2;
   --ring-offset: #08090a;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Emoji picker - match app design tokens, constrain to container */

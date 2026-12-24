@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { FriendsPage } from "@/app/(app)/friends/page";
-import { prefetchFriends } from "@/src/lib/route-loaders";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** Friends live on Home now. Friend-request notifications still link here. */
 export const Route = createFileRoute("/_authenticated/friends/")({
-  loader: ({ context }) => prefetchFriends(context.queryClient),
-  component: FriendsPage,
+  beforeLoad: () => {
+    throw redirect({ href: "/tabs?requests=1", replace: true });
+  },
 });

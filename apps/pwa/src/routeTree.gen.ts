@@ -27,11 +27,16 @@ import { Route as AuthenticatedFriendsAddFriendRouteImport } from './routes/_aut
 import { Route as AuthenticatedFriendsAddByQrRouteImport } from './routes/_authenticated/friends/add-by-qr'
 import { Route as AuthenticatedExpenseNewRouteImport } from './routes/_authenticated/expense/new'
 import { Route as AuthenticatedTabsTabIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/index'
+import { Route as AuthenticatedTabsTabIdSpendingRouteImport } from './routes/_authenticated/tabs/$tabId/spending'
+import { Route as AuthenticatedTabsTabIdSearchRouteImport } from './routes/_authenticated/tabs/$tabId/search'
 import { Route as AuthenticatedTabsTabIdMembersRouteImport } from './routes/_authenticated/tabs/$tabId/members'
 import { Route as AuthenticatedTabsTabIdManageRouteImport } from './routes/_authenticated/tabs/$tabId/manage'
 import { Route as AuthenticatedExpenseRecurringRuleIdRouteImport } from './routes/_authenticated/expense/recurring/$ruleId'
-import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId'
-import { Route as AuthenticatedTabsTabIdExpensesExpenseIdRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId'
+import { Route as AuthenticatedTabsTabIdSettleRecordRouteImport } from './routes/_authenticated/tabs/$tabId/settle/record'
+import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId.index'
+import { Route as AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId.index'
+import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId.edit'
+import { Route as AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId.edit'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -126,6 +131,18 @@ const AuthenticatedTabsTabIdIndexRoute =
     path: '/tabs/$tabId/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedTabsTabIdSpendingRoute =
+  AuthenticatedTabsTabIdSpendingRouteImport.update({
+    id: '/tabs/$tabId/spending',
+    path: '/tabs/$tabId/spending',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdSearchRoute =
+  AuthenticatedTabsTabIdSearchRouteImport.update({
+    id: '/tabs/$tabId/search',
+    path: '/tabs/$tabId/search',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTabsTabIdMembersRoute =
   AuthenticatedTabsTabIdMembersRouteImport.update({
     id: '/tabs/$tabId/members',
@@ -144,16 +161,34 @@ const AuthenticatedExpenseRecurringRuleIdRoute =
     path: '/expense/recurring/$ruleId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTabsTabIdSettlementsSettlementIdRoute =
-  AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport.update({
-    id: '/tabs/$tabId/settlements/$settlementId',
-    path: '/tabs/$tabId/settlements/$settlementId',
+const AuthenticatedTabsTabIdSettleRecordRoute =
+  AuthenticatedTabsTabIdSettleRecordRouteImport.update({
+    id: '/tabs/$tabId/settle/record',
+    path: '/tabs/$tabId/settle/record',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTabsTabIdExpensesExpenseIdRoute =
-  AuthenticatedTabsTabIdExpensesExpenseIdRouteImport.update({
-    id: '/tabs/$tabId/expenses/$expenseId',
-    path: '/tabs/$tabId/expenses/$expenseId',
+const AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute =
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport.update({
+    id: '/tabs/$tabId/settlements/$settlementId/',
+    path: '/tabs/$tabId/settlements/$settlementId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute =
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport.update({
+    id: '/tabs/$tabId/expenses/$expenseId/',
+    path: '/tabs/$tabId/expenses/$expenseId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute =
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport.update({
+    id: '/tabs/$tabId/settlements/$settlementId/edit',
+    path: '/tabs/$tabId/settlements/$settlementId/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdExpensesExpenseIdEditRoute =
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport.update({
+    id: '/tabs/$tabId/expenses/$expenseId/edit',
+    path: '/tabs/$tabId/expenses/$expenseId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -177,9 +212,14 @@ export interface FileRoutesByFullPath {
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/tabs/$tabId/': typeof AuthenticatedTabsTabIdIndexRoute
-  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/tabs/$tabId/expenses/$expenseId/': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/tabs/$tabId/settlements/$settlementId/': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
@@ -201,9 +241,14 @@ export interface FileRoutesByTo {
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/tabs/$tabId': typeof AuthenticatedTabsTabIdIndexRoute
-  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -227,9 +272,14 @@ export interface FileRoutesById {
   '/_authenticated/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/_authenticated/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/_authenticated/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/_authenticated/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/_authenticated/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/_authenticated/tabs/$tabId/': typeof AuthenticatedTabsTabIdIndexRoute
-  '/_authenticated/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/_authenticated/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/_authenticated/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/_authenticated/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/_authenticated/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/_authenticated/tabs/$tabId/expenses/$expenseId/': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/_authenticated/tabs/$tabId/settlements/$settlementId/': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -253,9 +303,14 @@ export interface FileRouteTypes {
     | '/expense/recurring/$ruleId'
     | '/tabs/$tabId/manage'
     | '/tabs/$tabId/members'
+    | '/tabs/$tabId/search'
+    | '/tabs/$tabId/spending'
     | '/tabs/$tabId/'
-    | '/tabs/$tabId/expenses/$expenseId'
-    | '/tabs/$tabId/settlements/$settlementId'
+    | '/tabs/$tabId/settle/record'
+    | '/tabs/$tabId/expenses/$expenseId/edit'
+    | '/tabs/$tabId/settlements/$settlementId/edit'
+    | '/tabs/$tabId/expenses/$expenseId/'
+    | '/tabs/$tabId/settlements/$settlementId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -277,7 +332,12 @@ export interface FileRouteTypes {
     | '/expense/recurring/$ruleId'
     | '/tabs/$tabId/manage'
     | '/tabs/$tabId/members'
+    | '/tabs/$tabId/search'
+    | '/tabs/$tabId/spending'
     | '/tabs/$tabId'
+    | '/tabs/$tabId/settle/record'
+    | '/tabs/$tabId/expenses/$expenseId/edit'
+    | '/tabs/$tabId/settlements/$settlementId/edit'
     | '/tabs/$tabId/expenses/$expenseId'
     | '/tabs/$tabId/settlements/$settlementId'
   id:
@@ -302,9 +362,14 @@ export interface FileRouteTypes {
     | '/_authenticated/expense/recurring/$ruleId'
     | '/_authenticated/tabs/$tabId/manage'
     | '/_authenticated/tabs/$tabId/members'
+    | '/_authenticated/tabs/$tabId/search'
+    | '/_authenticated/tabs/$tabId/spending'
     | '/_authenticated/tabs/$tabId/'
-    | '/_authenticated/tabs/$tabId/expenses/$expenseId'
-    | '/_authenticated/tabs/$tabId/settlements/$settlementId'
+    | '/_authenticated/tabs/$tabId/settle/record'
+    | '/_authenticated/tabs/$tabId/expenses/$expenseId/edit'
+    | '/_authenticated/tabs/$tabId/settlements/$settlementId/edit'
+    | '/_authenticated/tabs/$tabId/expenses/$expenseId/'
+    | '/_authenticated/tabs/$tabId/settlements/$settlementId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -445,6 +510,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTabsTabIdIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tabs/$tabId/spending': {
+      id: '/_authenticated/tabs/$tabId/spending'
+      path: '/tabs/$tabId/spending'
+      fullPath: '/tabs/$tabId/spending'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSpendingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/search': {
+      id: '/_authenticated/tabs/$tabId/search'
+      path: '/tabs/$tabId/search'
+      fullPath: '/tabs/$tabId/search'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSearchRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/tabs/$tabId/members': {
       id: '/_authenticated/tabs/$tabId/members'
       path: '/tabs/$tabId/members'
@@ -466,18 +545,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExpenseRecurringRuleIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tabs/$tabId/settlements/$settlementId': {
-      id: '/_authenticated/tabs/$tabId/settlements/$settlementId'
-      path: '/tabs/$tabId/settlements/$settlementId'
-      fullPath: '/tabs/$tabId/settlements/$settlementId'
-      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport
+    '/_authenticated/tabs/$tabId/settle/record': {
+      id: '/_authenticated/tabs/$tabId/settle/record'
+      path: '/tabs/$tabId/settle/record'
+      fullPath: '/tabs/$tabId/settle/record'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettleRecordRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tabs/$tabId/expenses/$expenseId': {
-      id: '/_authenticated/tabs/$tabId/expenses/$expenseId'
+    '/_authenticated/tabs/$tabId/settlements/$settlementId/': {
+      id: '/_authenticated/tabs/$tabId/settlements/$settlementId/'
+      path: '/tabs/$tabId/settlements/$settlementId'
+      fullPath: '/tabs/$tabId/settlements/$settlementId/'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/expenses/$expenseId/': {
+      id: '/_authenticated/tabs/$tabId/expenses/$expenseId/'
       path: '/tabs/$tabId/expenses/$expenseId'
-      fullPath: '/tabs/$tabId/expenses/$expenseId'
-      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdRouteImport
+      fullPath: '/tabs/$tabId/expenses/$expenseId/'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/settlements/$settlementId/edit': {
+      id: '/_authenticated/tabs/$tabId/settlements/$settlementId/edit'
+      path: '/tabs/$tabId/settlements/$settlementId/edit'
+      fullPath: '/tabs/$tabId/settlements/$settlementId/edit'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/expenses/$expenseId/edit': {
+      id: '/_authenticated/tabs/$tabId/expenses/$expenseId/edit'
+      path: '/tabs/$tabId/expenses/$expenseId/edit'
+      fullPath: '/tabs/$tabId/expenses/$expenseId/edit'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
@@ -497,9 +597,14 @@ interface AuthenticatedRouteChildren {
   AuthenticatedExpenseRecurringRuleIdRoute: typeof AuthenticatedExpenseRecurringRuleIdRoute
   AuthenticatedTabsTabIdManageRoute: typeof AuthenticatedTabsTabIdManageRoute
   AuthenticatedTabsTabIdMembersRoute: typeof AuthenticatedTabsTabIdMembersRoute
+  AuthenticatedTabsTabIdSearchRoute: typeof AuthenticatedTabsTabIdSearchRoute
+  AuthenticatedTabsTabIdSpendingRoute: typeof AuthenticatedTabsTabIdSpendingRoute
   AuthenticatedTabsTabIdIndexRoute: typeof AuthenticatedTabsTabIdIndexRoute
-  AuthenticatedTabsTabIdExpensesExpenseIdRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  AuthenticatedTabsTabIdSettlementsSettlementIdRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  AuthenticatedTabsTabIdSettleRecordRoute: typeof AuthenticatedTabsTabIdSettleRecordRoute
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -517,11 +622,19 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedExpenseRecurringRuleIdRoute,
   AuthenticatedTabsTabIdManageRoute: AuthenticatedTabsTabIdManageRoute,
   AuthenticatedTabsTabIdMembersRoute: AuthenticatedTabsTabIdMembersRoute,
+  AuthenticatedTabsTabIdSearchRoute: AuthenticatedTabsTabIdSearchRoute,
+  AuthenticatedTabsTabIdSpendingRoute: AuthenticatedTabsTabIdSpendingRoute,
   AuthenticatedTabsTabIdIndexRoute: AuthenticatedTabsTabIdIndexRoute,
-  AuthenticatedTabsTabIdExpensesExpenseIdRoute:
-    AuthenticatedTabsTabIdExpensesExpenseIdRoute,
-  AuthenticatedTabsTabIdSettlementsSettlementIdRoute:
-    AuthenticatedTabsTabIdSettlementsSettlementIdRoute,
+  AuthenticatedTabsTabIdSettleRecordRoute:
+    AuthenticatedTabsTabIdSettleRecordRoute,
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRoute:
+    AuthenticatedTabsTabIdExpensesExpenseIdEditRoute,
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute:
+    AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute,
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute:
+    AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute,
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute:
+    AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

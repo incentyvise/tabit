@@ -10,14 +10,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme="dark"
       richColors
       position="top-center"
+      offset={{ top: "calc(var(--safe-top) + 12px)" }}
+      mobileOffset={{ top: "calc(var(--safe-top) + 12px)" }}
       className="toaster group"
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:rounded-lg",
+            "group toast group-[.toaster]:rounded-[22px] group-[.toaster]:font-sans group-[.toaster]:text-[15px] group-[.toaster]:shadow-lg",
           description: "group-[.toast]:text-muted-foreground",
           actionButton:
-            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
+            "group-[.toast]:h-9! group-[.toast]:rounded-full! group-[.toast]:px-4! group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton:
             "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
         },

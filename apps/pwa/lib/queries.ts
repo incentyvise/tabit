@@ -74,6 +74,7 @@ export const queryKeys = {
   settlementAuditLog: (tabId: string, settlementId: string) =>
     ["settlementAuditLog", tabId, settlementId] as const,
   recurringExpense: (ruleId: string) => ["recurring-expense", ruleId] as const,
+  fxRates: (to: string, from: readonly string[]) => ["fxRates", to, ...from] as const,
   tabInviteToken: (tabId: string) => ["tabInviteToken", tabId] as const,
 };
 
@@ -252,6 +253,15 @@ export const preferencesQuery = () =>
   queryOptions({
     queryKey: queryKeys.preferences,
     queryFn: async () => unwrap(await api.preferences.get()),
+  });
+
+/** For adding up several currencies on Home. They change once a day. */
+export const fxRatesQuery = (to: string, from: string[]) =>
+  queryOptions({
+    queryKey: queryKeys.fxRates(to, from),
+    queryFn: async () => unwrap(await api.fx.rates(to, from)).rates,
+    enabled: from.length > 0,
+    staleTime: 6 * 60 * 60 * 1000,
   });
 
 /** Links can be reset by someone else, so never hand out a cached one unchecked. */

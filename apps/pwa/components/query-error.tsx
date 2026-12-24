@@ -1,16 +1,28 @@
+import { CircleAlert } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 
 /** Replaces a list that failed to load and has nothing cached to show. */
-export function QueryErrorCard({ onRetry }: { onRetry: () => void }) {
+export function QueryErrorCard({
+  onRetry,
+  title = "We couldn’t load this",
+}: {
+  onRetry: () => void;
+  title?: string;
+}) {
   return (
-    <div
-      role="alert"
-      className="rounded-lg border border-dashed border-border p-8 text-center"
-    >
-      <p className="text-muted-foreground mb-4">Something went wrong</p>
-      <Button variant="outline" onClick={onRetry}>
-        Retry
-      </Button>
+    <div role="alert">
+      <EmptyState
+        icon={CircleAlert}
+        title={title}
+        action={
+          <Button variant="quiet" size="lg" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      >
+        Check your connection and try again.
+      </EmptyState>
     </div>
   );
 }
@@ -28,11 +40,11 @@ export function QueryErrorInline({
   return (
     <div
       role="status"
-      className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border py-2 pl-4 pr-2"
+      className="flex items-center justify-between gap-3 rounded-[20px] bg-card py-1 pl-4 pr-3"
     >
-      <p className="min-w-0 text-xs text-muted-foreground">{message}</p>
-      <Button size="sm" variant="ghost" disabled={retrying} onClick={onRetry}>
-        Retry
+      <p className="min-w-0 text-sm text-muted-foreground">{message}</p>
+      <Button size="inline" variant="link" disabled={retrying} onClick={onRetry}>
+        Try again
       </Button>
     </div>
   );

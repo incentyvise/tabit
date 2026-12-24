@@ -12,7 +12,7 @@ import { persister } from "./lib/persister";
  * Bump when a persisted query's data shape changes. Deliberately not the build
  * time: busting on every deploy would wipe the offline cache after each update.
  */
-const CACHE_BUSTER = import.meta.env.VITE_QUERY_CACHE_BUSTER ?? "2";
+const CACHE_BUSTER = import.meta.env.VITE_QUERY_CACHE_BUSTER ?? "3";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => registerGlobalTapHaptic(), []);
