@@ -55,7 +55,7 @@ export function useNotifications(enabled: boolean): ConnectionState {
                 action: {
                   label: "Settings",
                   onClick: () => {
-                    void routerRef.current.navigate({ href: "/me" });
+                    void routerRef.current.navigate({ href: "/me/notifications" });
                   },
                 },
               });

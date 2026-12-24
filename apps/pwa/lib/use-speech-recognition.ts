@@ -9,6 +9,9 @@ function getSpeechRecognition(): typeof SpeechRecognition | undefined {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition;
 }
 
+/** Whether the app itself can listen; otherwise the keyboard's mic has to do. */
+export const isSpeechRecognitionSupported = () => !!getSpeechRecognition();
+
 export function useSpeechRecognition(options?: {
   onResult?: (transcript: string) => void;
   onError?: (error: string) => void;

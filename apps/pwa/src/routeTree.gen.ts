@@ -18,11 +18,16 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
-import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedTabsIndexRouteImport } from './routes/_authenticated/tabs/index'
+import { Route as AuthenticatedMeIndexRouteImport } from './routes/_authenticated/me/index'
 import { Route as AuthenticatedFriendsIndexRouteImport } from './routes/_authenticated/friends/index'
 import { Route as AuthenticatedTabsNewRouteImport } from './routes/_authenticated/tabs/new'
+import { Route as AuthenticatedMeVoiceRouteImport } from './routes/_authenticated/me/voice'
+import { Route as AuthenticatedMeRegionRouteImport } from './routes/_authenticated/me/region'
+import { Route as AuthenticatedMeProfileRouteImport } from './routes/_authenticated/me/profile'
+import { Route as AuthenticatedMeNotificationsRouteImport } from './routes/_authenticated/me/notifications'
+import { Route as AuthenticatedMeAppsRouteImport } from './routes/_authenticated/me/apps'
 import { Route as AuthenticatedFriendsAddFriendRouteImport } from './routes/_authenticated/friends/addFriend'
 import { Route as AuthenticatedFriendsAddByQrRouteImport } from './routes/_authenticated/friends/add-by-qr'
 import { Route as AuthenticatedExpenseNewRouteImport } from './routes/_authenticated/expense/new'
@@ -85,11 +90,6 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedMeRoute = AuthenticatedMeRouteImport.update({
-  id: '/me',
-  path: '/me',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
@@ -98,6 +98,11 @@ const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
 const AuthenticatedTabsIndexRoute = AuthenticatedTabsIndexRouteImport.update({
   id: '/tabs/',
   path: '/tabs/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeIndexRoute = AuthenticatedMeIndexRouteImport.update({
+  id: '/me/',
+  path: '/me/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFriendsIndexRoute =
@@ -109,6 +114,32 @@ const AuthenticatedFriendsIndexRoute =
 const AuthenticatedTabsNewRoute = AuthenticatedTabsNewRouteImport.update({
   id: '/tabs/new',
   path: '/tabs/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeVoiceRoute = AuthenticatedMeVoiceRouteImport.update({
+  id: '/me/voice',
+  path: '/me/voice',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeRegionRoute = AuthenticatedMeRegionRouteImport.update({
+  id: '/me/region',
+  path: '/me/region',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeProfileRoute = AuthenticatedMeProfileRouteImport.update({
+  id: '/me/profile',
+  path: '/me/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeNotificationsRoute =
+  AuthenticatedMeNotificationsRouteImport.update({
+    id: '/me/notifications',
+    path: '/me/notifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedMeAppsRoute = AuthenticatedMeAppsRouteImport.update({
+  id: '/me/apps',
+  path: '/me/apps',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFriendsAddFriendRoute =
@@ -221,14 +252,19 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
-  '/me': typeof AuthenticatedMeRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/me/profile': typeof AuthenticatedMeProfileRoute
+  '/me/region': typeof AuthenticatedMeRegionRoute
+  '/me/voice': typeof AuthenticatedMeVoiceRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends/': typeof AuthenticatedFriendsIndexRoute
+  '/me/': typeof AuthenticatedMeIndexRoute
   '/tabs/': typeof AuthenticatedTabsIndexRoute
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
@@ -252,15 +288,20 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
-  '/me': typeof AuthenticatedMeRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AuthenticatedIndexRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/me/profile': typeof AuthenticatedMeProfileRoute
+  '/me/region': typeof AuthenticatedMeRegionRoute
+  '/me/voice': typeof AuthenticatedMeVoiceRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends': typeof AuthenticatedFriendsIndexRoute
+  '/me': typeof AuthenticatedMeIndexRoute
   '/tabs': typeof AuthenticatedTabsIndexRoute
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
@@ -286,15 +327,20 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
-  '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/expense/new': typeof AuthenticatedExpenseNewRoute
   '/_authenticated/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/_authenticated/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/_authenticated/me/apps': typeof AuthenticatedMeAppsRoute
+  '/_authenticated/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/_authenticated/me/profile': typeof AuthenticatedMeProfileRoute
+  '/_authenticated/me/region': typeof AuthenticatedMeRegionRoute
+  '/_authenticated/me/voice': typeof AuthenticatedMeVoiceRoute
   '/_authenticated/tabs/new': typeof AuthenticatedTabsNewRoute
   '/_authenticated/friends/': typeof AuthenticatedFriendsIndexRoute
+  '/_authenticated/me/': typeof AuthenticatedMeIndexRoute
   '/_authenticated/tabs/': typeof AuthenticatedTabsIndexRoute
   '/_authenticated/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
   '/_authenticated/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
@@ -321,14 +367,19 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/activity'
-    | '/me'
     | '/onboarding'
     | '/oauth/consent'
     | '/expense/new'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
+    | '/me/apps'
+    | '/me/notifications'
+    | '/me/profile'
+    | '/me/region'
+    | '/me/voice'
     | '/tabs/new'
     | '/friends/'
+    | '/me/'
     | '/tabs/'
     | '/expense/recurring/$ruleId'
     | '/tabs/$tabId/import'
@@ -352,15 +403,20 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/activity'
-    | '/me'
     | '/onboarding'
     | '/oauth/consent'
     | '/'
     | '/expense/new'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
+    | '/me/apps'
+    | '/me/notifications'
+    | '/me/profile'
+    | '/me/region'
+    | '/me/voice'
     | '/tabs/new'
     | '/friends'
+    | '/me'
     | '/tabs'
     | '/expense/recurring/$ruleId'
     | '/tabs/$tabId/import'
@@ -385,15 +441,20 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/_authenticated/activity'
-    | '/_authenticated/me'
     | '/_authenticated/onboarding'
     | '/oauth/consent'
     | '/_authenticated/'
     | '/_authenticated/expense/new'
     | '/_authenticated/friends/add-by-qr'
     | '/_authenticated/friends/addFriend'
+    | '/_authenticated/me/apps'
+    | '/_authenticated/me/notifications'
+    | '/_authenticated/me/profile'
+    | '/_authenticated/me/region'
+    | '/_authenticated/me/voice'
     | '/_authenticated/tabs/new'
     | '/_authenticated/friends/'
+    | '/_authenticated/me/'
     | '/_authenticated/tabs/'
     | '/_authenticated/expense/recurring/$ruleId'
     | '/_authenticated/tabs/$tabId/import'
@@ -486,13 +547,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/me': {
-      id: '/_authenticated/me'
-      path: '/me'
-      fullPath: '/me'
-      preLoaderRoute: typeof AuthenticatedMeRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/activity': {
       id: '/_authenticated/activity'
       path: '/activity'
@@ -507,6 +561,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTabsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/me/': {
+      id: '/_authenticated/me/'
+      path: '/me'
+      fullPath: '/me/'
+      preLoaderRoute: typeof AuthenticatedMeIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/friends/': {
       id: '/_authenticated/friends/'
       path: '/friends'
@@ -519,6 +580,41 @@ declare module '@tanstack/react-router' {
       path: '/tabs/new'
       fullPath: '/tabs/new'
       preLoaderRoute: typeof AuthenticatedTabsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/voice': {
+      id: '/_authenticated/me/voice'
+      path: '/me/voice'
+      fullPath: '/me/voice'
+      preLoaderRoute: typeof AuthenticatedMeVoiceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/region': {
+      id: '/_authenticated/me/region'
+      path: '/me/region'
+      fullPath: '/me/region'
+      preLoaderRoute: typeof AuthenticatedMeRegionRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/profile': {
+      id: '/_authenticated/me/profile'
+      path: '/me/profile'
+      fullPath: '/me/profile'
+      preLoaderRoute: typeof AuthenticatedMeProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/notifications': {
+      id: '/_authenticated/me/notifications'
+      path: '/me/notifications'
+      fullPath: '/me/notifications'
+      preLoaderRoute: typeof AuthenticatedMeNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/apps': {
+      id: '/_authenticated/me/apps'
+      path: '/me/apps'
+      fullPath: '/me/apps'
+      preLoaderRoute: typeof AuthenticatedMeAppsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/friends/addFriend': {
@@ -645,14 +741,19 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
-  AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedExpenseNewRoute: typeof AuthenticatedExpenseNewRoute
   AuthenticatedFriendsAddByQrRoute: typeof AuthenticatedFriendsAddByQrRoute
   AuthenticatedFriendsAddFriendRoute: typeof AuthenticatedFriendsAddFriendRoute
+  AuthenticatedMeAppsRoute: typeof AuthenticatedMeAppsRoute
+  AuthenticatedMeNotificationsRoute: typeof AuthenticatedMeNotificationsRoute
+  AuthenticatedMeProfileRoute: typeof AuthenticatedMeProfileRoute
+  AuthenticatedMeRegionRoute: typeof AuthenticatedMeRegionRoute
+  AuthenticatedMeVoiceRoute: typeof AuthenticatedMeVoiceRoute
   AuthenticatedTabsNewRoute: typeof AuthenticatedTabsNewRoute
   AuthenticatedFriendsIndexRoute: typeof AuthenticatedFriendsIndexRoute
+  AuthenticatedMeIndexRoute: typeof AuthenticatedMeIndexRoute
   AuthenticatedTabsIndexRoute: typeof AuthenticatedTabsIndexRoute
   AuthenticatedExpenseRecurringRuleIdRoute: typeof AuthenticatedExpenseRecurringRuleIdRoute
   AuthenticatedTabsTabIdImportRoute: typeof AuthenticatedTabsTabIdImportRoute
@@ -672,14 +773,19 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
-  AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedExpenseNewRoute: AuthenticatedExpenseNewRoute,
   AuthenticatedFriendsAddByQrRoute: AuthenticatedFriendsAddByQrRoute,
   AuthenticatedFriendsAddFriendRoute: AuthenticatedFriendsAddFriendRoute,
+  AuthenticatedMeAppsRoute: AuthenticatedMeAppsRoute,
+  AuthenticatedMeNotificationsRoute: AuthenticatedMeNotificationsRoute,
+  AuthenticatedMeProfileRoute: AuthenticatedMeProfileRoute,
+  AuthenticatedMeRegionRoute: AuthenticatedMeRegionRoute,
+  AuthenticatedMeVoiceRoute: AuthenticatedMeVoiceRoute,
   AuthenticatedTabsNewRoute: AuthenticatedTabsNewRoute,
   AuthenticatedFriendsIndexRoute: AuthenticatedFriendsIndexRoute,
+  AuthenticatedMeIndexRoute: AuthenticatedMeIndexRoute,
   AuthenticatedTabsIndexRoute: AuthenticatedTabsIndexRoute,
   AuthenticatedExpenseRecurringRuleIdRoute:
     AuthenticatedExpenseRecurringRuleIdRoute,

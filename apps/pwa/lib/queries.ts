@@ -4,6 +4,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { orpcClient } from "@/src/lib/orpc-client";
 
 /**
  * Single source of truth for query keys + fetchers. Route loaders (prefetch)
@@ -53,6 +54,7 @@ export const queryKeys = {
   activity: ["activity"] as const,
   preferences: ["preferences"] as const,
   friendToken: ["friendToken"] as const,
+  connectedApps: ["connectedApps"] as const,
   tab: (tabId: string) => ["tab", tabId] as const,
   /** Prefix for every expense query of a tab (lists, chart, import). */
   expenses: (tabId: string) => ["expenses", tabId] as const,
@@ -253,6 +255,13 @@ export const preferencesQuery = () =>
   queryOptions({
     queryKey: queryKeys.preferences,
     queryFn: async () => unwrap(await api.preferences.get()),
+  });
+
+/** AI apps with access to the account. */
+export const connectedAppsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.connectedApps,
+    queryFn: async () => (await orpcClient.connectedApps.list()).apps,
   });
 
 /** For adding up several currencies on Home. They change once a day. */

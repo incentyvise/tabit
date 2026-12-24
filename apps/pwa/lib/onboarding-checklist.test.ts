@@ -17,7 +17,7 @@ describe("buildChecklist", () => {
       buildChecklist({ ...base, tabs: [{ id: "t1", memberUserIds: ["me"] }] }),
     );
     expect(items.tab!.done).toBe(true);
-    expect(items.invite).toMatchObject({ done: false, href: "/tabs/t1/members" });
+    expect(items.invite).toMatchObject({ done: false, href: "/tabs/t1/invite" });
     expect(items.expense!.href).toBe("/expense/new?tabId=t1");
   });
 
@@ -37,7 +37,7 @@ describe("buildChecklist", () => {
     expect(byId(buildChecklist(splitwise)).expense!.href).toBe("/expense/new");
     expect(
       byId(buildChecklist({ ...splitwise, tabs: [{ id: "t1" }] })).expense!.href,
-    ).toBe("/tabs/t1/manage");
+    ).toBe("/tabs/t1/import");
   });
 
   test("device steps appear only while open", () => {
