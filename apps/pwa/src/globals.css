@@ -34,7 +34,6 @@
   --color-positive: var(--positive);
   --color-warning: var(--warning);
   --color-negative: var(--negative);
-  --color-tab-icon: var(--tab-icon);
   --color-panel: var(--panel);
   --color-soft: var(--soft);
   --color-quiet: var(--quiet);
@@ -83,8 +82,7 @@
   -moz-appearance: textfield;
 }
 
-/* Respect the OS "reduce motion" setting for CSS animations (Radix enter/exit,
-   transitions). Framer Motion is covered by <MotionConfig>. */
+/* Respect the OS "reduce motion" setting. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -220,7 +218,6 @@ html[data-keyboard] {
   --positive: #3a9a6a;
   --negative: #e67e22;
   --warning: #d97706;
-  --tab-icon: #5e6ad2;
   /* Panels, labels and quiet surfaces around the palette above. */
   --panel: #4c57b8;
   --soft: #b4bcd0;

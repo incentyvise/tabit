@@ -11,7 +11,6 @@ import { BackButton, Screen, ScreenFooter } from "@/components/screen";
 import { useSheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { dayLabel } from "@/lib/activity-days";
-import { parseExpenseAmount } from "@/lib/expense-form";
 import { readDraft, useFormDraft } from "@/lib/form-drafts";
 import { formatAmount } from "@/lib/format-amount";
 import { localNoon } from "@/lib/format-date";

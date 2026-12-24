@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { getCurrency } from "shared";
 import { Segmented } from "@/components/choice";
 import { Face, type Person } from "@/components/face";
