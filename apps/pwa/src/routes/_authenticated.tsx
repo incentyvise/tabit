@@ -6,7 +6,7 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router";
-import { authClient } from "@/lib/auth-client";
+import { QueryErrorCard } from "@/components/query-error";
 import { safeInternalPath } from "@/lib/navigation";
 import { needsProfileSetup } from "@/lib/profile";
 import { useIdentifyUser } from "@/lib/use-identify-user";
@@ -22,6 +22,7 @@ import { BottomNavbar, hasBottomNav } from "@/app/(app)/components/bottom-navbar
 import { LoadingScreen } from "@/app/(app)/components/loading-screen";
 import { ConnectionBar } from "@/app/(app)/components/connection-bar";
 import { UnfinishedBar } from "@/app/(app)/components/unfinished-bar";
+import { useSessionCheck } from "@/lib/session-check";
 import { ensureCacheOwner, hasSignedInBefore } from "@/lib/session-cache";
 import { readSignIn } from "@/lib/sign-in-progress";
 import { requestPersistentStorage } from "@/src/lib/sw-update";
@@ -43,7 +44,7 @@ function AuthenticatedLayout() {
 function AuthenticatedLayoutContent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const search = useSearch({ strict: false }) as Record<string, string | undefined>;
-  const { data: session, isPending } = authClient.useSession();
+  const { session, isPending, unreachable, retry } = useSessionCheck();
   const router = useRouter();
 
   const userId = session?.user?.id;
@@ -116,6 +117,14 @@ function AuthenticatedLayoutContent() {
       });
     }
   }, [session, isPending, pathname, search, router]);
+
+  if (unreachable) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <QueryErrorCard title="We can’t reach Tab" onRetry={retry} />
+      </div>
+    );
+  }
 
   if (isPending) {
     return <LoadingScreen />;
