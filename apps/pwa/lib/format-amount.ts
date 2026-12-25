@@ -19,7 +19,7 @@ export function formatAmountWithCurrencyCode(
   return sharedFormatAmountWithCurrencyCode(n, currencyCode ?? "USD");
 }
 
-/** Compact display for chart tooltips: e.g. ₹45.9k when amount >= 1000. */
+/** Short display: ₹950, ₹5.6k, ₹39.1k, ₹1.2M. Whole thousands drop the ".0". */
 export function formatCompactAmount(
   n: number,
   currencyCode?: string | null,
@@ -31,9 +31,9 @@ export function formatCompactAmount(
 
   const currency = getCurrency(currencyCode ?? "USD") ?? CURRENCIES.USD;
   const sign = n < 0 ? "-" : "";
-  const compact = (abs / 1000).toLocaleString(undefined, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  return `${sign}${currency.symbol}${compact}k`;
+  // Round first so 999,960 reads ₹1M, not ₹1000k.
+  const inK = Math.round(abs / 100) / 10;
+  const [value, unit] = inK >= 1000 ? [Math.round(inK / 100) / 10, "M"] : [inK, "k"];
+  const compact = value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return `${sign}${currency.symbol}${compact}${unit}`;
 }

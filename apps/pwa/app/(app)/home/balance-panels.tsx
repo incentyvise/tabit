@@ -5,9 +5,9 @@ import { formatAmount, formatCompactAmount } from "@/lib/format-amount";
 import { splitFaces, type HomeTotals, type PersonTotal } from "@/lib/home-balances";
 import { cn } from "@/lib/utils";
 
-/** Fits under a face: no cents from 100, "123.4k" from 100,000. */
+/** Fits under a face: no cents from 100, "5.6k" from 1,000. */
 function shortAmount(amount: number, currency: string): string {
-  if (amount >= 100_000) return formatCompactAmount(amount, currency);
+  if (amount >= 1000) return formatCompactAmount(amount, currency);
   if (amount >= 100) {
     return formatAmount(Math.round(amount), currency).replace(/[.,]00$/, "");
   }
@@ -139,7 +139,9 @@ function Side({
   const { faces, rest } = splitFaces(people);
   const biggest = people[0]!.amount;
   const restTotal = rest.reduce((sum, p) => sum + p.amount, 0);
-  const text = formatAmount(total, currency);
+  const full = formatAmount(total, currency);
+  // Big totals crowd the faces: "₹39.1k" from 10,000.
+  const text = total >= 10_000 ? formatCompactAmount(total, currency) : full;
   const [min, range, row] = owing ? [36, 10, "h-12"] : [38, 10, "h-[54px]"];
   const sub = cn("text-[13px]", owing ? "text-negative-label" : "text-positive-label");
 
@@ -155,8 +157,10 @@ function Side({
             owing ? "text-negative-text" : "text-positive-text",
             totalSize(text),
           )}
+          title={text === full ? undefined : full}
         >
-          {text}
+          <span aria-hidden={text !== full}>{text}</span>
+          {text !== full && <span className="sr-only">{full}</span>}
         </h2>
       </div>
       <div className="-mr-1.5 grid min-w-0 flex-1 grid-cols-4">
