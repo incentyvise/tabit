@@ -60,13 +60,29 @@ export class LedgerSyncError extends Error {
   }
 }
 
-type TabRow = { id: string; name: string; isDirect: boolean; currency: string };
+type TabRow = { id: string; name: string; isDirect: boolean; currency: string; archivedAt: Date | null };
+
+type TabItem = { currency: string; kind: "direct" | "group"; archived?: true };
+
+function tabItem(t: TabRow): TabItem {
+  return {
+    currency: t.currency,
+    kind: t.isDirect ? "direct" : "group",
+    ...(t.archivedAt ? { archived: true as const } : {}),
+  };
+}
 
 /** Several tabs in one query, by id. */
 async function loadTabs(tabIds: string[]): Promise<Map<string, TabRow>> {
   if (tabIds.length === 0) return new Map();
   const rows = await db
-    .select({ id: tabTable.id, name: tabTable.name, isDirect: tabTable.isDirect, currency: tabTable.currency })
+    .select({
+      id: tabTable.id,
+      name: tabTable.name,
+      isDirect: tabTable.isDirect,
+      currency: tabTable.currency,
+      archivedAt: tabTable.archivedAt,
+    })
     .from(tabTable)
     .where(inArray(tabTable.id, tabIds));
   return new Map(rows.map((r) => [r.id, r]));
@@ -79,6 +95,7 @@ async function loadTab(tabId: string): Promise<TabRow | null> {
       name: tabTable.name,
       isDirect: tabTable.isDirect,
       currency: tabTable.currency,
+      archivedAt: tabTable.archivedAt,
     })
     .from(tabTable)
     .where(eq(tabTable.id, tabId))
@@ -204,7 +221,8 @@ export type ChangeEntry = {
   entityType: "expense" | "settlement" | "tab" | "membership";
   entityId: string;
   state: "present" | "deleted" | "not_involved" | "joined" | "left";
-  item?: LedgerItem | { currency: string; kind: "direct" | "group" };
+  /** Tabs: `archived` is only there for an archived one. */
+  item?: LedgerItem | TabItem;
   /** What happened to the entity since the cursor: created (new to the caller), updated, or deleted. */
   op: "created" | "updated" | "deleted";
   /** When the latest change was written (RFC 3339, UTC). */
@@ -508,7 +526,7 @@ export const ledgerSync = {
           ...base,
           state: left ? "left" : "joined",
           op: left ? "deleted" : "created",
-          ...(t ? { item: { currency: t.currency, kind: t.isDirect ? ("direct" as const) : ("group" as const) } } : {}),
+          ...(t ? { item: tabItem(t) } : {}),
         });
         continue;
       }
@@ -524,7 +542,7 @@ export const ledgerSync = {
           ...base,
           state: "present",
           op: "updated",
-          item: { currency: t.currency, kind: t.isDirect ? "direct" : "group" },
+          item: tabItem(t),
         });
       } else if (r.entityType === "expense") {
         const e = expenseById.get(r.entityId);
@@ -596,6 +614,8 @@ export const ledgerSync = {
   listTabs: async (input: {
     userId: string;
     includeDirect: boolean;
+    /** Only archived tabs, or only the others. Both when absent. */
+    archived?: boolean;
     limit: number;
     cursor?: string;
     timeZone: string | null;
@@ -623,7 +643,7 @@ export const ledgerSync = {
         expenseCount: t.expenseCount ?? 0,
         lastActivity: t.lastExpenseDate ? t.lastExpenseDate.toISOString() : null,
         balance: formatMoney(toCents(t.balance ?? 0), t.currency),
-        archived: false,
+        archived: t.archivedAt !== null,
         createdAt: t.createdAt,
       })),
       ...directs.map((t) => ({
@@ -638,7 +658,9 @@ export const ledgerSync = {
         archived: false,
         createdAt: t.createdAt,
       })),
-    ].sort(compareTabs);
+    ]
+      .filter((t) => input.archived === undefined || t.archived === input.archived)
+      .sort(compareTabs);
     const rest = after ? all.filter((t) => compareTabs(t, after) > 0) : all;
     const page = rest.slice(0, input.limit);
     const last = page[page.length - 1];
@@ -687,7 +709,7 @@ export const ledgerSync = {
       expenseCount: expenses?.count ?? 0,
       lastActivity: latestAt ? new Date(latestAt).toISOString() : null,
       balance: formatMoney(toCents(mine?.amount ?? 0), t.currency),
-      archived: false,
+      archived: t.archivedAt !== null,
       members: balances.map((b) => {
         const ref = personRef(ctx, b.participantId, b.userId);
         return {

@@ -8,6 +8,7 @@ const tabWithMembers = {
   name: "Test Tab",
   currency: "USD",
   isDirect: false,
+  archivedAt: null,
   createdAt: new Date(),
   members: [
     { userId: "user1", role: "member", user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } },

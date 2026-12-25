@@ -253,6 +253,13 @@ export const api = {
         tabId,
       }),
 
+    setArchived: (tabId: string, archived: boolean) =>
+      mutate(
+        () => orpcClient.tabs.setArchived({ tabId, archived }),
+        { kind: "tab", tabId },
+        archived ? "tab_archived" : "tab_unarchived",
+      ),
+
     addMember: (tabId: string, email: string, role?: string) =>
       mutate(
         () =>

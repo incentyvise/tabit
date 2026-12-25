@@ -22,6 +22,8 @@ vi.mock("data", () => ({
     getTabInfoForNotifications: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    archive: vi.fn(),
+    unarchive: vi.fn(),
     addMember: vi.fn(),
     removeMember: vi.fn(),
     getTabsForUser: vi.fn(),

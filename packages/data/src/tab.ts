@@ -1,5 +1,6 @@
 import {
   db,
+  changeLog,
   tab as tabTable,
   tabMember,
   tabParticipant as tabParticipantTable,
@@ -9,7 +10,7 @@ import {
   tabTombstone,
   user,
 } from "db";
-import { eq, desc, inArray, and, sql, isNull, ne, notExists, or } from "drizzle-orm";
+import { eq, desc, inArray, and, sql, isNotNull, isNull, ne, notExists, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   ensureMemberParticipantsForTab,
@@ -17,7 +18,7 @@ import {
   getParticipantIdForTabUser,
   listActiveParticipantsForTab,
 } from "./tab-participant.js";
-import { announceTabChanged, changeTransaction, recordChanges } from "./change-log.js";
+import { announceTabChanged, changeTransaction, recordChanges, type DbClient } from "./change-log.js";
 import { debtsForUser, type TabDebt } from "./tab-debts.js";
 
 export type TabWithBalance = {
@@ -25,6 +26,8 @@ export type TabWithBalance = {
   name: string;
   currency: string;
   createdAt: Date;
+  /** Null unless an owner archived the tab. */
+  archivedAt: Date | null;
   balance?: number;
   /** Every participant (members and placeholders) is at zero. Set with includeBalance. */
   isSettled?: boolean;
@@ -91,6 +94,8 @@ export type TabWithMembers = {
   name: string;
   currency: string;
   createdAt: Date;
+  /** Null or absent unless an owner archived the tab. */
+  archivedAt?: Date | null;
   isDirect?: boolean;
   members: Array<{
     userId: string;
@@ -112,6 +117,7 @@ export type TabPeople = {
   name: string;
   currency: string;
   isDirect: boolean;
+  archivedAt: Date | null;
   people: Array<{
     participantId: string;
     /** Null for placeholders. */
@@ -246,6 +252,20 @@ async function getBalancesForTab(tabId: string): Promise<Balance[]> {
     });
 }
 
+/** Expense and settlement rows in the change log: grows with every change to a balance. */
+async function countEntryChanges(client: DbClient, tabId: string): Promise<number> {
+  const [row] = await client
+    .select({ count: sql<number>`count(*)::int` })
+    .from(changeLog)
+    .where(
+      and(
+        eq(changeLog.tabId, tabId),
+        inArray(changeLog.entityType, ["expense", "settlement"]),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
 export const tab = {
   getBalancesForTab,
 
@@ -274,6 +294,7 @@ export const tab = {
           name: tabTable.name,
           currency: tabTable.currency,
           createdAt: tabTable.createdAt,
+          archivedAt: tabTable.archivedAt,
         })
         .from(tabTable)
         .innerJoin(tabMember, eq(tabTable.id, tabMember.tabId))
@@ -345,6 +366,7 @@ export const tab = {
         name: tabTable.name,
         currency: tabTable.currency,
         createdAt: tabTable.createdAt,
+        archivedAt: tabTable.archivedAt,
       })
       .from(tabTable)
       .innerJoin(tabMember, eq(tabTable.id, tabMember.tabId))
@@ -535,6 +557,7 @@ export const tab = {
         name: tabTable.name,
         currency: tabTable.currency,
         isDirect: tabTable.isDirect,
+        archivedAt: tabTable.archivedAt,
       })
       .from(tabTable)
       .innerJoin(tabMember, eq(tabTable.id, tabMember.tabId))
@@ -696,6 +719,42 @@ export const tab = {
         await recordChanges(tx, [
           { tabId, entityType: "tab", entityId: tabId, op: "upsert" },
         ]);
+      }
+    });
+  },
+
+  /**
+   * Archives a tab for everyone in it, if every balance is zero. `changed`: an
+   * expense or payment came in while checking, so the caller should try again.
+   */
+  archive: async (tabId: string): Promise<"archived" | "unsettled" | "changed"> => {
+    const before = await countEntryChanges(db, tabId);
+    if (!isFullySettled(await getBalancesForTab(tabId))) return "unsettled";
+    return changeTransaction(async (tx) => {
+      // Waits for entries being saved: they hold the row through a foreign key.
+      await tx.select({ id: tabTable.id }).from(tabTable).where(eq(tabTable.id, tabId)).for("update");
+      if ((await countEntryChanges(tx, tabId)) !== before) return "changed";
+      const updated = await tx
+        .update(tabTable)
+        .set({ archivedAt: new Date() })
+        .where(and(eq(tabTable.id, tabId), isNull(tabTable.archivedAt)))
+        .returning({ id: tabTable.id });
+      if (updated.length > 0) {
+        await recordChanges(tx, [{ tabId, entityType: "tab", entityId: tabId, op: "upsert" }]);
+      }
+      return "archived";
+    });
+  },
+
+  unarchive: async (tabId: string): Promise<void> => {
+    await changeTransaction(async (tx) => {
+      const updated = await tx
+        .update(tabTable)
+        .set({ archivedAt: null })
+        .where(and(eq(tabTable.id, tabId), isNotNull(tabTable.archivedAt)))
+        .returning({ id: tabTable.id });
+      if (updated.length > 0) {
+        await recordChanges(tx, [{ tabId, entityType: "tab", entityId: tabId, op: "upsert" }]);
       }
     });
   },

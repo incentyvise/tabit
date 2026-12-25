@@ -73,6 +73,15 @@ describe("draftExpense", () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
+  test("an archived tab is only used when it was picked", async () => {
+    mocks.getPeopleForUserTabs.mockResolvedValue(TABS.map((t) => ({ ...t, archivedAt: new Date() })));
+    await expect(draft({ text: "dinner 60 with Sam" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(await draft({ text: "dinner 60 with Sam", tabId: "d-samok" })).toMatchObject({
+      kind: "draft",
+      drafts: [{ tabId: "d-samok" }],
+    });
+  });
+
   test("request 11 in a minute is refused before any work", async () => {
     for (let i = 0; i < 10; i++) await draft({ text: "dinner 60 with Sam" });
     await expect(draft({ text: "dinner 60 with Sam" })).rejects.toMatchObject({

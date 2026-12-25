@@ -113,11 +113,11 @@ export const routes: RouteDef<any, any, any>[] = [
     query: s.TabsQuery,
     responses: [{ status: 200, description: "A page of tabs.", schema: s.TabList }, notModified, invalid, unauthorized, insufficientScope, rateLimited],
     async handle({ principal, query, timeZone }) {
-      if (query.archived) return { body: { items: [], nextCursor: null } };
       const page = await sync(async () =>
         ledgerSync.listTabs({
           userId: principal.userId,
           includeDirect: query.includeDirect,
+          archived: query.archived,
           limit: query.limit,
           cursor: query.cursor,
           timeZone: await timeZone(),

@@ -206,6 +206,7 @@ export type HomeItem = {
   /** Latest expense or payment, whichever is newer. */
   lastExpenseDate: string | null;
   isSettled: boolean;
+  archived: boolean;
 };
 
 const time = (i: HomeItem) =>

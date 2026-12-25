@@ -34,7 +34,7 @@ for (const tab of tabs) {
 Each ledger page includes `changesCursor`: the position of the change feed **read before the data**. Keep the one from the **first page of the first tab** you read (the earliest). Anything that changed after that point is delivered again by the feed, so a change that lands while you are paging is never lost. It also means you may see an item twice: apply changes idempotently, by `id` and `version`.
 
 <Callout title="Direct tabs">
-`GET /tabs` lists only group tabs unless you pass `includeDirect=true`. Mirror 1:1 tabs too, or their balances will be missing.
+`GET /tabs` lists only group tabs unless you pass `includeDirect=true`. Mirror 1:1 tabs too, or their balances will be missing. Archived tabs are listed too, unless you pass `archived=false`.
 </Callout>
 
 ## 2. Follow the feed
@@ -61,7 +61,7 @@ Each change is small and says what happened to what:
 | `expense`, `settlement` | `created`, `updated` | If your stored `version` differs, fetch it ([`batchGet`](/docs/api/reference#batchGetExpenses) for expenses, 50 at a time) and store it. |
 | `expense`, `settlement` | `deleted` | Remove it. It also means the person is **no longer involved** in it. There is no `version`. |
 | `tab` | `created` | The person joined this tab. Fetch the tab and back-fill its ledger. |
-| `tab` | `updated` | The tab's own details changed (its `currency` or `kind`). Refetch it. Renames and balance changes are **not** announced this way: names are live, and balances move with expenses and settlements. |
+| `tab` | `updated` | The tab's own details changed (its `currency`, `kind` or `archived`). Refetch it. Renames and balance changes are **not** announced this way: names are live, and balances move with expenses and settlements. |
 | `tab` | `deleted` | The tab was deleted **or the person lost access**. Remove the tab and everything stored under its `tabId`. |
 
 A few things worth knowing:

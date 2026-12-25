@@ -30,6 +30,7 @@ const baseTabDetail = {
   name: "Test tab",
   currency: "USD",
   isDirect: false,
+  archivedAt: null,
   createdAt: new Date(),
   members: [
     {

@@ -46,6 +46,7 @@ export function useHome() {
         expenseCount: f.expenseCount ?? 0,
         lastExpenseDate: f.lastExpenseDate ? String(f.lastExpenseDate) : null,
         isSettled: Math.abs(f.balance) < 0.005,
+        archived: false,
       })),
       ...(tabs ?? []).map((t) => ({
         id: t.id,
@@ -62,6 +63,7 @@ export function useHome() {
         expenseCount: t.expenseCount ?? 0,
         lastExpenseDate: t.lastExpenseDate ? String(t.lastExpenseDate) : null,
         isSettled: t.isSettled ?? false,
+        archived: !!t.archivedAt,
       })),
     ],
     [friends, tabs, userId],

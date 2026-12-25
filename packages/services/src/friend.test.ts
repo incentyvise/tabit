@@ -391,6 +391,7 @@ describe("friendService", () => {
         name: "D",
         currency: "USD",
         isDirect: true,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {
@@ -457,6 +458,7 @@ describe("friendService", () => {
         name: "D",
         currency: "USD",
         isDirect: true,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {

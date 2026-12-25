@@ -427,3 +427,89 @@ d("change feed as the REST API sees it", () => {
     });
   });
 });
+
+d("archiving a tab", () => {
+  const archivedAt = async (tabId: string) => (await m.data.tab.getWithMembers(tabId))!.archivedAt;
+
+  async function settledTab() {
+    const me = await mkUser("Me");
+    const sam = await mkUser("Sam");
+    const { tabId, pid } = await mkTab(me, [sam]);
+    const meP = { pid: pid(me), uid: me };
+    const samP = { pid: pid(sam), uid: sam };
+    await addExpense(tabId, meP, 100, [{ ...meP, amount: 40 }, { ...samP, amount: 60 }]);
+    const pay = () => settle(tabId, samP, meP, 60, "2026-12-13");
+    return { me, tabId, meP, samP, pay };
+  }
+
+  test("only works when settled, and shows in the list, the tab and the feed", async () => {
+    const { me, tabId, pay } = await settledTab();
+    expect(await m.data.tab.archive(tabId)).toBe("unsettled");
+    expect(await archivedAt(tabId)).toBeNull();
+    await pay();
+    const start = await m.data.ledgerSync.getChanges({ userId: me, timeZone: "UTC" });
+
+    expect(await m.data.tab.archive(tabId)).toBe("archived");
+    const list = async (archived?: boolean) =>
+      (await m.data.ledgerSync.listTabs({ userId: me, includeDirect: false, archived, limit: 50, timeZone: null })).items;
+    expect(await list()).toMatchObject([{ id: tabId, archived: true }]);
+    expect(await list(true)).toHaveLength(1);
+    expect(await list(false)).toHaveLength(0);
+    expect(await m.data.ledgerSync.getTab({ userId: me, tabId })).toMatchObject({ archived: true });
+    const feed = async (cursor: string) => {
+      const page = await m.data.ledgerSync.getChanges({ userId: me, cursor, timeZone: "UTC" });
+      return { cursor: page.nextCursor, changes: m.data.toApiChanges(page.changes) };
+    };
+    const archived = await feed(start.nextCursor);
+    expect(archived.changes).toMatchObject([{ kind: "tab", op: "updated", id: tabId }]);
+
+    // Again changes nothing, so it announces nothing.
+    expect(await m.data.tab.archive(tabId)).toBe("archived");
+    expect((await feed(archived.cursor)).changes).toEqual([]);
+
+    await m.data.tab.unarchive(tabId);
+    expect(await archivedAt(tabId)).toBeNull();
+    const back = await feed(archived.cursor);
+    expect(back.changes).toMatchObject([{ kind: "tab", op: "updated", id: tabId }]);
+    expect(back.changes[0]!.version).not.toBe(archived.changes[0]!.version);
+  });
+
+  test("a new or deleted entry brings it back, a rename doesn't", async () => {
+    const { me, tabId, meP, pay } = await settledTab();
+    const settlementId = await pay();
+
+    await m.data.tab.archive(tabId);
+    await m.data.tab.update(tabId, { name: "Old trip" });
+    expect(await archivedAt(tabId)).not.toBeNull();
+
+    const extra = await addExpense(tabId, meP, 10, [{ ...meP, amount: 10 }]);
+    expect(await archivedAt(tabId)).toBeNull();
+
+    expect(await m.data.tab.archive(tabId)).toBe("archived");
+    await m.data.expense.delete(extra, tabId, me);
+    expect(await archivedAt(tabId)).toBeNull();
+
+    expect(await m.data.tab.archive(tabId)).toBe("archived");
+    await m.data.settlement.delete(settlementId, tabId, me);
+    expect(await archivedAt(tabId)).toBeNull();
+    expect(await m.data.tab.archive(tabId)).toBe("unsettled");
+  });
+
+  test("an expense being saved at the same moment wins", async () => {
+    const { me, tabId, meP, samP, pay } = await settledTab();
+    await pay();
+    let archiving: Promise<string> | undefined;
+    await m.data.changeTransaction(async (tx) => {
+      await m.data.expense.insertWithClient(tx, {
+        tabId, paidById: me, paidByParticipantId: meP.pid, amount: 20, currency: "INR",
+        originalAmount: 20, description: "Late", splitType: "custom", expenseDate: day("2026-12-14"),
+        splits: [{ participantId: samP.pid, userId: samP.uid, amount: 20 }], performedById: me,
+      });
+      archiving = m.data.tab.archive(tabId);
+      // Long enough for it to see a settled tab and wait for this transaction.
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect(await archiving).toBe("changed");
+    expect(await archivedAt(tabId)).toBeNull();
+  });
+});

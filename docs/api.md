@@ -65,7 +65,7 @@ Over the limit you get `429` with `Retry-After` (seconds). Prefer `POST /expense
 | | | Scope |
 |---|---|---|
 | `GET /me` | Caller's id, name, default currency, timezone | `tabs:read` |
-| `GET /tabs?includeDirect&archived&limit&cursor` | Tabs with balance; direct (1:1) tabs only with `includeDirect=true` | `tabs:read` |
+| `GET /tabs?includeDirect&archived&limit&cursor` | Tabs with balance; direct (1:1) tabs only with `includeDirect=true`; `archived=true` or `false` to filter, both without it | `tabs:read` |
 | `GET /tabs/{tabId}` | One tab with members and per-member balances | `tabs:read` |
 | `GET /tabs/{tabId}/ledger?from&to&limit&cursor` | Expenses and settlements, newest first | `tabs:read` |
 | `GET /expenses/{id}` | Full expense: `shares`, `payers`, `createdAt`, `updatedAt`, `createdBy` | `expenses:read` |

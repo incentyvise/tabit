@@ -195,6 +195,11 @@ function GroupHeader({
           </Button>
         }
       />
+      {tab?.archivedAt && (
+        <p className="px-5 pb-1 text-sm text-muted-foreground">
+          Archived. A new expense brings it back.
+        </p>
+      )}
       {!alone && (
         <>
           {missing ? (

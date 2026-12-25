@@ -16,7 +16,7 @@ type TabPickerProps = {
   onNew: () => void;
 };
 
-/** Friends and groups in one list, the ones used last on top. */
+/** Friends and groups in one list, the ones used last on top. Archived ones only show up in a search. */
 export function TabPickerList({ value, onPick, onNew }: TabPickerProps) {
   const { items, loading, failed, retry } = useHome();
   const [query, setQuery] = useState("");
@@ -27,8 +27,8 @@ export function TabPickerList({ value, onPick, onNew }: TabPickerProps) {
       ? sorted.filter(
           (i) => i.name.toLowerCase().includes(q) || i.username?.toLowerCase().includes(q),
         )
-      : sorted;
-  }, [items, query]);
+      : sorted.filter((i) => !i.archived || i.id === value);
+  }, [items, query, value]);
 
   if (failed) return <QueryErrorCard title="We couldn’t load your tabs" onRetry={retry} />;
   if (loading && items.length === 0) return <RowsSkeleton className="-mx-4" />;

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { changeLog, changeLogMeta, db, tabTombstone } from "db";
-import { and, asc, eq, gt, inArray, lt, lte, max, ne, or, sql } from "drizzle-orm";
+import { changeLog, changeLogMeta, db, tab as tabTable, tabTombstone } from "db";
+import { and, asc, eq, gt, inArray, isNotNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
 
 /** A database or transaction handle (existing code casts transactions to `typeof db`). */
 export type DbClient = typeof db;
@@ -72,6 +72,9 @@ export async function changeTransaction<T>(fn: (tx: DbClient) => Promise<T>): Pr
  * Writes change-log rows with the given client. Pass the transaction the
  * mutation runs in so the rows commit or roll back with it. Returns the
  * highest seq written (null when nothing was written).
+ *
+ * An archived tab with a new, changed or deleted expense or settlement comes
+ * back: every writer goes through here, so money can't hide in the archive.
  */
 export async function recordChanges(
   client: DbClient,
@@ -113,7 +116,27 @@ export async function recordChanges(
       seqs: inserted.map((i) => i.seq),
     });
   }
-  return maxSeq;
+
+  const entryTabIds = [
+    ...new Set(
+      unique
+        .filter((r) => r.entityType === "expense" || r.entityType === "settlement")
+        .map((r) => r.tabId),
+    ),
+  ];
+  if (entryTabIds.length === 0) return maxSeq;
+  // After the insert above, whose foreign key waits for an archive in progress
+  // (`tab.archive` locks the row), so its result is visible here.
+  const reopened = await client
+    .update(tabTable)
+    .set({ archivedAt: null })
+    .where(and(inArray(tabTable.id, entryTabIds), isNotNull(tabTable.archivedAt)))
+    .returning({ id: tabTable.id });
+  const reopenedSeq = await recordChanges(
+    client,
+    reopened.map((t) => ({ tabId: t.id, entityType: "tab", entityId: t.id, op: "upsert" })),
+  );
+  return reopenedSeq ?? maxSeq;
 }
 
 /**

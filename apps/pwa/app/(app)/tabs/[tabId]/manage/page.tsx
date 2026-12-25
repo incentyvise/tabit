@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Banknote, Download, Upload, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Archive, ArchiveRestore, Banknote, Download, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { CurrencyPicker } from "@/components/currency-picker";
@@ -13,6 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api-client";
 import { downloadExport } from "@/lib/data-export";
 import { useParams } from "@/lib/navigation";
+import { balancesQuery } from "@/lib/queries";
 import { TabScreen } from "../tab-screen";
 import { useTab } from "../use-tab";
 
@@ -82,6 +84,12 @@ export function TabManagePage() {
               onClick={() => void exportCsv()}
             />
           </RowCard>
+          {!tab.isDirect &&
+            tab.members.some((m) => m.userId === view.userId && m.role === "owner") && (
+              <RowCard className="mt-4">
+                <ArchiveRow tabId={tabId} archived={!!tab.archivedAt} />
+              </RowCard>
+            )}
           <p className="px-1 pt-3 text-sm text-muted-foreground">
             Changing the {tab.isDirect ? "currency affects you both" : "name or currency affects everyone in this tab"}.
           </p>
@@ -110,6 +118,38 @@ export function TabManagePage() {
         </>
       )}
     </TabScreen>
+  );
+}
+
+/** Only for an owner. The server checks both that and the balances again. */
+function ArchiveRow({ tabId, archived }: { tabId: string; archived: boolean }) {
+  const { data: balances } = useQuery(balancesQuery(tabId));
+  const [saving, setSaving] = useState(false);
+  const unsettled = !!balances?.some((b) => Math.abs(b.amount) >= 0.005);
+
+  async function save() {
+    setSaving(true);
+    const result = await api.tabs.setArchived(tabId, !archived);
+    setSaving(false);
+    if (result.success) toast.success(archived ? "Tab is back in your list" : "Tab archived");
+    else toast.error(result.error ?? `Couldn’t ${archived ? "unarchive" : "archive"} this tab`);
+  }
+
+  return (
+    <SettingRow
+      icon={saving ? <Spinner size="sm" className="mx-2" /> : archived ? ArchiveRestore : Archive}
+      label={archived ? "Unarchive tab" : "Archive tab"}
+      description={
+        archived
+          ? "Puts it back in everyone’s list"
+          : unsettled
+            ? "Everyone has to be settled up first"
+            : "Puts it away for everyone. A new expense brings it back."
+      }
+      chevron={false}
+      disabled={saving || (!archived && (!balances || unsettled))}
+      onClick={() => void save()}
+    />
   );
 }
 

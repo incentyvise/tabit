@@ -51,6 +51,13 @@ export const tabsProcedures = {
       return {};
     }),
 
+  setArchived: authed
+    .input(z.object({ tabId: z.string(), archived: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      unwrap(await tabService.setArchived(input.tabId, context.userId!, input.archived));
+      return {};
+    }),
+
   addMember: authed
     .input(
       z.object({

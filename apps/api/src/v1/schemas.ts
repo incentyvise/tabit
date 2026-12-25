@@ -68,7 +68,7 @@ const tabSummaryShape = {
   expenseCount: z.number().int().min(0),
   lastActivity: timestamp.nullable().describe("Newest expense or settlement; null for an empty tab."),
   balance: money.describe("The caller's net in this tab. Positive: they are owed. Negative: they owe."),
-  archived: z.boolean().describe("Tabs cannot be archived yet, so this is always false."),
+  archived: z.boolean().describe("An owner put this settled tab away for everyone. A new, changed or deleted expense or settlement sets it back to false."),
 };
 
 export const TabSummary = named("TabSummary", z.strictObject(tabSummaryShape));
@@ -310,7 +310,11 @@ export const TabsQuery = z.object({
   includeDirect: boolParam("false").describe(
     "Include 1:1 tabs with friends (`kind: direct`). Defaults to false: only group tabs are listed unless you ask.",
   ),
-  archived: boolParam("false").describe("Tabs cannot be archived yet: `true` lists none."),
+  archived: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional()
+    .describe("`true` lists only archived tabs, `false` only the others. Leave it out to list both."),
   limit: limitParam,
   cursor: cursorParam,
 });

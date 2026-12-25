@@ -3,10 +3,16 @@ title: "Changelog"
 description: "What changed in the Tab API, newest first."
 order: 2
 group: More
-updated: 2026-12-21
+updated: 2026-12-25
 ---
 
 Changes within v1 are additive; see [Versioning](/docs/api/conventions#versioning).
+
+## 2026-12-25: archived tabs
+
+- Tab owners can archive a settled tab, so `archived` on a tab can now be `true`. A new, changed or deleted expense or settlement sets it back to `false`.
+- `GET /tabs` still lists every tab. Pass `archived=true` for only archived tabs, or `archived=false` for only the others.
+- Archiving and unarchiving show up in `GET /changes` and webhooks as a `tab` / `updated`.
 
 ## 2026-12-21: v1.0.0
 

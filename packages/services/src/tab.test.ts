@@ -27,6 +27,7 @@ describe("tabService", () => {
         name: "Test Tab",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
         participants: [
@@ -55,6 +56,7 @@ describe("tabService", () => {
         name: "Test Tab",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [{ userId: "user1", role: "member", user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } }],
         participants: [
@@ -85,6 +87,7 @@ describe("tabService", () => {
         name: "Test Tab",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
         participants: [
@@ -126,6 +129,7 @@ describe("tabService", () => {
         name: "Group",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {
@@ -170,6 +174,7 @@ describe("tabService", () => {
         name: "Direct",
         currency: "USD",
         isDirect: true,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {
@@ -246,6 +251,51 @@ describe("tabService", () => {
     });
   });
 
+  describe("setArchived", () => {
+    const tabWith = (role: string, isDirect = false) => ({
+      id: "tab1",
+      name: "Trip",
+      currency: "USD",
+      isDirect,
+      createdAt: new Date(),
+      archivedAt: null,
+      members: [{ userId: "user1", role, user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } }],
+      participants: [],
+    });
+
+    test("an owner archives and unarchives", async () => {
+      vi.mocked(tab.getWithMembers).mockResolvedValue(tabWith("owner"));
+      vi.mocked(tab.archive).mockResolvedValue("archived");
+      expect((await tabService.setArchived("tab1", "user1", true)).success).toBe(true);
+      expect(tab.archive).toHaveBeenCalledWith("tab1");
+      expect((await tabService.setArchived("tab1", "user1", false)).success).toBe(true);
+      expect(tab.unarchive).toHaveBeenCalledWith("tab1");
+    });
+
+    test.each([
+      ["someone who isn't an owner", tabWith("member"), "user1", 403],
+      ["someone outside the tab", tabWith("owner"), "user2", 403],
+      ["a direct tab", tabWith("member", true), "user1", 400],
+      ["an unknown tab", null, "user1", 404],
+    ])("refuses %s", async (_, data, userId, status) => {
+      vi.mocked(tab.getWithMembers).mockResolvedValue(data);
+      for (const archived of [true, false]) {
+        expect(await tabService.setArchived("tab1", userId, archived)).toMatchObject({ success: false, status });
+      }
+      expect(tab.archive).not.toHaveBeenCalled();
+      expect(tab.unarchive).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ["unsettled", 400],
+      ["changed", 409],
+    ] as const)("reports a tab that is %s", async (outcome, status) => {
+      vi.mocked(tab.getWithMembers).mockResolvedValue(tabWith("owner"));
+      vi.mocked(tab.archive).mockResolvedValue(outcome);
+      expect(await tabService.setArchived("tab1", "user1", true)).toMatchObject({ success: false, status });
+    });
+  });
+
   describe("update", () => {
     test("returns error if user is not a member", async () => {
       vi.mocked(tab.isMember).mockResolvedValue(false);
@@ -278,6 +328,7 @@ describe("tabService", () => {
         currency: "USD",
         createdAt: new Date(),
         isDirect: true,
+        archivedAt: null,
         members: [],
         participants: [],
       });
@@ -297,6 +348,7 @@ describe("tabService", () => {
         name: "Test Tab",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [],
         participants: [],
@@ -317,6 +369,7 @@ describe("tabService", () => {
         name: "Test Tab",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [],
         participants: [],
@@ -447,6 +500,7 @@ describe("tabService", () => {
         name: "T",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {
@@ -478,6 +532,7 @@ describe("tabService", () => {
         name: "Trip",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {
@@ -530,6 +585,7 @@ describe("tabService", () => {
         name: "T",
         currency: "USD",
         isDirect: false,
+        archivedAt: null,
         createdAt: new Date(),
         members: [
           {

@@ -142,7 +142,7 @@ export const readTools = [
     name: "list_tabs",
     title: "List group tabs",
     description:
-      "Lists the user's group tabs (trips, households, events) with currency, the user's net balance, expense count and last activity. Each item has id, kind (group or direct), currency, balance (the user's signed balance as a decimal string; positive = they are owed) and isSettled. 1:1 balances with friends are in list_friends, or pass includeDirect to list them here too.",
+      "Lists the user's group tabs (trips, households, events) with currency, the user's net balance, expense count and last activity. Each item has id, kind (group or direct), currency, balance (the user's signed balance as a decimal string; positive = they are owed), isSettled and archived (put away by an owner; a new expense brings it back). 1:1 balances with friends are in list_friends, or pass includeDirect to list them here too.",
     scope: "read",
     input: z.object({
       query: z.string().optional().describe("Only tabs whose name contains this text."),
@@ -173,6 +173,7 @@ export const readTools = [
         status: describeNet(t.balance ?? 0, t.currency),
         everyoneSettled: t.isSettled ?? null,
         isSettled: t.isSettled ?? null,
+        archived: !!t.archivedAt,
         expenseCount: t.expenseCount ?? null,
         lastActivity: isoDate(t.lastExpenseDate, ctx.timeZone),
       }));
@@ -196,6 +197,7 @@ export const readTools = [
             status: describeNet(f.balance, f.currency),
             everyoneSettled: settled,
             isSettled: settled,
+            archived: false,
             expenseCount: f.expenseCount,
             lastActivity: isoDate(f.lastExpenseDate, ctx.timeZone),
           });

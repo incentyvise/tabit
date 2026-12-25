@@ -47,7 +47,7 @@ function fixture(): UserExportRows {
     connectedApps: [],
     memberships: [{ tabId: "t1", role: "owner" }],
     people: [{ id: "bob", name: "Bob", username: "bob" }],
-    tabs: [{ id: "t1", name: "Lisbon trip", isDirect: false, currency: "EUR", createdAt: at }],
+    tabs: [{ id: "t1", name: "Lisbon trip", isDirect: false, currency: "EUR", createdAt: at, archivedAt: null }],
     members: [
       { tabId: "t1", userId: "me", role: "owner" },
       { tabId: "t1", userId: "bob", role: "member" },
@@ -246,8 +246,8 @@ describe("buildExportZip", () => {
   test("names friend tabs after the friend and keeps file names unique", () => {
     const rows = fixture();
     rows.tabs.push(
-      { id: "t2", name: "Direct", isDirect: true, currency: "EUR", createdAt: at },
-      { id: "t3", name: "Lisbon trip", isDirect: false, currency: "EUR", createdAt: at },
+      { id: "t2", name: "Direct", isDirect: true, currency: "EUR", createdAt: at, archivedAt: null },
+      { id: "t3", name: "Lisbon trip", isDirect: false, currency: "EUR", createdAt: at, archivedAt: null },
     );
     rows.members.push({ tabId: "t2", userId: "me", role: "member" }, { tabId: "t2", userId: "bob", role: "member" });
     const zip = unzipSync(buildExportZip(rows, at));

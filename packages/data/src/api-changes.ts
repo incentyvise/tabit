@@ -14,9 +14,13 @@ export type ApiChange = {
   seq: string;
 };
 
-/** Version of a tab as far as sync cares: what the change feed can announce (currency and kind). */
-export function tabVersion(item: { currency: string; kind: string }): string {
-  return versionHash(["tab", item.currency, item.kind]);
+/**
+ * Version of a tab as far as sync cares: what the change feed can announce
+ * (currency, kind and archived). Tabs that aren't archived keep the version
+ * they had before archiving existed.
+ */
+export function tabVersion(item: { currency: string; kind: string; archived?: boolean }): string {
+  return versionHash(["tab", item.currency, item.kind, ...(item.archived ? ["archived"] : [])]);
 }
 
 /**

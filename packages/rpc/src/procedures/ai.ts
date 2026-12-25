@@ -46,7 +46,13 @@ export const aiProcedures = {
         tabData.getPeopleForUserTabs(userId),
         userData.getById(userId),
       ]);
-      const tabs = allTabs.filter((t) => t.people.length > 1 && t.people.some((p) => p.userId === userId));
+      const tabs = allTabs.filter(
+        (t) =>
+          // An archived tab is never guessed, only used when it was picked.
+          (!t.archivedAt || t.id === input.tabId) &&
+          t.people.length > 1 &&
+          t.people.some((p) => p.userId === userId),
+      );
       if (tabs.length === 0) {
         throw new ORPCError("BAD_REQUEST", {
           message: "Add a friend or create a tab first to add expenses.",

@@ -111,6 +111,7 @@ describe("home list", () => {
     expenseCount: count,
     lastExpenseDate: date,
     isSettled: false,
+    archived: false,
   });
   const items = [
     item("b", 5, 3, "2026-12-01"),

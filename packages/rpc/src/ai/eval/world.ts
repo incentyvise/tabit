@@ -18,7 +18,7 @@ const tab = (
   currency: string,
   isDirect: boolean,
   people: TabPeople["people"],
-): TabPeople => ({ id, name, currency, isDirect, people: [{ ...me, participantId: `${id}:me` }, ...people] });
+): TabPeople => ({ id, name, currency, isDirect, archivedAt: null, people: [{ ...me, participantId: `${id}:me` }, ...people] });
 
 export const TABS: TabPeople[] = [
   tab("flat", "Flat 4B", "USD", false, [

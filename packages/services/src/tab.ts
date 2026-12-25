@@ -184,6 +184,47 @@ export const tabService = {
     return ok(undefined);
   },
 
+  /** For everyone in the tab. Only an owner can, and only once nobody owes anything. */
+  setArchived: async (
+    tabId: string,
+    userId: string,
+    archived: boolean,
+  ): Promise<Result<void>> => {
+    const tabData = await tab.getWithMembers(tabId);
+    if (!tabData) {
+      return err("Tab not found", 404);
+    }
+    const requester = tabData.members.find((m) => m.userId === userId);
+    if (!requester) {
+      return err("Not a member", 403);
+    }
+    if (tabData.isDirect) {
+      return err("Direct tabs cannot be archived", 400);
+    }
+    if (requester.role !== "owner") {
+      return err(`Only tab owners can ${archived ? "archive" : "unarchive"} a tab`, 403);
+    }
+
+    if (archived) {
+      const outcome = await tab.archive(tabId);
+      if (outcome === "unsettled") {
+        return err("Settle up before archiving this tab", 400);
+      }
+      if (outcome === "changed") {
+        return err("Something just changed in this tab. Try again.", 409);
+      }
+    } else {
+      await tab.unarchive(tabId);
+    }
+    log("info", `Tab ${archived ? "archived" : "unarchived"} ${tabId}`, {
+      event: archived ? "tab.archived" : "tab.unarchived",
+      tabId,
+      performedById: userId,
+      memberCount: tabData.members.length,
+    });
+    return ok(undefined);
+  },
+
   addMember: async (
     tabId: string,
     userId: string,

@@ -63,4 +63,18 @@ describe("splitSettledTabs", () => {
     );
     expect(settled).toHaveLength(0);
   });
+
+  test("archived tabs are kept apart, however recent", () => {
+    const { active, settled, archived } = splitSettledTabs(
+      [
+        { id: "a", archived: true, isSettled: true, expenseCount: 1, lastExpenseDate: daysAgo(1) },
+        { id: "b", archived: true, isSettled: true, expenseCount: 1, lastExpenseDate: daysAgo(30) },
+        { id: "c", archived: false, isSettled: true, expenseCount: 1, lastExpenseDate: daysAgo(30) },
+      ],
+      now,
+    );
+    expect(active).toEqual([]);
+    expect(settled.map((t) => t.id)).toEqual(["c"]);
+    expect(archived.map((t) => t.id)).toEqual(["a", "b"]);
+  });
 });

@@ -60,7 +60,7 @@ export function HomePage() {
     sortSheet.close();
   }
 
-  const { active, settled } = useMemo(
+  const { active, settled, archived } = useMemo(
     () => splitSettledTabs(sortHomeItems(home.items, sort)),
     [home.items, sort],
   );
@@ -120,7 +120,8 @@ export function HomePage() {
           <GettingStarted userId={home.userId} className="mx-4 mt-3" />
           {!home.ratesPending && <EvenedOut items={active} totals={home.totals} />}
           <HomeList items={active} sort={sort} />
-          {settled.length > 0 && <Settled items={settled} />}
+          <Folded title="Settled" items={settled} />
+          <Folded title="Archived" items={archived} />
         </Screen>
       )}
 
@@ -157,7 +158,7 @@ function HomeList({ items, sort }: { items: HomeItem[]; sort: HomeSort }) {
   if (items.length === 0) {
     return (
       <p className="px-5 py-8 text-center text-muted-foreground">
-        Everything’s settled. Older tabs are under Settled below.
+        Everything’s settled. Older tabs are below.
       </p>
     );
   }
@@ -203,9 +204,10 @@ function itemSummary({ expenseCount, lastExpenseDate }: HomeItem): string {
   return `${count}, active ${/\d{4}$/.test(day) ? `on ${day}` : day.toLowerCase()}`;
 }
 
-/** Folded away: all square, and nothing happened for a week. */
-function Settled({ items }: { items: HomeItem[] }) {
+/** Folded away: settled with nothing new for a week, or archived. */
+function Folded({ title, items }: { title: string; items: HomeItem[] }) {
   const [open, setOpen] = useState(false);
+  if (items.length === 0) return null;
   return (
     <section>
       <button
@@ -214,7 +216,7 @@ function Settled({ items }: { items: HomeItem[] }) {
         onClick={() => setOpen(!open)}
         className="flex min-h-[52px] w-full items-center justify-between px-5 text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link"
       >
-        Settled, {items.length}
+        {title}, {items.length}
         <ChevronDown size={18} className={cn("transition-transform", open && "rotate-180")} />
       </button>
       {open && items.map(renderItem)}

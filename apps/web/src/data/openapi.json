@@ -232,9 +232,8 @@
             "name": "archived",
             "in": "query",
             "required": false,
-            "description": "Tabs cannot be archived yet: `true` lists none.",
+            "description": "`true` lists only archived tabs, `false` only the others. Leave it out to list both.",
             "schema": {
-              "default": "false",
               "type": "string",
               "enum": [
                 "true",
@@ -2622,7 +2621,7 @@
           },
           "archived": {
             "type": "boolean",
-            "description": "Tabs cannot be archived yet, so this is always false."
+            "description": "An owner put this settled tab away for everyone. A new, changed or deleted expense or settlement sets it back to false."
           }
         },
         "required": [
@@ -2735,7 +2734,7 @@
           },
           "archived": {
             "type": "boolean",
-            "description": "Tabs cannot be archived yet, so this is always false."
+            "description": "An owner put this settled tab away for everyone. A new, changed or deleted expense or settlement sets it back to false."
           },
           "members": {
             "type": "array",

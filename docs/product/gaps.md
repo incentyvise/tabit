@@ -30,7 +30,7 @@ Found while documenting the app (November 2026), updated when onboarding v2 was 
 ## Missing features
 
 15. No list of recurring rules; the schedule and split can't be edited, only paused.
-16. No leave tab, delete/archive tab, unfriend, or view of outgoing friend requests/tab invites.
+16. No leave tab, delete tab, unfriend, or view of outgoing friend requests/tab invites.
 17. By choice: dark mode only, no theme setting.
 18. No email invites for non-users and no welcome email; Sequenzy is used only for OTPs.
 19. Placeholders can't be claimed by the person they represent; the owner must merge manually after the person joins.

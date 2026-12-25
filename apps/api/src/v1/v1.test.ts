@@ -447,10 +447,10 @@ describe("GET /tabs", () => {
     expect(h.ledgerSync.listTabs).toHaveBeenCalledWith(expect.objectContaining({ includeDirect: true, limit: 200, cursor: "abc" }));
   });
 
-  it("lists nothing for archived=true, since tabs cannot be archived", async () => {
-    const res = await get("tabs?archived=true");
-    expect(await res.json()).toEqual({ items: [], nextCursor: null });
-    expect(h.ledgerSync.listTabs).not.toHaveBeenCalled();
+  it.each([["true", true], ["false", false]])("passes archived=%s on as a filter", async (q, archived) => {
+    h.ledgerSync.listTabs.mockResolvedValue(page);
+    await get(`tabs?archived=${q}`);
+    expect(h.ledgerSync.listTabs).toHaveBeenCalledWith(expect.objectContaining({ archived }));
   });
 
   it.each(["limit=0", "limit=201", "limit=abc", "includeDirect=yes", "archived=1"])("rejects %s as invalid_request", async (q) => {
