@@ -277,7 +277,7 @@ export function PaymentForm({
             {face(to, "Who was paid", toSheet.show)}
           </div>
           <AmountDisplay value={values.amount} currency={values.currency} className="self-center" />
-          <p className="mt-2 min-h-6 text-[#e6e8ff]" aria-live="polite">
+          <p className="mt-2 min-h-6 text-primary-label" aria-live="polite">
             {error ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-white">
                 <CircleAlert size={17} /> {error}

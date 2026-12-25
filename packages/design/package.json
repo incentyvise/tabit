@@ -1,0 +1,29 @@
+{
+  "name": "design",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./theme.css": "./src/theme.css",
+    "./fonts.css": "./src/fonts.css",
+    "./button": "./src/button.ts",
+    "./face": "./src/face.ts",
+    "./wordmark": "./src/wordmark.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dicebear/collection": "^9.4.0",
+    "@dicebear/core": "^9.4.0",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/gabarito": "^5.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
+  }
+}

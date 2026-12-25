@@ -77,12 +77,12 @@ export default function TripExpenses({ signup }: { signup: string }) {
 
           <div>
             <Heading>What was paid for?</Heading>
-            <p class="mb-4 text-sm text-muted">Tap a name to leave someone out of a cost.</p>
+            <p class="mb-4 text-sm text-muted-foreground">Tap a name to leave someone out of a cost.</p>
             <ul class="space-y-5">
               {expenses.map(({ id, what, amount, payer, except }, index) => {
                 const label = what || `expense ${index + 1}`;
                 return (
-                  <li key={id} class="space-y-3 border-b border-line pb-5">
+                  <li key={id} class="space-y-3 border-b border-border pb-5">
                     <div class="flex gap-2">
                       <div class="grid flex-1 grid-cols-[1fr_6.5rem] gap-2 sm:grid-cols-[1fr_6.5rem_9rem]">
                         <TextField
@@ -163,7 +163,7 @@ export default function TripExpenses({ signup }: { signup: string }) {
             <ResultRow label="Trip total" value={money(total)} />
           </dl>
           {unshared && <Notice>An expense has nobody sharing it, so it's left out. Pick at least one person.</Notice>}
-          <Actions state={state} signup={signup} label="Track your next trip in Tab It" />
+          <Actions state={state} signup={signup} label="Track your next trip in Tab" />
         </>
       }
     />

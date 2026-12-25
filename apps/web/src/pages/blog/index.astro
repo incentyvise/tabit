@@ -10,26 +10,26 @@ const [latest, ...older] = await getPosts();
 ---
 
 <Base
-  title="Blog | Tab It"
-  description="Updates, tips, and stories from the maker of Tab It, on expense splitting, new features, and keeping bill splitting free."
+  title="Blog | Tab"
+  description="Updates, tips, and stories from the maker of Tab, on expense splitting, new features, and keeping bill splitting free."
   path="/blog"
 >
   <div class="wrap pt-6 pb-20 sm:pt-8 sm:pb-28">
     <Breadcrumbs items={[{ name: "Blog", path: "/blog" }]} />
 
     <header class="mt-8 flex flex-col gap-5 sm:mt-12 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
-      <h1 class="display text-6xl sm:text-8xl">Blog</h1>
+      <h1 class="display text-5xl sm:text-7xl">Blog</h1>
       <p class="max-w-md text-lg leading-relaxed">
-        Notes from building Tab It: what's new, how it works, and how it stays free.
+        Notes from building Tab: what's new, how it works, and how it stays free.
       </p>
     </header>
 
-    <article class="group relative mt-10 overflow-hidden rounded-2xl bg-brand text-white transition-colors hover:bg-brand-deep sm:mt-14">
+    <article class="group relative mt-10 overflow-hidden rounded-[2rem] bg-primary text-white transition-colors hover:bg-panel sm:mt-14">
       <div class="grid gap-12 p-6 sm:p-10 lg:grid-cols-[1fr_21rem] lg:items-end">
         <div class="flex flex-col justify-between gap-16 self-stretch sm:gap-28">
           <PostMeta post={latest} />
           <div>
-            <h2 class="display max-w-3xl text-5xl text-white sm:text-7xl xl:text-[5.25rem]">
+            <h2 class="display max-w-3xl text-4xl text-white sm:text-6xl">
             <a href={`/blog/${latest.id}`} class="outline-white after:absolute after:inset-0">{latest.data.title}</a>
             </h2>
             <p class="mt-6 max-w-xl text-lg leading-relaxed">{latest.data.description}</p>
@@ -41,7 +41,7 @@ const [latest, ...older] = await getPosts();
 
     {older.length > 0 && (
       <section class="mt-20">
-        <h2 class="display mb-8 text-4xl">Earlier posts</h2>
+        <h2 class="display mb-8 text-3xl">Earlier posts</h2>
         <PostList posts={older} />
       </section>
     )}

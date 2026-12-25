@@ -103,14 +103,14 @@ export default function RentSplit({ signup }: { signup: string }) {
               </AddButton>
             </div>
             {byIncome && (
-              <p class="mt-4 text-sm leading-relaxed text-muted">Monthly or yearly, before or after tax. Just use the same for everyone.</p>
+              <p class="mt-4 text-sm leading-relaxed text-muted-foreground">Monthly or yearly, before or after tax. Just use the same for everyone.</p>
             )}
           </div>
 
           {byRoom && (
             <div>
               <TextField number label="Whole home (optional)" value={state.homeSize} onChange={(homeSize) => update({ homeSize })} />
-              <p class="mt-3 text-sm leading-relaxed text-muted">
+              <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
                 Use square feet or square metres, the same for each. With the whole home filled in, the kitchen, bathroom and
                 other shared space is split equally.
               </p>
@@ -133,7 +133,7 @@ export default function RentSplit({ signup }: { signup: string }) {
             <ResultRow label="Rent" value={formatMoney(rent, currency)} />
           </dl>
           {!ready && <Notice>Add at least one income to see the split.</Notice>}
-          <Actions state={state} signup={signup} label="Make it repeat in Tab It" />
+          <Actions state={state} signup={signup} label="Make it repeat in Tab" />
         </>
       }
     />

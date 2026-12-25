@@ -1,0 +1,14 @@
+---
+import { faceUrl } from "design/face";
+import { type ExamplePerson, faceSeeds } from "@/lib/people";
+
+interface Props {
+  person: ExamplePerson;
+  size?: number;
+  class?: string;
+}
+
+const { person, size = 40, class: className } = Astro.props;
+---
+
+<img src={faceUrl(faceSeeds[person])} alt="" width={size} height={size} class:list={["shrink-0 rounded-full", className]} />

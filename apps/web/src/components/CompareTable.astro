@@ -31,7 +31,7 @@ const hasGaps = columns.some(({ facts }) => features.some((feature) => facts[fea
               class:list={[
                 "px-1 text-center font-semibold",
                 !wide && "sm:px-4",
-                key === "tabit" ? "rounded-t-xl bg-brand pt-5 pb-4 text-white" : "pb-4 text-muted",
+                key === "tabit" ? "rounded-t-3xl bg-primary pt-5 pb-4 text-white" : "pb-4 text-muted-foreground",
               ]}
             >
               {name}
@@ -42,7 +42,7 @@ const hasGaps = columns.some(({ facts }) => features.some((feature) => facts[fea
       <tbody>
         {features.map((feature, index) => (
           <tr class:list={["text-[0.8125rem]", wide ? "sm:text-sm" : "sm:text-base"]}>
-            <th scope="row" class="border-t border-line py-4 pr-2 font-medium text-text">{featureLabels[feature]}</th>
+            <th scope="row" class="border-t border-border py-4 pr-2 font-medium text-foreground">{featureLabels[feature]}</th>
             {columns.map(({ key, facts }) => {
               const value = facts[feature];
               const ours = key === "tabit";
@@ -51,8 +51,8 @@ const hasGaps = columns.some(({ facts }) => features.some((feature) => facts[fea
                   class:list={[
                     "border-t px-1 py-4 text-center",
                     !wide && "sm:px-4",
-                    ours ? "border-white/20 bg-brand font-semibold text-white" : "border-line text-muted",
-                    ours && index === features.length - 1 && "rounded-b-xl",
+                    ours ? "border-white/20 bg-primary font-semibold text-white" : "border-border text-muted-foreground",
+                    ours && index === features.length - 1 && "rounded-b-3xl",
                   ]}
                 >
                   {value === true && <Check class="mx-auto size-5" role="img" aria-label="Yes" />}
@@ -67,7 +67,7 @@ const hasGaps = columns.some(({ facts }) => features.some((feature) => facts[fea
       </tbody>
     </table>
   </div>
-  <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted">
+  <p class="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
     Checked {formatDate(new Date(oldestCheck))} against {[...sources].map(([url, label], index) => (
       <>{index > 0 && (index === sources.size - 1 ? " and " : ", ")}<a class="link" href={url}>{label}</a></>
     ))}.{hasGaps && " “Not stated” means the app's own pages don't say."}

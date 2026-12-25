@@ -1,10 +1,11 @@
+import { buttonBase, buttonSize, buttonVariant } from "design/button";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { CURATED_CURRENCIES, formatAmount, getCurrency } from "@shared/currencies";
 import { decodeState, digitsOf, encodeState, type Person } from "@/lib/calculators";
 
 const field =
-  "w-full min-w-0 rounded-lg border border-line bg-ink px-3 min-h-11 text-base text-text placeholder:text-muted hover:border-muted";
+  "w-full min-w-0 rounded-2xl border border-field-border bg-field px-4 min-h-[50px] text-base text-foreground placeholder:text-muted-foreground hover:border-muted-foreground";
 
 export const formatMoney = (minor: number, currency: string) =>
   formatAmount(minor / 10 ** digitsOf(currency), currency);
@@ -54,7 +55,7 @@ export function TextField({ label, value, onChange, placeholder, bare, number, s
           maxLength={60}
           autoComplete="off"
         />
-        {suffix && <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted">{suffix}</span>}
+        {suffix && <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground">{suffix}</span>}
       </span>
     </label>
   );
@@ -98,11 +99,11 @@ export function Modes({ label, value, onChange, options }: ModesProps) {
   return (
     <fieldset>
       <legend class="sr-only">{label}</legend>
-      <div class="flex rounded-lg bg-ink p-1">
+      <div class="flex rounded-full bg-background p-1">
         {options.map((option) => (
           <label
             key={option.value}
-            class="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-semibold text-soft hover:text-text has-checked:bg-raised has-checked:text-text has-focus-visible:outline-2 has-focus-visible:outline-brand-text"
+            class="flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-full px-2 text-center text-sm font-semibold text-soft hover:text-foreground has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-link"
           >
             <input
               type="radio"
@@ -134,7 +135,7 @@ export function Sharers({ people, names, except, onToggle, what }: {
         {people.map(({ id }, index) => (
           <label
             key={id}
-            class="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-4 text-sm text-muted line-through hover:border-muted has-checked:border-brand has-checked:bg-brand has-checked:text-white has-checked:no-underline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-text"
+            class="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-border px-4 text-sm text-muted-foreground line-through hover:border-muted-foreground has-checked:border-primary has-checked:bg-primary has-checked:text-white has-checked:no-underline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-link"
           >
             <input type="checkbox" class="sr-only" checked={!except.includes(id)} onChange={() => onToggle(id)} />
             {names[index]}
@@ -149,7 +150,7 @@ export const AddButton = ({ onClick, children }: { onClick: () => void; children
   <button
     type="button"
     onClick={onClick}
-    class="min-h-11 cursor-pointer rounded-lg border border-line px-4 text-sm font-semibold text-text hover:border-muted"
+    class={`${buttonBase} ${buttonVariant.quiet} ${buttonSize.sm} cursor-pointer`}
   >
     {children}
   </button>
@@ -161,7 +162,7 @@ export const RemoveButton = ({ label, onClick, disabled }: { label: string; onCl
     aria-label={label}
     onClick={onClick}
     disabled={disabled}
-    class="size-11 shrink-0 cursor-pointer rounded-lg text-xl text-muted hover:bg-raised hover:text-text disabled:invisible"
+    class="size-[50px] shrink-0 cursor-pointer rounded-full text-xl text-muted-foreground hover:bg-secondary hover:text-foreground disabled:invisible"
   >
     ×
   </button>
@@ -170,8 +171,8 @@ export const RemoveButton = ({ label, onClick, disabled }: { label: string; onCl
 /** Inputs on the left, the answer on the right. */
 export const Layout = ({ inputs, result }: { inputs: ComponentChildren; result: ComponentChildren }) => (
   <div class="grid gap-4 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-    <div class="min-w-0 space-y-6 rounded-2xl bg-panel p-5 sm:p-8">{inputs}</div>
-    <section aria-label="Result" class="min-w-0 rounded-2xl bg-brand p-5 text-white sm:p-8 lg:sticky lg:top-24">
+    <div class="min-w-0 space-y-6 rounded-[2rem] bg-card p-5 sm:p-8">{inputs}</div>
+    <section aria-label="Result" class="min-w-0 rounded-[2rem] bg-primary p-5 text-white sm:p-8 lg:sticky lg:top-24">
       {result}
     </section>
   </div>
@@ -192,7 +193,7 @@ export const ResultRow = ({ label, value, note }: { label: string; value: string
 );
 
 export const Notice = ({ children }: { children: ComponentChildren }) => (
-  <p role="status" class="mt-4 rounded-lg bg-ink px-4 py-3 text-sm leading-relaxed">{children}</p>
+  <p role="status" class="mt-4 rounded-3xl bg-background px-5 py-3 text-sm leading-relaxed">{children}</p>
 );
 
 /** Copy a link to this split, or carry on in the app. */
@@ -215,14 +216,14 @@ export function Actions({ state, signup, label }: { state: object; signup: strin
     <div class="mt-6 space-y-3">
       <a
         href={signup}
-        class="flex min-h-12 items-center justify-center rounded-lg bg-ink px-5 text-center font-semibold text-white outline-white hover:bg-raised"
+        class={`${buttonBase} ${buttonVariant.white} ${buttonSize.default} w-full outline-white`}
       >
         {label}
       </a>
       <button
         type="button"
         onClick={copy}
-        class="min-h-12 w-full cursor-pointer rounded-lg border border-white/50 px-5 font-semibold outline-white hover:border-white"
+        class={`${buttonBase} ${buttonVariant.panel} ${buttonSize.default} w-full cursor-pointer outline-white`}
       >
         {status || "Copy a link to this split"}
       </button>

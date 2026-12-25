@@ -82,7 +82,7 @@ export function FriendPanel({
         <h1 className="mt-2.5 text-balance font-display text-[26px] font-semibold leading-tight">
           {headline}
         </h1>
-        <p className="mt-0.5 text-[#e6e8ff]">
+        <p className="mt-0.5 text-primary-label">
           {[
             friend.username && `@${friend.username}`,
             together.shared.length > 0 &&

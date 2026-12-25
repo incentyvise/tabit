@@ -1,0 +1,37 @@
+---
+// An expense as a message: yours on the right, everyone else's on the left. Mirrors
+// ExpenseBubble in the app (apps/pwa/components/feed.tsx).
+import Face from "@/components/Face.astro";
+import { type HeroExpense, signed, yourPart } from "@/lib/hero-tab";
+import type { ExamplePerson } from "@/lib/people";
+
+interface Props {
+  /** Who paid. */
+  person: ExamplePerson;
+  /** Left out in the templates that the "Add another" button fills in. */
+  expense?: HeroExpense;
+}
+
+const { person, expense } = Astro.props;
+const mine = person === "You";
+---
+
+<li class:list={["flex items-end gap-2", mine && "justify-end"]}>
+  {!mine && <Face person={person} size={30} />}
+  <div
+    class:list={[
+      "flex min-h-[60px] w-[78%] items-center gap-3.5 rounded-[20px] px-4 py-2.5",
+      mine ? "rounded-br-md bg-primary" : "rounded-bl-md bg-card",
+    ]}
+  >
+    <span class="min-w-0 flex-1">
+      <span class="block truncate leading-snug font-medium text-foreground" data-label>{expense?.label}</span>
+      <span class:list={["block truncate text-sm", mine ? "text-primary-label" : "text-muted-foreground"]}>
+        {person} paid <span data-amount>{expense && `€${expense.amount}`}</span>
+      </span>
+    </span>
+    <span class:list={["font-semibold whitespace-nowrap", mine ? "text-white" : "text-negative-text"]} data-part>
+      {expense && signed(yourPart(expense))}
+    </span>
+  </div>
+</li>

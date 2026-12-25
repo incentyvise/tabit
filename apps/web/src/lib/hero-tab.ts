@@ -1,3 +1,5 @@
+import type { ExamplePerson } from "./people";
+
 /**
  * The example tab in the homepage hero. Amounts are whole euros that divide
  * evenly between the four people, so the balance shown is always exact.
@@ -5,7 +7,7 @@
 export interface HeroExpense {
   label: string;
   amount: number;
-  paidBy: string;
+  paidBy: ExamplePerson;
 }
 
 export const FREE_PLAN_DAILY_LIMIT = 4;
@@ -31,17 +33,18 @@ export const moreExpenses: HeroExpense[] = [
   { label: "Second gelato", amount: 16, paidBy: "Alex" },
 ];
 
-/** What you're owed (positive) or owe (negative), in euros. */
-export function yourBalance(expenses: HeroExpense[]): number {
-  return expenses.reduce(
-    (sum, { amount, paidBy }) =>
-      sum + (paidBy === "You" ? amount : 0) - amount / PEOPLE,
-    0,
-  );
-}
+/** What one expense means for you: what the others owe you, or minus your share. */
+export const yourPart = ({ amount, paidBy }: HeroExpense): number =>
+  (paidBy === "You" ? amount : 0) - amount / PEOPLE;
 
-export function balanceText(balance: number): string {
-  if (balance === 0) return "You're settled up";
-  const amount = `€${Math.abs(balance)}`;
-  return balance > 0 ? `You're owed ${amount}` : `You owe ${amount}`;
+/** What you're owed (positive) or owe (negative), in euros. */
+export const yourBalance = (expenses: HeroExpense[]): number =>
+  expenses.reduce((sum, expense) => sum + yourPart(expense), 0);
+
+/** "+€9" or "−€6", as the app writes it. */
+export const signed = (amount: number): string => `${amount < 0 ? "−" : "+"}€${Math.abs(amount)}`;
+
+export function balanceText(balance: number): { label: string; amount: string } {
+  if (balance === 0) return { label: "You’re all settled up", amount: "€0" };
+  return { label: balance > 0 ? "You’re owed" : "You owe", amount: `€${Math.abs(balance)}` };
 }

@@ -10,6 +10,6 @@ const { files } = Astro.props;
 
 <p class="flex flex-col gap-3 sm:flex-row">
   {files.map(({ label, href }, index) => (
-    <Button href={href} download variant={index === 0 ? "primary" : "quiet"} class="no-underline!">{label}</Button>
+    <Button href={href} download variant={index === 0 ? "default" : "quiet"} class="no-underline!">{label}</Button>
   ))}
 </p>

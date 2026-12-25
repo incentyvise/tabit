@@ -5,11 +5,11 @@ import { getGuideGroups } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
 
 const { creator } = site;
-// The first two of each section. /guides has the rest, and "Tab It" already links to /mcp.
+// The first two of each section. /guides has the rest, and "Tab" already links to /mcp.
 const guides = (await getGuideGroups()).flatMap((group) => group.guides.slice(0, 2));
 const groups = [
   {
-    title: "Tab It",
+    title: "Tab",
     links: [
       { label: "Features", href: "/#features" },
       { label: "FAQ", href: "/#faq" },
@@ -32,7 +32,7 @@ const groups = [
   {
     title: "Project",
     links: [
-      { label: "Why Tab It is free", href: "/blog/why-tab" },
+      { label: "Why Tab is free", href: "/blog/why-tab" },
       { label: "Blog", href: "/blog" },
       { label: "Source code", href: site.githubUrl },
       { label: "Support the project", href: "/support" },
@@ -49,22 +49,22 @@ const groups = [
 ];
 ---
 
-<footer class="border-t border-line">
+<footer>
   <div class="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1.3fr_1.2fr_1fr_1fr]">
     <div class="col-span-2 max-w-xs md:col-span-3 lg:col-span-1">
-      <a href="/" class="inline-flex text-text" aria-label="Tab It home">
+      <a href="/" class="inline-flex text-foreground" aria-label="Tab home">
         <Wordmark class="h-9 w-auto" />
       </a>
-      <p class="mt-5 text-sm leading-relaxed text-muted">
+      <p class="mt-5 text-sm leading-relaxed text-muted-foreground">
         Free, open source bill splitting. Not affiliated with Splitwise.
       </p>
     </div>
     {groups.map(({ title, links }) => (
       <nav aria-label={title}>
         <h2 class="text-sm font-semibold">{title}</h2>
-        <ul class="mt-2 text-sm text-muted">
+        <ul class="mt-2 text-sm text-muted-foreground">
           {links.map(({ label, href }) => (
-            <li><a href={href} class="inline-flex min-h-10 items-center py-1 hover:text-text">{label}</a></li>
+            <li><a href={href} class="inline-flex min-h-10 items-center py-1 hover:text-foreground">{label}</a></li>
           ))}
         </ul>
       </nav>

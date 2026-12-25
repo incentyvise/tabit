@@ -40,12 +40,16 @@ const CHECKED = "2026-12-17";
 
 const splitwiseSources = [
   { label: "Splitwise help centre", url: "https://kb.splitwise.com/pro/what-is-splitwise-pro" },
+  {
+    label: "Splitwise on receipt splitting",
+    url: "https://www.splitwise.com/press/splitwise-launches-new-feature-that-takes-the-awkwardness-out-of-splitting-the-check",
+  },
   { label: "Splitwise on the App Store", url: "https://apps.apple.com/us/app/splitwise/id458023433" },
 ];
 
 const apps = {
   tabit: {
-    name: "Tab It",
+    name: "Tab",
     checkedAt: CHECKED,
     sources: [],
     facts: {
@@ -85,7 +89,7 @@ const apps = {
       charts: false,
       simplify: true,
       recurring: true,
-      receiptScan: false,
+      receiptScan: "US and UK",
       noAccount: false,
       storeApps: true,
       openSource: false,

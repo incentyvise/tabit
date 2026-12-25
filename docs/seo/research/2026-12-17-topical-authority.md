@@ -4,9 +4,9 @@ Fetched 17 December 2026 from DataForSEO. United States, English; search results
 
 ## Conclusions
 
-1. **Build around Splitwise questions first.** They are the closest match to what Tab It is, many are easy to rank for, and several are growing.
+1. **Build around Splitwise questions first.** They are the closest match to what Tab is, many are easy to rank for, and several are growing.
 2. **Venmo Groups is the best new opening.** "venmo groups" gets 1,000 searches a month, up 69% in a year, and a small competitor (Splitty) already ranks #6 with a Venmo Groups vs Splitwise page.
-3. **AI terms have almost no demand.** "splitwise ai", "ai bill splitter" and "chatgpt split bill" get about 10 searches a month each. AI is a reason to choose Tab It, not the keyword to target. The exception to watch is "splitwise mcp": 70 a month on average, 170 in November.
+3. **AI terms have almost no demand.** "splitwise ai", "ai bill splitter" and "chatgpt split bill" get about 10 searches a month each. AI is a reason to choose Tab, not the keyword to target. The exception to watch is "splitwise mcp": 70 a month on average, 170 in November.
 4. **Skip the prorated rent calculator.** It has the most volume of any easy term (18,100) but the results are all landlord software, so the visitors aren't people splitting bills.
 5. **A roommate agreement page needs a real download.** People search for free, Word and PDF versions, and the pages that rank provide them.
 
@@ -33,7 +33,7 @@ Already covered by existing pages: splitwise alternative(s) (590), splitwise pro
 | Idea | Why not now |
 | --- | --- |
 | Prorated rent calculator | Wrong audience, see above. |
-| Tab It vs Splid, Tab It vs Settle Up | "splid vs splitwise" 40, "settle up vs splitwise" 20. The app names get 320 each, but those people want that app. |
+| Tab vs Splid, Tab vs Settle Up | "splid vs splitwise" 40, "settle up vs splitwise" 20. The app names get 320 each, but those people want that app. |
 | Pages on exporting Splitwise data, currencies, "not working", self-hosting | About 10 searches each, or no data. |
 | Expense splitting app, split expenses app (590 each) | Difficulty 47 and 41, so these are for the homepage and the main guide to win over time, not a new page. |
 | Splitwise for bachelorette party (320), bachelorette party budget (880) | Seasonal, down 89% and 78%. |

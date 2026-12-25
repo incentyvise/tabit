@@ -33,12 +33,12 @@ const crumbs = [
     <Breadcrumbs items={crumbs} />
     <div class:list={["mt-6 grid gap-8 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-12", !wide && sections.length > 0 && "xl:grid-cols-[14.5rem_minmax(0,1fr)_13rem]"]}>
       <aside class="min-w-0">
-        <details class="group rounded-xl border border-line bg-panel lg:hidden" data-docs-menu>
-          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-semibold text-text [&::-webkit-details-marker]:hidden">
+        <details class="group rounded-3xl bg-card lg:hidden" data-docs-menu>
+          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
             API documentation
-            <ChevronDown class="size-5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown class="size-5 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <nav aria-label="API documentation" class="border-t border-line px-2 py-4"><NavTree current={path} /></nav>
+          <nav aria-label="API documentation" class="border-t border-border px-2 py-4"><NavTree current={path} /></nav>
         </details>
         <nav aria-label="API documentation" class="hidden max-h-[calc(100dvh-7rem)] overflow-y-auto pr-2 lg:sticky lg:top-24 lg:block">
           <NavTree current={path} />
@@ -47,10 +47,10 @@ const crumbs = [
 
       <article class="min-w-0">
         <header class:list={[!wide && "max-w-3xl"]}>
-          <h1 class="display text-5xl sm:text-6xl">{heading}</h1>
-          {lead && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-text">{lead}</p>}
+          <h1 class="display text-4xl sm:text-5xl">{heading}</h1>
+          {lead && <p class="mt-5 max-w-2xl text-lg leading-relaxed text-foreground">{lead}</p>}
           {updated && (
-            <p class="mt-4 text-sm text-muted">Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time></p>
+            <p class="mt-4 text-sm text-muted-foreground">Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time></p>
           )}
         </header>
         <div class:list={["mt-10", !wide && "max-w-3xl"]}><slot /></div>
@@ -58,11 +58,11 @@ const crumbs = [
 
       {!wide && sections.length > 0 && (
         <nav aria-label="On this page" class="hidden xl:sticky xl:top-24 xl:block xl:self-start">
-          <p class="text-sm font-semibold text-text">On this page</p>
-          <ul class="mt-3 border-l border-line text-sm">
+          <p class="text-sm font-semibold text-foreground">On this page</p>
+          <ul class="mt-3 border-l border-border text-sm">
             {sections.map(({ slug, text }) => (
               <li>
-                <a href={`#${slug}`} data-section class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-muted hover:text-text aria-[current]:border-brand-text aria-[current]:text-text">{text}</a>
+                <a href={`#${slug}`} data-section class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-muted-foreground hover:text-foreground aria-[current]:border-link aria-[current]:text-foreground">{text}</a>
               </li>
             ))}
           </ul>

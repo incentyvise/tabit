@@ -2,13 +2,13 @@
 import { site } from "@/lib/config";
 ---
 
-<copy-address class="mt-3 flex max-w-xl items-center gap-3 rounded-lg border border-line bg-ink py-1.5 pr-1.5 pl-4">
-  <code class="min-w-0 flex-1 py-2 text-[0.9375rem] break-all text-text">{site.mcpUrl}</code>
+<copy-address class="mt-3 flex max-w-xl items-center gap-3 rounded-full border border-field-border bg-field py-1.5 pr-1.5 pl-5">
+  <code class="min-w-0 flex-1 py-2 text-[0.9375rem] break-all text-foreground">{site.mcpUrl}</code>
   <button
     type="button"
     hidden
     aria-label="Copy address"
-    class="min-h-11 min-w-20 shrink-0 cursor-pointer rounded-md bg-raised px-4 text-sm font-semibold text-text transition-colors hover:bg-line"
+    class="min-h-11 min-w-20 shrink-0 cursor-pointer rounded-full bg-quiet px-4 text-sm font-semibold text-quiet-foreground transition-colors hover:bg-quiet/80"
   >
     Copy
   </button>

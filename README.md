@@ -1,8 +1,8 @@
-<img src="apps/pwa/public/icon-512x512.png" alt="Tab It logo" width="96" height="96">
+<img src="apps/pwa/public/icon-512x512.png" alt="Tab logo" width="96" height="96">
 
-# Tab It: free, open source Splitwise alternative
+# Tab: free, open source Splitwise alternative
 
-**Tab It is a free, open source app for splitting expenses with friends, roommates, partners and travel groups.** It tracks who paid, who owes whom and the fewest payments needed to settle up. There are no ads, no daily expense limit and no paid tier. Use the free hosted version at [tabit.in](https://tabit.in), or self-host it with Docker.
+**Tab is a free, open source app for splitting expenses with friends, roommates, partners and travel groups.** It tracks who paid, who owes whom and the fewest payments needed to settle up. There are no ads, no daily expense limit and no paid tier. Use the free hosted version at [tabit.in](https://tabit.in), or self-host it with Docker.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Hosted: tabit.in](https://img.shields.io/badge/hosted-tabit.in-2ea44f.svg)](https://tabit.in)
@@ -11,14 +11,14 @@
 [Open the app](https://app.tabit.in) · [Website](https://tabit.in) · [Compare alternatives](https://tabit.in/splitwise-alternative) · [Guides](https://tabit.in/guides) · [Self-host](#self-hosting-with-docker-compose) · [Support the project](https://tabit.in/support)
 
 <p>
-  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense in Tab It, split three ways" width="32%">
-  <img src="apps/web/src/assets/app/tab.png" alt="A Tab It group tab with balances, a spending chart and recent expenses" width="32%">
-  <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up in Tab It" width="32%">
+  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense in Tab, split three ways" width="32%">
+  <img src="apps/web/src/assets/app/tab.png" alt="A group in Tab with balances, a spending chart and recent expenses" width="32%">
+  <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up in Tab" width="32%">
 </p>
 
 ## Sponsors
 
-Tab It is free to use thanks to its sponsors:
+Tab is free to use thanks to its sponsors:
 
 <table>
   <tr>
@@ -33,25 +33,25 @@ Tab It is free to use thanks to its sponsors:
   </tr>
 </table>
 
-Want to sponsor Tab It? See [tabit.in/support](https://tabit.in/support).
+Want to sponsor Tab? See [tabit.in/support](https://tabit.in/support).
 
 ## Contents
 
-- [What is Tab It?](#what-is-tab-it)
+- [What is Tab?](#what-is-tab)
 - [Features](#features)
-- [Tab It vs Splitwise and other apps](#tab-it-vs-splitwise-and-other-apps)
-- [Use Tab It from AI apps (MCP)](#use-tab-it-from-ai-apps-mcp)
+- [Tab vs Splitwise and other apps](#tab-vs-splitwise-and-other-apps)
+- [Use Tab from AI apps (MCP)](#use-tab-from-ai-apps-mcp)
 - [Self-hosting with Docker Compose](#self-hosting-with-docker-compose)
 - [Local development](#local-development)
 - [Architecture and tech stack](#architecture-and-tech-stack)
 - [FAQ](#faq)
 - [Contributing](#contributing) · [License](#license)
 
-## What is Tab It?
+## What is Tab?
 
-Tab It is a shared expense tracker, like Splitwise or Tricount, released as open source under the AGPL-3.0 license. You add an expense, choose who paid and how to split it, and Tab It keeps a running balance between everyone. It works for one-on-one tabs and groups, in any currency, and installs as an app on iPhone, Android and desktop from the browser.
+Tab is a shared expense tracker, like Splitwise or Tricount, released as open source under the AGPL-3.0 license. You add an expense, choose who paid and how to split it, and Tab keeps a running balance between everyone. It works for one-on-one tabs and groups, in any currency, and installs as an app on iPhone, Android and desktop from the browser.
 
-Why it exists: commercial splitting apps can change the rules at any time. Free tiers get daily caps, features move behind subscriptions, and years of expense history become leverage. Tab It is built so that can't happen:
+Why it exists: commercial splitting apps can change the rules at any time. Free tiers get daily caps, features move behind subscriptions, and years of expense history become leverage. Tab is built so that can't happen:
 
 - **Free with no limits.** Unlimited expenses, tabs and friends. No ads. The hosted version at [tabit.in](https://tabit.in) is funded by optional [donations](https://tabit.in/support).
 - **Your data, your server.** Self-host it and your expenses never leave your infrastructure.
@@ -85,7 +85,7 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 ### AI
 
 - Add expenses by typing or speaking ("Alex paid 30 for pizza in Roomies"), including uneven splits, dates and currencies. You check the result before it saves
-- [MCP server](#use-tab-it-from-ai-apps-mcp) so Claude, ChatGPT, Cursor and other AI apps can read and manage your tabs
+- [MCP server](#use-tab-from-ai-apps-mcp) so Claude, ChatGPT, Cursor and other AI apps can read and manage your tabs
 
 ### App and privacy
 
@@ -94,13 +94,13 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 - Cached data on the device, and changes made offline are sent when the connection returns
 - Passwordless sign-in with a one-time email code
 - Self-hostable, with an admin console for your instance
-- Export all your data at any time (profile → **Download my data**): a ZIP with a complete JSON file and a Splitwise-format CSV per tab, which imports back into Tab It or any app that reads Splitwise files. One tab can be exported as CSV from its Manage page. See the [export guide](https://tabit.in/guides/export-your-data)
+- Export all your data at any time (profile → **Download my data**): a ZIP with a complete JSON file and a Splitwise-format CSV per tab, which imports back into Tab or any app that reads Splitwise files. One tab can be exported as CSV from its Manage page. See the [export guide](https://tabit.in/guides/export-your-data)
 
 **Not yet:** receipt scanning, native app store apps, sending money inside the app.
 
-## Tab It vs Splitwise and other apps
+## Tab vs Splitwise and other apps
 
-| | Tab It | Splitwise free | Splitwise Pro | Tricount | Spliit |
+| | Tab | Splitwise free | Splitwise Pro | Tricount | Spliit |
 | --- | --- | --- | --- | --- | --- |
 | Price | Free | Free | About $40/year (US) | Free | Free |
 | Unlimited expenses | Yes | 4 a day | Yes | Yes | Yes |
@@ -110,7 +110,7 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 | Spending charts | Yes | No | Yes | | |
 | Recurring expenses | Yes | Yes | Yes | Added by hand | Beta |
 | Imports Splitwise | Yes | | | Yes | No |
-| Receipt scanning | No | No | Yes | | Beta |
+| Receipt scanning | No | US and UK | Yes | | Beta |
 | App store apps | Installs from browser | Yes | Yes | Yes | iPhone |
 | Open source | Yes (AGPL-3.0) | No | No | No | Yes (MIT) |
 | Self-hostable | Yes | No | No | No | Yes |
@@ -122,9 +122,9 @@ Blank cells: the app's own pages don't say. Checked against each app's help page
 - [Splitwise's free limit explained](https://tabit.in/guides/splitwise-free-limit) · [What Splitwise Pro costs](https://tabit.in/guides/splitwise-pro-cost)
 - [Tricount vs Splitwise](https://tabit.in/compare/tricount-vs-splitwise) · [Venmo Groups vs Splitwise](https://tabit.in/compare/venmo-groups-vs-splitwise)
 
-## Use Tab It from AI apps (MCP)
+## Use Tab from AI apps (MCP)
 
-Tab It ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<API URL>/mcp` (hosted: `https://api.tabit.in/mcp`). Add it as a custom connector and sign in with your Tab It account when asked:
+Tab ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<API URL>/mcp` (hosted: `https://api.tabit.in/mcp`). Add it as a custom connector and sign in with your Tab account when asked:
 
 - **Claude (claude.ai / Desktop):** Settings → Connectors → Add custom connector → paste the URL.
 - **Claude Code:** `claude mcp add --transport http tab https://api.tabit.in/mcp`, then run `/mcp` to sign in.
@@ -138,7 +138,7 @@ Under the hood: Better Auth's `@better-auth/mcp` plugin makes the API an OAuth 2
 
 ## Self-hosting with Docker Compose
 
-Tab It runs as three containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api** (which also runs the background jobs), **pwa** and **admin**. You bring PostgreSQL; nothing else.
+Tab runs as three containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api** (which also runs the background jobs), **pwa** and **admin**. You bring PostgreSQL; nothing else.
 
 ### Requirements
 
@@ -362,33 +362,33 @@ Business logic lives in the services layer and database access in the data layer
 
 ## FAQ
 
-### Is Tab It really free?
+### Is Tab really free?
 
 Yes. The hosted version at [tabit.in](https://tabit.in) has no paid plan, no ads and no limit on expenses, tabs or friends. It's paid for by optional donations. Self-hosting is free too; you pay only for your own server.
 
-### Is Tab It a good Splitwise alternative?
+### Is Tab a good Splitwise alternative?
 
-It covers what most people use Splitwise for: group and one-on-one balances, uneven splits, recurring bills, multiple currencies and simplified debts. Features that need Splitwise Pro, such as currency conversion, search and charts, are free in Tab It. It doesn't scan receipts and isn't in the app stores (it installs from the browser instead). See the [full comparison](https://tabit.in/splitwise-alternative).
+It covers what most people use Splitwise for: group and one-on-one balances, uneven splits, recurring bills, multiple currencies and simplified debts. Features that need Splitwise Pro, such as currency conversion, search and charts, are free in Tab. It doesn't scan receipts and isn't in the app stores (it installs from the browser instead). See the [full comparison](https://tabit.in/splitwise-alternative).
 
 ### Can I move my data from Splitwise?
 
-Yes. Export a CSV from Splitwise and import it in Tab It. Friends who haven't signed up come in as placeholders, and you can merge them into their accounts once they join. [Step-by-step guide](https://tabit.in/guides/import-from-splitwise).
+Yes. Export a CSV from Splitwise and import it in Tab. Friends who haven't signed up come in as placeholders, and you can merge them into their accounts once they join. [Step-by-step guide](https://tabit.in/guides/import-from-splitwise).
 
-### Is there a Tab It app for iPhone or Android?
+### Is there a Tab app for iPhone or Android?
 
-Tab It is a progressive web app. Open [app.tabit.in](https://app.tabit.in) in Safari or Chrome and choose "Add to Home Screen" or "Install". It then runs full screen with push notifications, like a store app.
+Tab is a progressive web app. Open [app.tabit.in](https://app.tabit.in) in Safari or Chrome and choose "Add to Home Screen" or "Install". It then runs full screen with push notifications, like a store app.
 
-### Can I self-host Tab It?
+### Can I self-host Tab?
 
 Yes. It runs on Docker Compose with PostgreSQL; follow [Self-hosting with Docker Compose](#self-hosting-with-docker-compose). Your instance includes the MCP server and admin console.
 
-### Does Tab It work with ChatGPT or Claude?
+### Does Tab work with ChatGPT or Claude?
 
-Yes, through its [MCP server](#use-tab-it-from-ai-apps-mcp). Connect it once and you can add expenses, total up spending and check who owes whom by asking.
+Yes, through its [MCP server](#use-tab-from-ai-apps-mcp). Connect it once and you can add expenses, total up spending and check who owes whom by asking.
 
-### Are there open source alternatives to Tab It?
+### Are there open source alternatives to Tab?
 
-Yes: Spliit, SplitPro, IHateMoney and Cospend. Tab It is the one that imports Splitwise history and has accounts, recurring bills and an MCP server. [Comparison of open source Splitwise alternatives](https://tabit.in/open-source-splitwise-alternative).
+Yes: Spliit, SplitPro, IHateMoney and Cospend. Tab is the one that imports Splitwise history and has accounts, recurring bills and an MCP server. [Comparison of open source Splitwise alternatives](https://tabit.in/open-source-splitwise-alternative).
 
 ## Contributing
 
@@ -396,13 +396,13 @@ Contributions are welcome. Open an [issue](https://github.com/incentyvise/tabit/
 
 ## Shoutouts
 
-Tab It and related projects (Snitchfeed, Conncord) are built with and deployed using these tools:
+Tab and related projects (Snitchfeed, Conncord) are built with and deployed using these tools:
 
 - [SigNoz](https://signoz.io): open source observability, with logs, traces and metrics in one place
 - [Dokploy](https://dokploy.com): self-hosted PaaS for deploying apps with Docker Compose
 
 ## License
 
-Tab It is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You're free to use, self-host, modify and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.
+Tab is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You're free to use, self-host, modify and redistribute it. If you run a modified version as a network service, you must make your modified source available to its users under the same license.
 
 Created by [Parth Koshti](https://parthkoshti.com).

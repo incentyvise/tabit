@@ -10,17 +10,17 @@ const { posts } = Astro.props;
 ---
 
 <!-- Rows like the expenses in a tab: date, what it was, how much (of your time). -->
-<ul class="divide-y divide-line border-y border-line">
+<ul class="overflow-hidden rounded-4xl bg-card divide-y divide-white/8">
   {posts.map((post) => (
-    <li class="group relative grid gap-x-8 gap-y-2 py-7 md:grid-cols-[10rem_1fr_6rem] md:items-baseline">
-      <time datetime={isoDate(post.data.date)} class="text-sm text-muted">{formatDate(post.data.date)}</time>
+    <li class="group relative px-5 transition-colors hover:bg-white/3 sm:px-7 grid gap-x-8 gap-y-2 py-7 md:grid-cols-[10rem_1fr_6rem] md:items-baseline">
+      <time datetime={isoDate(post.data.date)} class="text-sm text-muted-foreground">{formatDate(post.data.date)}</time>
       <div>
         <h3 class="text-xl font-semibold sm:text-2xl">
-          <a href={`/blog/${post.id}`} class="group-hover:text-brand-text after:absolute after:inset-0">{post.data.title}</a>
+          <a href={`/blog/${post.id}`} class="group-hover:text-link after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:rounded-4xl focus-visible:after:outline-link">{post.data.title}</a>
         </h3>
         <p class="mt-2 max-w-2xl leading-relaxed">{post.data.description}</p>
       </div>
-      <p class="text-sm text-muted md:text-right">{readingMinutes(post)} min read</p>
+      <p class="text-sm text-muted-foreground md:text-right">{readingMinutes(post)} min read</p>
     </li>
   ))}
 </ul>

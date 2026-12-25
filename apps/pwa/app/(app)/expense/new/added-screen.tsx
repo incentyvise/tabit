@@ -53,7 +53,7 @@ export function AddedScreen({
           <span className="mx-auto mb-5 mt-3.5 grid size-[92px] place-items-center rounded-full bg-white text-primary duration-300 animate-in zoom-in-50">
             <Check size={44} strokeWidth={2.5} />
           </span>
-          <p className="text-[#e6e8ff]">Added to {tabNames.join(" and ")}</p>
+          <p className="text-primary-label">Added to {tabNames.join(" and ")}</p>
           <h1 className="text-balance break-words font-display text-[28px] font-semibold leading-tight">
             {single
               ? `${single.entered.description}, ${formatAmount(single.entered.amount, single.entered.currency)}`
@@ -80,7 +80,7 @@ export function AddedScreen({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{a.entered.description}</span>
                     {tabNames.length > 1 && (
-                      <span className="block truncate text-sm text-[#e6e8ff]">{a.tabName}</span>
+                      <span className="block truncate text-sm text-primary-label">{a.tabName}</span>
                     )}
                   </span>
                   <span className="shrink-0 font-semibold">

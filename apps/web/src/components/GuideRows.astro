@@ -7,14 +7,14 @@ const { items } = Astro.props;
 ---
 
 <!-- Rows like the expenses in a tab, with the short answer where the amount would be. -->
-<ul class="divide-y divide-line border-y border-line">
+<ul class="overflow-hidden rounded-4xl bg-card divide-y divide-white/8">
   {items.map(({ path, name, short, description }) => (
-    <li class="group relative grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[1fr_auto] sm:items-baseline">
+    <li class="group relative px-5 transition-colors hover:bg-white/3 sm:px-7 grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[1fr_auto] sm:items-baseline">
       <h3 class="text-lg font-semibold sm:text-xl">
-        <a href={path} class="group-hover:text-brand-text after:absolute after:inset-0">{name}</a>
+        <a href={path} class="group-hover:text-link after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:rounded-4xl focus-visible:after:outline-link">{name}</a>
       </h3>
-      <p class="font-medium text-brand-text sm:text-right sm:text-text">{short}</p>
-      <p class="mt-1 max-w-xl text-[0.9375rem] leading-relaxed text-muted sm:col-span-2">{description}</p>
+      <p class="font-medium text-link sm:text-right sm:text-foreground">{short}</p>
+      <p class="mt-1 max-w-xl text-[0.9375rem] leading-relaxed text-muted-foreground sm:col-span-2">{description}</p>
     </li>
   ))}
 </ul>
