@@ -17,6 +17,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedTabsIndexRouteImport } from './routes/_authenticated/tabs/index'
@@ -84,6 +85,11 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AuthenticatedIndexRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/expense/new': typeof AuthenticatedExpenseNewRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/activity'
     | '/onboarding'
+    | '/search'
     | '/oauth/consent'
     | '/expense/new'
     | '/friends/add-by-qr'
@@ -404,6 +414,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/activity'
     | '/onboarding'
+    | '/search'
     | '/oauth/consent'
     | '/'
     | '/expense/new'
@@ -442,6 +453,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/_authenticated/activity'
     | '/_authenticated/onboarding'
+    | '/_authenticated/search'
     | '/oauth/consent'
     | '/_authenticated/'
     | '/_authenticated/expense/new'
@@ -539,6 +551,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
@@ -742,6 +761,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedExpenseNewRoute: typeof AuthenticatedExpenseNewRoute
   AuthenticatedFriendsAddByQrRoute: typeof AuthenticatedFriendsAddByQrRoute
@@ -774,6 +794,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedExpenseNewRoute: AuthenticatedExpenseNewRoute,
   AuthenticatedFriendsAddByQrRoute: AuthenticatedFriendsAddByQrRoute,

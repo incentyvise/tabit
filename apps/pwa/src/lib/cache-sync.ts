@@ -35,6 +35,7 @@ export function applyApiChange(
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.tabs }),
         queryClient.invalidateQueries({ queryKey: queryKeys.activity }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.search }),
       ]);
     case "membership":
       return Promise.all([
@@ -54,11 +55,14 @@ export function applyApiChange(
         queryClient.removeQueries({
           queryKey: queryKeys.recurringExpense(change.ruleId),
         });
-        return Promise.resolve();
+        return queryClient.invalidateQueries({ queryKey: queryKeys.search });
       }
-      return queryClient.invalidateQueries({
-        queryKey: queryKeys.recurringExpense(change.ruleId),
-      });
+      return Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.recurringExpense(change.ruleId),
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.search }),
+      ]);
     case "preferences":
       return queryClient.invalidateQueries({
         queryKey: queryKeys.preferences,
@@ -66,7 +70,9 @@ export function applyApiChange(
     case "profile":
       // Names, default currency and timezone show up almost everywhere.
       return queryClient.invalidateQueries({
-        predicate: (q) => !NON_PERSISTED_KEY_ROOTS.has(q.queryKey[0]),
+        predicate: (q) =>
+          q.queryKey[0] === queryKeys.search[0] ||
+          !NON_PERSISTED_KEY_ROOTS.has(q.queryKey[0]),
       });
   }
 }

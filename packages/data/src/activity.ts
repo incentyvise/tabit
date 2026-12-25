@@ -11,6 +11,7 @@ import {
 } from "db";
 import { and, desc, eq, inArray, ne, sql, or } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
+import { entrySearchConditions, searchWords } from "./search.js";
 import { tab } from "./tab.js";
 
 const splitParticipant = alias(tabParticipant, "split_participant");
@@ -94,6 +95,8 @@ export type ActivityItem =
 export type GetActivityForUserOptions = {
   limit?: number;
   offset?: number;
+  /** Only entries that match every word (see entrySearchConditions). */
+  search?: string;
 };
 
 export type GetActivityForUserResult = {
@@ -166,6 +169,29 @@ export const activity = {
       return paginate ? { items: [], total: 0 } : [];
     }
 
+    const search = typeof options === "object" ? options.search : undefined;
+    const words = searchWords(search ?? "");
+    if (search !== undefined && words.length === 0) {
+      return paginate ? { items: [], total: 0 } : [];
+    }
+    const match = entrySearchConditions(
+      words,
+      tabRows.map((t) => {
+        const other = directOtherByTabId.get(t.id);
+        return {
+          id: t.id,
+          text: t.isDirect ? `${other?.name ?? ""} ${other?.username ?? ""}` : t.name,
+        };
+      }),
+    );
+    const expenseWhere = and(inArray(expense.tabId, tabIds), match.expense);
+    const settlementWhere = and(inArray(settlement.tabId, tabIds), match.settlement);
+    const eventWhere = and(
+      inArray(tabEvent.tabId, tabIds),
+      eq(tabEvent.type, "placeholder_merged"),
+      match.event,
+    );
+
     const expenseUnion = db
       .select({
         kind: sql<string>`'expense'`.as("kind"),
@@ -173,7 +199,7 @@ export const activity = {
         sortAt: sql`${expense.expenseDate}`.as("sortAt"),
       })
       .from(expense)
-      .where(inArray(expense.tabId, tabIds));
+      .where(expenseWhere);
 
     const settlementUnion = db
       .select({
@@ -182,7 +208,7 @@ export const activity = {
         sortAt: sql`${settlement.settlementDate}`.as("sortAt"),
       })
       .from(settlement)
-      .where(inArray(settlement.tabId, tabIds));
+      .where(settlementWhere);
 
     const tabEventUnion =
       tabIds.length > 0
@@ -193,19 +219,14 @@ export const activity = {
               sortAt: sql`${tabEvent.createdAt}`.as("sortAt"),
             })
             .from(tabEvent)
-            .where(
-              and(
-                inArray(tabEvent.tabId, tabIds),
-                eq(tabEvent.type, "placeholder_merged"),
-              ),
-            )
+            .where(eventWhere)
         : null;
 
     const combined = tabEventUnion
       ? unionAll(unionAll(expenseUnion, settlementUnion), tabEventUnion)
       : unionAll(expenseUnion, settlementUnion);
     const orderedQuery = combined
-      .orderBy(desc(sql`"sortAt"`))
+      .orderBy(desc(sql`"sortAt"`), sql`"id"`)
       .limit(limit)
       .offset(offset);
 
@@ -215,21 +236,16 @@ export const activity = {
             db
               .select({ count: sql<number>`count(*)::int` })
               .from(expense)
-              .where(inArray(expense.tabId, tabIds)),
+              .where(expenseWhere),
             db
               .select({ count: sql<number>`count(*)::int` })
               .from(settlement)
-              .where(inArray(settlement.tabId, tabIds)),
+              .where(settlementWhere),
             tabIds.length > 0
               ? db
                   .select({ count: sql<number>`count(*)::int` })
                   .from(tabEvent)
-                  .where(
-                    and(
-                      inArray(tabEvent.tabId, tabIds),
-                      eq(tabEvent.type, "placeholder_merged"),
-                    ),
-                  )
+                  .where(eventWhere)
               : Promise.resolve([{ count: 0 }]),
           ]).then(([e, s, te]) => (e[0]?.count ?? 0) + (s[0]?.count ?? 0) + (te[0]?.count ?? 0))
         : Promise.resolve(0),

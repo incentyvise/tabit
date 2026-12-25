@@ -44,6 +44,12 @@ export function formatEntryDate(input: Date | string): string {
   return formatRelativeCalendarDate(toEntryDate(input));
 }
 
+/** `23 Dec`, with the year when it isn't this one. For tight lines. */
+export function formatShortEntryDate(input: Date | string): string {
+  const date = toEntryDate(input);
+  return format(date, date.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yyyy");
+}
+
 /** Always `Jan 2, 2026` (no relative wording). */
 export function formatAbsoluteDate(
   input: Date | string | number | null | undefined,

@@ -46,6 +46,7 @@ A running list of features in the app.
 - FX works for any supported pair (e.g. AUD expense on an INR tab): the server looks up cached rates by expense date and expense currency; on a miss it fetches from Frankfurter and stores the result so repeat use is fast
 - The API prefetches latest EUR and USD rate maps on startup and once daily (Europe/Berlin) to warm the cache for those bases; other currencies are not prefetched but still convert on first need
 - Filter tab expenses by All, I'm involved, I'm owed, I owe
+- Search everything from the bottom bar (/search): friends, tabs, people in tabs, expenses, payments, amounts, repeating expenses, settings and shortcuts
 - Search tab expenses by description (collapsible search next to the filter; server-side, debounced; results are expenses only)
 - Add expense page (/expense/new) with Write and Form modes; Add in the bottom bar opens it
 - Last used mode (Write or Form) persisted in user preferences

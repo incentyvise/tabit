@@ -5,6 +5,7 @@ import { expensesProcedures } from "./procedures/expenses.js";
 import { fxProcedures } from "./procedures/fx.js";
 import { recurringExpensesProcedures } from "./procedures/recurring-expenses.js";
 import { activityProcedures } from "./procedures/activity.js";
+import { searchProcedures } from "./procedures/search.js";
 import { profileProcedures } from "./procedures/profile.js";
 import { preferencesProcedures } from "./procedures/preferences.js";
 import { usernameProcedures } from "./procedures/username.js";
@@ -23,6 +24,7 @@ export const appRouter = {
   fx: fxProcedures,
   recurringExpenses: recurringExpensesProcedures,
   activity: activityProcedures,
+  search: searchProcedures,
   profile: profileProcedures,
   preferences: preferencesProcedures,
   username: usernameProcedures,

@@ -52,6 +52,8 @@ export const queryKeys = {
   pendingFriendRequests: ["pendingFriendRequests"] as const,
   pendingTabInviteRequests: ["pendingTabInviteRequests"] as const,
   activity: ["activity"] as const,
+  /** Prefix of everything found by the search page. */
+  search: ["search"] as const,
   preferences: ["preferences"] as const,
   friendToken: ["friendToken"] as const,
   connectedApps: ["connectedApps"] as const,
@@ -80,8 +82,9 @@ export const queryKeys = {
   tabInviteToken: (tabId: string) => ["tabInviteToken", tabId] as const,
 };
 
-/** Keys that hold secrets and must never be written to IndexedDB. */
+/** Never written to IndexedDB: secrets, and what someone searched for. */
 export const NON_PERSISTED_KEY_ROOTS = new Set<unknown>([
+  "search",
   "friendToken",
   "invitePreview",
   "tabInviteToken",
@@ -206,6 +209,37 @@ export const activityQuery = () =>
     },
   });
 
+const SEARCH_KEPT_MS = 5 * 60 * 1000;
+
+/** Expenses and payments in all tabs. */
+export const searchEntriesQuery = (query: string) =>
+  infiniteQueryOptions({
+    queryKey: [...queryKeys.search, "entries", query] as const,
+    queryFn: async ({ pageParam }) => {
+      const r = unwrap(await api.search.entries(query, { limit: PAGE_SIZE, offset: pageParam }));
+      return { items: r.items, total: r.total };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
+      return lastPage.items.length > 0 && loaded < lastPage.total ? loaded : undefined;
+    },
+    enabled: query.length > 0,
+    gcTime: SEARCH_KEPT_MS,
+  });
+
+/** People in group tabs, and repeating expenses. */
+export const searchDirectoryQuery = (query: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.search, "directory", query] as const,
+    queryFn: async () => {
+      const { people, repeating } = unwrap(await api.search.directory(query));
+      return { people, repeating };
+    },
+    enabled: query.length > 0,
+    gcTime: SEARCH_KEPT_MS,
+  });
+
 export const expenseQuery = (tabId: string, expenseId: string) =>
   queryOptions({
     queryKey: queryKeys.expense(tabId, expenseId),
@@ -322,6 +356,7 @@ export function invalidateTabData(
     queryKeys.tabs,
     queryKeys.friends,
     queryKeys.activity,
+    queryKeys.search,
     ...(detail?.expenseId
       ? [
           queryKeys.expense(tabId, detail.expenseId),
@@ -349,6 +384,7 @@ export function invalidateMembership(queryClient: QueryClient) {
       queryKeys.pendingFriendRequests,
       queryKeys.pendingTabInviteRequests,
       queryKeys.activity,
+      queryKeys.search,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }

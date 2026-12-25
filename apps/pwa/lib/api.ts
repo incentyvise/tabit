@@ -566,6 +566,13 @@ export const api = {
       call(() => orpcClient.activity.list(options ?? {})),
   },
 
+  search: {
+    entries: (query: string, page: { limit: number; offset: number }) =>
+      call(() => orpcClient.search.entries({ query, ...page })),
+
+    directory: (query: string) => call(() => orpcClient.search.directory({ query })),
+  },
+
   profile: {
     update: (data: {
       name?: string;

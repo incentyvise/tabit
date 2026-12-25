@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
@@ -13,7 +13,6 @@ import {
   QrCode,
   RefreshCw,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RowCard, SettingRow } from "@/components/rows";
@@ -22,12 +21,12 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/user-avatar";
 import { authClient } from "@/lib/auth-client";
-import { downloadExport } from "@/lib/data-export";
-import { Link } from "@/lib/navigation";
+import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
 import { usePushStatus } from "@/lib/push";
 import { connectedAppsQuery } from "@/lib/queries";
 import { signOutAndClear } from "@/lib/session-cache";
 import { useBustCache } from "@/lib/use-bust-cache";
+import { useExportData } from "@/lib/use-export-data";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
 import { isSpeechRecognitionSupported } from "@/lib/use-speech-recognition";
 import {
@@ -52,15 +51,18 @@ export function MePage() {
   const [question, setQuestion] = useState<Question>("logout");
   const [asking, setAsking] = useState(false);
   const [working, setWorking] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const { exporting, exportData } = useExportData();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  async function exportData() {
-    setExporting(true);
-    const error = await downloadExport("/export", "tabit-export.zip");
-    setExporting(false);
-    if (error) toast.error(error);
-    else toast.success("Your data is downloading");
-  }
+  // From search: ask right away, once.
+  const wanted = searchParams.get("ask");
+  useEffect(() => {
+    if (wanted !== "clear" && wanted !== "logout") return;
+    void navigate("/me", { replace: true });
+    ask(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
 
   function ask(next: Question) {
     setQuestion(next);

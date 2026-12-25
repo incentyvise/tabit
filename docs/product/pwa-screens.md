@@ -39,7 +39,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 
 ### Layout
 - `components/screen.tsx`: every page is a `Screen`: header, scrolling body, footer. Footers and the bottom bar take part in the layout instead of floating over it, so they stay right with the iPhone keyboard open and on iOS versions with fixed-position bugs.
-- **Bottom bar** (`app/(app)/components/bottom-navbar.tsx`), only on Home, Activity and You: **Home · Activity · You · [+ Add]**. Every other page has its own footer.
+- **Bottom bar** (`app/(app)/components/bottom-navbar.tsx`), only on Home, Activity, Search and You: **Home · Activity · [+] · Search · You**. Hidden while the keyboard is open. Every other page has its own footer.
 
 | Item | Badge | Meaning |
 | --- | --- | --- |
@@ -164,6 +164,13 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 
 ## 9. Activity
 `/activity` (`app/(app)/activity/page.tsx`): expenses, payments and merges across all tabs, by day. Not shown: edits, reactions, invites, friend events, pokes.
+
+### Search (`/search`, `app/(app)/search/page.tsx`)
+**Search** in the bottom bar opens it with the keyboard up. Every word has to match; accents and capitals don't matter in names and settings.
+- Before typing: recent tabs, and every setting and shortcut.
+- On the device, with each letter: friends (name, username), tabs, waiting requests, settings and shortcuts (`shortcuts.ts`, with other words for them, such as "export"). **Clear saved data** and **Log out** still ask first.
+- From the server, after a pause (`search.directory`, `search.entries`): people in group tabs, repeating expenses, and expenses and payments in all tabs by description, amount, currency, person or tab ("lisbon taxi", "64"), newest first, deleted ones included. Not while offline.
+- Going back from a result shows the same results; the text isn't stored or put in the URL.
 
 ## 10. You
 `/me` (`app/(app)/me/page.tsx`): name, username and **My friend code**, then:

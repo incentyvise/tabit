@@ -140,10 +140,16 @@ body,
   left: 0;
   right: 0;
   height: var(--app-height, 100dvh);
-  padding-top: var(--safe-top);
+  /*
+   * iOS 26+ ignores theme-color and paints the status bar in the colour it finds
+   * about 4px below the top edge, even inside this element. So a coloured panel
+   * starts a little lower (as far as panels are apart), and the bar stays black.
+   */
+  padding-top: calc(var(--safe-top) + 6px);
   /* Landscape notch / Dynamic Island sit on the left or right edge. */
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
+  background-color: var(--background);
 }
 
 :root {
@@ -166,6 +172,11 @@ body,
 /* The keyboard covers the home indicator. */
 html[data-keyboard] {
   --safe-bottom: 0px;
+}
+
+/* Results need the room more than the bar does while typing. */
+html[data-keyboard] .app-bottom-nav {
+  display: none;
 }
 
 /*

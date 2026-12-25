@@ -5,10 +5,10 @@ import { formatAmount, formatCompactAmount } from "@/lib/format-amount";
 import { splitFaces, type HomeTotals, type PersonTotal } from "@/lib/home-balances";
 import { cn } from "@/lib/utils";
 
-/** Fits under a face: no cents from 1,000, "123.4k" from 100,000. */
+/** Fits under a face: no cents from 100, "123.4k" from 100,000. */
 function shortAmount(amount: number, currency: string): string {
   if (amount >= 100_000) return formatCompactAmount(amount, currency);
-  if (amount >= 1000) {
+  if (amount >= 100) {
     return formatAmount(Math.round(amount), currency).replace(/[.,]00$/, "");
   }
   return formatAmount(amount, currency);
@@ -125,7 +125,7 @@ function Side({
   const biggest = people[0]!.amount;
   const restTotal = rest.reduce((sum, p) => sum + p.amount, 0);
   const text = formatAmount(total, currency);
-  const [min, range, row] = owing ? [36, 10, "h-12"] : [38, 16, "h-[58px]"];
+  const [min, range, row] = owing ? [36, 10, "h-12"] : [38, 10, "h-[54px]"];
   const sub = cn("text-[13px]", owing ? "text-negative-label" : "text-[#eceeff]");
 
   return (
