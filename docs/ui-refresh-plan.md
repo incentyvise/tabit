@@ -34,7 +34,7 @@ this plan are those ids. "iPhone notes" in that file explains the iOS limits.
 
 Added to `src/globals.css`: `panel` #4c57b8, `positive-text` #4cb782,
 `positive-strong` #2f8259, `positive-panel` #17362a / label #a9e3c6,
-`negative-text` #f0924a, `negative-panel` #3a2617 / label #ffcfa8, `soft`
+`negative-text` #f0924a, `negative-panel` #3a2152 (was a brown, #3a2617) / label #ffcfa8, `soft`
 #b4bcd0, `quiet` #262b40 / text #d4daf0, `sheet` #141619, `field` #0e1012,
 `danger-panel` #3b1d1f, `danger-strong` #c23d3d. Muted text goes from #8a8f98 to
 #9297a1 for contrast on cards.

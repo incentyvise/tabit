@@ -9,6 +9,8 @@ export const buttonVariant = {
   destructive: "bg-danger-strong text-white hover:bg-danger-strong/90",
   /** On a coloured panel. */
   white: "bg-white text-on-white hover:bg-white/90",
+  /** On a sunny panel. */
+  dark: "bg-background text-white hover:bg-background/85",
   panel: "bg-panel text-white hover:bg-panel/90",
   ghost: "text-soft hover:bg-white/5",
   link: "text-link",

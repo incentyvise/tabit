@@ -44,6 +44,9 @@
   --color-field: var(--field);
   --color-field-border: var(--field-border);
   --color-link: var(--link);
+  --color-sunny: var(--sunny);
+  --color-on-sunny: var(--on-sunny);
+  --color-sunny-label: var(--sunny-label);
   --color-positive-text: var(--positive-text);
   --color-positive-strong: var(--positive-strong);
   --color-positive-panel: var(--positive-panel);

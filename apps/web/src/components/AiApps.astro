@@ -1,6 +1,5 @@
 ---
 import { ArrowUp, Plus } from "@lucide/astro";
-import CopyAddress from "@/components/CopyAddress.astro";
 
 // `tool` is the title the MCP server gives the tool Claude would use.
 const chat = [
@@ -14,26 +13,6 @@ const chat = [
     tool: "Expense totals",
     reply: "€212 across 5 expenses in Roomies. Your share is €53.",
   },
-  {
-    ask: "Remind Sam to pay me back, nicely.",
-    tool: "Remind a friend to pay",
-    reply: "Sent Sam a gentle reminder.",
-  },
-];
-
-const controls = [
-  {
-    title: "You approve each app",
-    description: "See what it can do before you connect it. Disconnect it from your profile any time.",
-  },
-  {
-    title: "Everyone can see what it did",
-    description: "Its changes carry the app's name, and the people involved are notified.",
-  },
-  {
-    title: "It checks for duplicates",
-    description: "If dinner looks like it's already logged, you're asked before it's added again.",
-  },
 ];
 ---
 
@@ -43,28 +22,18 @@ const controls = [
       <div class="min-w-0">
         <h2 class="display text-4xl sm:text-5xl">Run your tabs from Claude or ChatGPT</h2>
         <p class="mt-5 max-w-xl text-lg leading-relaxed">
-          Connect Tab It to the AI app you already use, then ask. It can add a whole trip's expenses at
+          Connect Tab to the AI app you already use, then ask. It can add a whole trip's expenses at
           once, total up your spending, work out who pays whom, and record the payment. It's free, like
           everything else.
         </p>
 
-        <p class="mt-9 font-semibold text-foreground">Add this address as a custom connector</p>
-        <CopyAddress />
-
-        <dl class="mt-6 max-w-xl space-y-4 leading-relaxed">
-          <div>
-            <dt class="font-semibold text-foreground">Claude</dt>
-            <dd>Open Customize, then Connectors, and add a custom connector.</dd>
-          </div>
-          <div>
-            <dt class="font-semibold text-foreground">ChatGPT, Cursor, VS Code and others</dt>
-            <dd>Add a custom or remote MCP server in settings. Some plans limit what it can change.</dd>
-          </div>
-        </dl>
-        <p class="mt-7"><a class="link font-semibold" href="/mcp">Setup steps and example prompts</a></p>
+        <p class="mt-4 max-w-xl text-lg leading-relaxed">
+          You approve each app first, and everyone can see what it changed.
+        </p>
+        <p class="mt-7"><a class="link font-semibold" href="/mcp">How to connect it</a></p>
       </div>
 
-      <figure class="claude overflow-hidden rounded-[2rem]" aria-label="Example conversation in Claude, connected to Tab It">
+      <figure class="claude overflow-hidden rounded-[2rem]" aria-label="Example conversation in Claude, connected to Tab">
         <ol class="space-y-7 px-4 pt-5 pb-7 sm:px-6 sm:pt-6">
           {chat.map(({ ask, tool, reply }) => (
             <li>
@@ -91,14 +60,6 @@ const controls = [
       </figure>
     </div>
 
-    <dl class="mt-14 grid gap-3 md:grid-cols-3">
-      {controls.map(({ title, description }) => (
-        <div class="rounded-4xl bg-card p-6">
-          <dt class="font-semibold text-foreground">{title}</dt>
-          <dd class="mt-1 leading-relaxed">{description}</dd>
-        </div>
-      ))}
-    </dl>
   </div>
 </section>
 

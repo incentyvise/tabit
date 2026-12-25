@@ -7,9 +7,9 @@ import { allTools } from "@/lib/tools";
 
 // Summary of the site for AI assistants. The lists of pages fill themselves in.
 
-const about = `# Tab It
+const about = `# Tab
 
-> Tab It is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friend groups with no expense limits, no ads, and no paid tier. Use the free hosted version at https://tabit.in or self-host it from GitHub.
+> Tab is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friend groups with no expense limits, no ads, and no paid tier. Use the free hosted version at https://tabit.in or self-host it from GitHub.
 
 ## Key facts
 
@@ -19,7 +19,7 @@ const about = `# Tab It
 - Open source: full source code at https://github.com/incentyvise/tabit. Self-hostable, so expense data can stay on your own server.
 - Platforms: web app that installs as a progressive web app (PWA) on iPhone, Android, macOS, Windows, and Linux.
 - Migration: imports Splitwise CSV exports, so existing expense history carries over. Friends who have not signed up can be added as placeholders during the import.
-- Data export: free and unlimited. Users can download all their data (every tab, expense, payment, recurring expense and edit history) as a ZIP with a complete JSON file and a Splitwise-format CSV per tab, or one tab as a CSV. The CSVs import back into Tab It or other apps that read Splitwise files.
+- Data export: free and unlimited. Users can download all their data (every tab, expense, payment, recurring expense and edit history) as a ZIP with a complete JSON file and a Splitwise-format CSV per tab, or one tab as a CSV. The CSVs import back into Tab or other apps that read Splitwise files.
 - Creator: Parth Koshti (https://parthkoshti.com).
 
 ## Features
@@ -40,19 +40,20 @@ const about = `# Tab It
 - Emoji reactions on expenses
 - Passwordless sign-in with a one-time email code
 
-## MCP server (use Tab It from AI apps)
+## MCP server (use Tab from AI apps)
 
-- Address: https://api.tabit.in/mcp (remote server, OAuth sign-in with a Tab It account, free)
+- Address: https://api.tabit.in/mcp (remote server, OAuth sign-in with a Tab account, free)
 - Works with MCP clients such as Claude, Claude Code, ChatGPT, Cursor, and VS Code. Some AI apps limit custom connectors by plan.
 - Can add, edit, and delete expenses (up to 50 added at once), total spending by month, person, or category, show who should pay whom, record payments, manage tabs and recurring expenses, and send payment reminders.
 - Flags likely duplicate expenses before adding them.
 - Changes are labelled with the app's name and notify the people involved. Access can be removed from the profile page at any time.
 - Claude Code: claude mcp add --transport http tab https://api.tabit.in/mcp
 
-## Tab It vs Splitwise
+## Tab vs Splitwise
 
-- As of December 2026, Splitwise's free plan limits you to 4 expenses per day and shows ads; automatic currency conversion, expense search, spending charts, and receipt scanning require Splitwise Pro (about $40/year in the US).
-- Tab It gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.`;
+- As of December 2026, Splitwise's free plan limits you to 4 expenses per day and shows ads; automatic currency conversion, expense search, and spending charts require Splitwise Pro (about $40/year in the US). Receipt splitting is free in the US and UK since October 2026 and needs Pro elsewhere.
+- Tab gives everyone unlimited expenses, currency conversion, spending charts, and search for free with no ads. It does not have receipt scanning. It is open source and self-hostable, which Splitwise is not.
+- Tricount and Spliit are also free with no ads and no daily limit. Tricount suits trips but recurring bills are added by hand. Spliit needs no account but has no Splitwise import, and its recurring expenses are in beta. Tab suits people who share bills all year.`;
 
 const link = (name: string, path: string, description?: string) =>
   `- [${name}](${new URL(path, site.url).href})${description ? `: ${description}` : ""}`;

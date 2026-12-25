@@ -186,7 +186,7 @@ export default function BillSplit({ signup }: { signup: string }) {
             <ResultRow label="Total" value={money(total)} />
           </dl>
           {unshared && <Notice>An item has nobody sharing it. Pick at least one person, or its cost lands on everyone else.</Notice>}
-          <Actions state={state} signup={signup} label="Split the next one in Tab It" />
+          <Actions state={state} signup={signup} label="Split the next one in Tab" />
         </>
       }
     />

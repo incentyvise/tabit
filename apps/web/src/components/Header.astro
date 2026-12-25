@@ -1,61 +1,208 @@
 ---
-import { Menu } from "@lucide/astro";
+import { ArrowRight, ChevronDown, Menu, Star, X } from "@lucide/astro";
 import Button from "@/components/Button.astro";
+import NavLink from "@/components/NavLink.astro";
 import Wordmark from "@/components/Wordmark.astro";
 import { signupUrl, site } from "@/lib/config";
+import { githubStars } from "@/lib/github";
+import { currentMenu, getNavMenus } from "@/lib/nav";
 
-const links = [
-  { label: "Features", href: "/#features" },
-  { label: "Compare", href: "/splitwise-alternative" },
-  { label: "Guides", href: "/guides" },
-  { label: "Tools", href: "/tools" },
-  { label: "AI apps", href: "/mcp" },
-  { label: "API", href: "/docs/api" },
-  { label: "Blog", href: "/blog" },
-  { label: "GitHub", href: site.githubUrl },
-];
+// Built pages are files, so their path ends in .html.
+const path = Astro.url.pathname.replace(/(\.html|\/)$/, "");
+const menus = await getNavMenus();
+const current = currentMenu(menus, path);
+
+const stars = await githubStars();
+const starCount = stars === undefined ? undefined : new Intl.NumberFormat("en", { notation: "compact" }).format(stars);
+const githubMark =
+  "M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.11-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z";
 ---
 
-<header class="sticky top-0 z-20 bg-background">
-  <div class="wrap flex h-16 items-center gap-6">
-    <a href="/" class="inline-flex min-h-11 shrink-0 items-center text-foreground" aria-label="Tab It home">
-      <Wordmark class="h-6 w-auto" />
+{/* Only the island takes clicks, so the page beside it stays usable. An open mobile menu dims the page instead. */}
+<header class="pointer-events-none sticky top-0 z-20 px-2 pt-2 before:pointer-events-auto before:fixed before:inset-0 before:hidden before:bg-black/60 has-[[data-menu][open]]:before:block sm:px-3 sm:pt-4 lg:before:hidden!">
+  {/* As wide as the page's text plus its padding, so the logo lines up with the headlines. */}
+  <div class="pointer-events-auto relative mx-auto flex h-16 max-w-6xl items-center justify-between rounded-full border border-white/10 bg-card/85 pr-2.5 pl-5 shadow-lg shadow-black/40 backdrop-blur-xl sm:pl-6 lg:grid lg:grid-cols-[1fr_auto_1fr] xl:pl-8">
+    <a href="/" class="inline-flex min-h-11 shrink-0 items-center justify-self-start text-foreground" aria-label="Tab home">
+      <Wordmark class="h-6.5 w-auto" />
     </a>
 
-    <nav aria-label="Main" class="hidden lg:block">
-      <ul class="flex gap-6 text-sm font-medium text-soft">
-        {links.map(({ label, href }) => (
-          <li><a href={href} class="inline-flex min-h-10 items-center hover:text-foreground">{label}</a></li>
+    <nav aria-label="Main" class="hidden lg:block" data-nav>
+      <ul class="flex gap-1">
+        {menus.map((menu, i) => (
+          <li>
+            <button
+              type="button"
+              aria-expanded="false"
+              aria-controls={`nav-${i}`}
+              class:list={[
+                "group inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full pr-3 pl-4 text-[0.9375rem] font-medium transition-colors hover:text-foreground aria-expanded:bg-white/10 aria-expanded:text-foreground",
+                menu === current ? "bg-white/5 text-foreground" : "text-soft",
+              ]}
+            >
+              {menu.label}
+              <ChevronDown class="size-4 opacity-60 transition-transform duration-200 group-aria-expanded:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </button>
+            {/* Every panel opens in the same place, so moving along the bar doesn't make it jump. */}
+            <div
+              id={`nav-${i}`}
+              hidden
+              class="absolute top-full left-1/2 mt-2 max-h-[calc(100dvh-7rem)] w-[42rem] -translate-x-1/2 overflow-y-auto rounded-4xl border border-white/10 bg-card p-3 shadow-2xl shadow-black/60 transition-[opacity,translate] duration-150 motion-safe:starting:-translate-y-1 motion-safe:starting:opacity-0"
+            >
+              <div class:list={["grid gap-x-2", menu.featured || menu.sections.length > 1 ? "grid-cols-2" : ""]}>
+                {menu.featured && (
+                  <a href={menu.featured.href} class="group/card flex flex-col justify-end rounded-3xl bg-primary p-5 text-white -outline-offset-4 outline-white transition-colors hover:bg-panel">
+                    <span class="display text-2xl">{menu.featured.label}</span>
+                    <span class="mt-2 flex items-center justify-between gap-3 text-[0.9375rem]">
+                      {menu.featured.help}
+                      <ArrowRight class="size-5 shrink-0 transition-transform group-hover/card:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </a>
+                )}
+                {menu.sections.map(({ title, items }) => (
+                  <div>
+                    {title && <p class="px-3 pt-2 pb-1.5 text-sm font-medium text-muted-foreground">{title}</p>}
+                    <ul class:list={["grid gap-1", !menu.featured && menu.sections.length === 1 && "grid-cols-2"]}>
+                      {items.map((item) => <li><NavLink item={item} current={item.href === path} /></li>)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              {menu.all && (
+                <a
+                  href={menu.all.href}
+                  aria-current={menu.all.href === path ? "page" : undefined}
+                  class="mt-2 flex h-11 items-center justify-between rounded-2xl bg-white/5 px-4 text-[0.9375rem] font-semibold text-foreground -outline-offset-2 transition-colors hover:bg-white/10"
+                >
+                  {menu.all.label}
+                  <ArrowRight class="size-4" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </li>
         ))}
       </ul>
     </nav>
 
-    <div class="ml-auto flex items-center gap-2">
-      <a href={site.appUrl} class="hidden min-h-11 items-center px-3 text-sm font-medium text-soft hover:text-foreground sm:inline-flex">
+    <div class="flex items-center gap-1 justify-self-end">
+      <a
+        href={site.githubUrl}
+        class="hidden h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-soft transition-colors hover:bg-white/5 hover:text-foreground lg:inline-flex"
+      >
+        <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d={githubMark} /></svg>
+        <span class="sr-only">GitHub</span>
+        {starCount && (
+          <span class="inline-flex items-center gap-1 tabular-nums">
+            <Star class="size-3.5 fill-current" aria-hidden="true" />{starCount}<span class="sr-only"> stars</span>
+          </span>
+        )}
+      </a>
+      <a
+        href={site.appUrl}
+        class="hidden h-10 items-center rounded-full px-3 text-[0.9375rem] whitespace-nowrap xl:px-4 font-medium text-soft transition-colors hover:bg-white/5 hover:text-foreground sm:inline-flex"
+      >
         Sign in
       </a>
-      <Button href={signupUrl("landing-nav")} size="sm">Start free</Button>
+      <Button href={signupUrl("landing-nav")} size="sm" class="ml-1">Start free</Button>
 
       <details class="group lg:hidden" data-menu>
         <summary
-          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-foreground hover:bg-white/5 [&::-webkit-details-marker]:hidden"
+          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-foreground hover:bg-white/10 [&::-webkit-details-marker]:hidden"
           aria-label="Menu"
         >
-          <Menu class="size-5" aria-hidden="true" />
+          <Menu class="size-5 group-open:hidden" aria-hidden="true" />
+          <X class="hidden size-5 group-open:block" aria-hidden="true" />
         </summary>
-        <nav aria-label="Mobile" class="absolute inset-x-0 top-full border-b border-border bg-background pb-4">
-          <ul class="wrap">
-            {[...links, { label: "Sign in", href: site.appUrl }].map(({ label, href }) => (
-              <li><a href={href} class="flex min-h-12 items-center text-lg font-medium text-foreground">{label}</a></li>
+        <div class="absolute inset-x-0 top-full mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-4xl border border-white/10 bg-card p-3 shadow-lg shadow-black/40">
+          <nav aria-label="Mobile">
+            {menus.map((menu) => (
+              <details name="mobile-nav" class="group/section">
+                <summary class="flex min-h-13 cursor-pointer list-none items-center justify-between rounded-2xl px-3 text-lg font-medium text-foreground hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                  {menu.label}
+                  <ChevronDown class="size-5 opacity-60 transition-transform duration-200 group-open/section:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <ul class="pb-2">
+                  {[...(menu.featured ? [menu.featured] : []), ...menu.sections.flatMap(({ items }) => items), ...(menu.all ? [{ ...menu.all, help: "" }] : [])].map((item) => (
+                    <li><NavLink item={item} current={item.href === path} /></li>
+                  ))}
+                </ul>
+              </details>
             ))}
-          </ul>
-        </nav>
+          </nav>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <Button href={site.githubUrl} variant="quiet" size="default">
+              <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d={githubMark} /></svg>
+              GitHub
+              {starCount && (
+                <span class="inline-flex items-center gap-1 tabular-nums">
+                  <Star class="size-3.5 fill-current" aria-hidden="true" />{starCount}<span class="sr-only"> stars</span>
+                </span>
+              )}
+            </Button>
+            <Button href={site.appUrl} variant="quiet" size="default">Sign in</Button>
+          </div>
+        </div>
       </details>
     </div>
   </div>
 </header>
 
 <script>
+  // The desktop menus: hover or click opens one, and a clicked one stays until it's dismissed.
+  const nav = document.querySelector<HTMLElement>("[data-nav]");
+  if (nav) {
+    const buttons = [...nav.querySelectorAll<HTMLButtonElement>("button[aria-controls]")];
+    const panelOf = (button: HTMLButtonElement) => document.getElementById(button.getAttribute("aria-controls")!)!;
+    let open: HTMLButtonElement | undefined;
+    let clicked = false;
+    let timer: number | undefined;
+
+    const show = (next?: HTMLButtonElement) => {
+      clearTimeout(timer);
+      if (next === open) return;
+      for (const button of buttons) {
+        button.setAttribute("aria-expanded", String(button === next));
+        panelOf(button).hidden = button !== next;
+      }
+      open = next;
+      clicked = false;
+    };
+
+    for (const button of buttons) {
+      const item = button.parentElement!;
+      button.addEventListener("click", () => {
+        if (open === button && clicked) return show();
+        show(button);
+        clicked = true;
+      });
+      item.addEventListener("pointerenter", (event) => {
+        if (event.pointerType !== "mouse") return;
+        clearTimeout(timer);
+        // A short wait, so crossing the bar on the way elsewhere opens nothing.
+        if (open !== button) timer = window.setTimeout(() => show(button), open ? 60 : 120);
+      });
+      item.addEventListener("pointerleave", (event) => {
+        if (event.pointerType !== "mouse") return;
+        clearTimeout(timer);
+        if (!clicked) timer = window.setTimeout(() => show(), 220);
+      });
+    }
+
+    nav.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !nav.contains(event.relatedTarget as Node)) show();
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target as Element;
+      if (!nav.contains(target) || target.closest("a")) show();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !open) return;
+      const button = open;
+      const hadFocus = panelOf(button).contains(document.activeElement);
+      show();
+      if (hadFocus) button.focus();
+    });
+  }
+
   const menu = document.querySelector<HTMLDetailsElement>("[data-menu]");
   if (menu) {
     const close = () => (menu.open = false);

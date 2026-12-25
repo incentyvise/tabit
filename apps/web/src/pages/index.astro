@@ -8,6 +8,7 @@ import Faces from "@/components/Faces.astro";
 import Faq from "@/components/Faq.astro";
 import HeroTab from "@/components/HeroTab.astro";
 import ImportPreview from "@/components/ImportPreview.astro";
+import OtherFreeApps from "@/components/OtherFreeApps.astro";
 import SpendingChart from "@/components/SpendingChart.astro";
 import Base from "@/layouts/Base.astro";
 import { signupUrl, site } from "@/lib/config";
@@ -16,29 +17,37 @@ import { homeSchema } from "@/lib/schema";
 ---
 
 <Base
-  title="Tab It: Free, Open Source Splitwise Alternative"
-  description="Split bills with roommates, trips and friends. Tab It is a free, open source Splitwise alternative with no expense limits, no ads and Splitwise import."
+  title="Tab: Free, Open Source Splitwise Alternative"
+  description="Split bills with roommates, trips and friends. Tab is a free, open source Splitwise alternative with no expense limits, no ads and Splitwise import."
   path="/"
   jsonLd={homeSchema}
 >
   <section class="wrap grid items-center gap-12 pt-12 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
     <div>
       <h1 class="display text-[2.75rem] sm:text-6xl xl:text-7xl">
-        The bill splitting app with no daily limit
+        The free Splitwise alternative that does more
       </h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
-        Splitwise's free plan cuts you off after four expenses a day. Tab It is the free, open source
-        alternative that never does. No ads, no Pro plan, and your Splitwise history comes with you.
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-pretty sm:text-xl sm:leading-relaxed">
+        Unlimited expenses, search, charts and currency conversion: Splitwise charges for them, Tab
+        doesn't. No ads, open source, and your Splitwise history comes with you.
       </p>
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button href={signupUrl("landing-home")}>Start splitting free</Button>
-        <Button href="#import" variant="quiet">Bring your Splitwise data</Button>
+        <Button href="#import" variant="quiet">How importing works</Button>
       </div>
+      <p class="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
+        Sign up with your email. No password, no card. Works in the browser on any phone.
+      </p>
     </div>
     <HeroTab />
   </section>
 
   <Comparison />
+
+  <section class="wrap pb-20 sm:pb-28">
+    <h2 class="display text-4xl sm:text-5xl">Three screens you'll use most</h2>
+    <div class="mt-10"><AppScreens /></div>
+  </section>
 
   <section id="import" class="panel bg-card">
     <div class="wrap grid gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
@@ -72,8 +81,6 @@ import { homeSchema } from "@/lib/schema";
     </div>
   </section>
 
-  <AiApps />
-
   <section id="features" class="wrap py-20 sm:py-28">
     <h2 class="display max-w-3xl text-4xl sm:text-5xl">Just say what you spent</h2>
     <div class="mt-10 grid gap-3 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:gap-6">
@@ -98,7 +105,7 @@ import { homeSchema } from "@/lib/schema";
       </dl>
     </div>
     <p class="mt-6 max-w-xl text-lg leading-relaxed">
-      Tab It works out who paid, how much, and which tab it belongs to. Speak in any of 16
+      Tab works out who paid, how much, and which tab it belongs to. Speak in any of 16
       languages, or type it if you're somewhere quiet.
     </p>
 
@@ -111,11 +118,6 @@ import { homeSchema } from "@/lib/schema";
         </p>
       </div>
       <SpendingChart />
-    </div>
-
-    <div class="mt-24 sm:mt-32">
-      <h2 class="display text-4xl sm:text-5xl">Three screens you'll use most</h2>
-      <div class="mt-10"><AppScreens /></div>
     </div>
 
     <div class="mt-24 grid gap-3 sm:mt-32 lg:grid-cols-3">
@@ -135,47 +137,57 @@ import { homeSchema } from "@/lib/schema";
     </div>
   </section>
 
-  <section class="panel bg-negative-panel">
-    <div class="wrap grid gap-14 py-14 sm:py-20 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
-      <div>
-        <h2 class="display text-4xl sm:text-5xl">A paywall made me stop logging expenses</h2>
-        <div class="mt-7 max-w-2xl space-y-5 text-lg leading-relaxed">
-          <p>
-            Splitwise used to be free. Then came a daily expense limit, a cooldown timer, and upgrade
-            prompts at exactly the moment you were trying to log dinner. I got so annoyed that I stopped
-            logging altogether, lost track, and had no idea who owed what.
-          </p>
-          <p>
-            So I built Tab It. It doesn't cost much to run, and I'd rather pay for a server than for a
-            Splitwise subscription. It keeps my partner and me in order, and I hope it does the same for
-            you.
-          </p>
-          <p class="text-foreground">
-            <a class="link" href={site.creator.website}>{site.creator.name}</a>, creator of Tab It
-          </p>
-        </div>
-        <p class="mt-8"><a class="link font-semibold" href="/blog/why-tab">Read why it's free</a></p>
+  <OtherFreeApps />
+
+  <section class="panel grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+    <div class="rounded-[inherit] bg-sunny px-6 py-12 text-on-sunny sm:px-12 sm:py-16 lg:px-16">
+      {/* The two people in the story. */}
+      <div class="mb-8 flex -space-x-3">
+        <Face person="You" size={72} class="ring-4 ring-sunny" />
+        <Face person="Mei" size={72} class="ring-4 ring-sunny" />
       </div>
-      <div class="lg:pt-2">
-        <h3 class="display text-2xl">It can't be taken away</h3>
-        <p class="mt-4 leading-relaxed">
-          Free plans shrink. Tab It is open source, so nobody can put a feature you rely on behind a
-          paywall. If the hosted version ever went away, the code would still be yours to run.
+      <h2 class="display text-4xl text-on-sunny sm:text-5xl">A paywall made me stop logging expenses</h2>
+      <div class="mt-7 max-w-2xl space-y-5 text-lg leading-relaxed text-sunny-label">
+        <p>
+          Splitwise used to be free. Then came a daily expense limit, a cooldown timer, and upgrade
+          prompts at exactly the moment you were trying to log dinner. I got so annoyed that I stopped
+          logging altogether, lost track, and had no idea who owed what.
         </p>
-        <p class="mt-4 leading-relaxed">
-          Your data is yours too. Download all of it from your profile whenever you like: every tab,
-          expense, payment and edit, with a spreadsheet for each tab.
-          <a class="link" href="/guides/export-your-data">How the export works</a>.
+        <p>
+          So I built Tab. It doesn't cost much to run, and I'd rather pay for a server than for a
+          Splitwise subscription. It keeps my partner and me in order, and I hope it does the same for
+          you.
         </p>
-        <p class="mt-4 leading-relaxed">
-          Read how your balances are calculated, suggest a change, or host it yourself and keep your
-          expenses on your own server. See how it compares with other
-          <a class="link" href="/open-source-splitwise-alternative">open source Splitwise alternatives</a>.
+        <p class="text-on-sunny">
+          <a class="link text-on-sunny decoration-on-sunny hover:decoration-on-sunny/50" href={site.creator.website}>{site.creator.name}</a>, creator of Tab
         </p>
-        <Button href={site.githubUrl} variant="white" class="mt-7">View the code on GitHub</Button>
+      </div>
+      <div class="mt-8 flex flex-col items-start gap-x-6 gap-y-5 sm:flex-row sm:items-center">
+        <Button href={signupUrl("landing-story")} variant="dark" class="w-full sm:w-auto">Start splitting free</Button>
+        <a class="link text-on-sunny decoration-on-sunny hover:decoration-on-sunny/50 font-semibold" href="/blog/why-tab">Read why it's free</a>
       </div>
     </div>
+    <div class="flex flex-col justify-end rounded-[inherit] bg-card px-6 py-12 sm:px-12 sm:py-16">
+      <h3 class="display text-2xl">It can't be taken away</h3>
+      <p class="mt-4 leading-relaxed">
+        Free plans shrink. Tab is open source, so nobody can put a feature you rely on behind a
+        paywall. If the hosted version ever went away, the code would still be yours to run.
+      </p>
+      <p class="mt-4 leading-relaxed">
+        Your data is yours too. Download all of it from your profile whenever you like: every tab,
+        expense, payment and edit, with a spreadsheet for each tab.
+        <a class="link" href="/guides/export-your-data">How the export works</a>.
+      </p>
+      <p class="mt-4 leading-relaxed">
+        Read how your balances are calculated, suggest a change, or host it yourself and keep your
+        expenses on your own server. See how it compares with other
+        <a class="link" href="/open-source-splitwise-alternative">open source Splitwise alternatives</a>.
+      </p>
+      <p class="mt-6"><a class="link font-semibold" href={site.githubUrl}>View the code on GitHub</a></p>
+    </div>
   </section>
+
+  <AiApps />
 
   <section id="faq" class="wrap grid gap-10 py-20 sm:py-28 lg:grid-cols-[1fr_2fr] lg:gap-16">
     <h2 class="display text-4xl sm:text-5xl">Questions before you switch</h2>
@@ -185,8 +197,8 @@ import { homeSchema } from "@/lib/schema";
   <section class="panel mb-2 bg-primary text-white lg:mb-6">
     <div class="wrap grid items-center gap-10 py-14 sm:py-20 lg:grid-cols-[1.4fr_1fr]">
       <div>
-        <h2 class="display text-5xl text-white sm:text-6xl">Log the fifth expense</h2>
-        <p class="mt-4 max-w-xl text-lg">No credit card, no limit, no upgrade prompt. Free forever.</p>
+        <h2 class="display text-5xl text-white sm:text-6xl">Start with one shared bill</h2>
+        <p class="mt-4 max-w-xl text-lg">Add a friend, or bring one Splitwise group over. Keep both apps until you're sure.</p>
         <Button href={signupUrl("landing-cta")} variant="white" class="mt-8 w-full outline-white sm:w-auto">
           Create your first tab
         </Button>

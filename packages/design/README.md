@@ -20,7 +20,8 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 ## The look
 
 - **Black page, rounded surfaces.** Cards are `bg-card` without a border. Big panels have 32px corners.
-- **Colour has a meaning.** `primary` is you and the main action. Green (`positive-*`) is money you're owed, orange (`negative-*`) is money you owe or a limit, red (`danger-*`) deletes.
+- **Colour has a meaning.** `primary` is you and the main action. Green (`positive-*`) is money you're owed, orange text on plum (`negative-*`) is money you owe or a limit, red (`danger-*`) deletes.
+- **Yellow is for personality.** `sunny` comes from the faces and carries no meaning, so use it for one cheerful panel on a page and never for money. Text on it is `on-sunny` or `sunny-label`, and the button is `dark`.
 - **On a coloured panel,** small text uses that colour's `-label` token and the main button is `white`.
 - **Buttons are pills,** at least 44px high, one main button per screen.
 - **People are faces.** Someone without an account gets their initial in a dashed ring.

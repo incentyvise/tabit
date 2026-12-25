@@ -38,12 +38,16 @@
   --field: #0e1012;
   --field-border: #3a3e47;
   --link: #aeb6ff;
+  /* The yellow from the faces, for a cheerful panel. Text on it is dark. */
+  --sunny: #ffc53d;
+  --on-sunny: #211a08;
+  --sunny-label: #4a3a0c;
   --positive-text: #4cb782;
   --positive-strong: #2f8259;
   --positive-panel: #17362a;
   --positive-label: #a9e3c6;
   --negative-text: #f0924a;
-  --negative-panel: #3a2617;
+  --negative-panel: #3a2152;
   --negative-label: #ffcfa8;
   --danger-strong: #c23d3d;
   --danger-panel: #3b1d1f;

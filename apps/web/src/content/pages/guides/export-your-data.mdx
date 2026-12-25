@@ -1,10 +1,10 @@
 ---
-title: "How to Export Your Data from Tab It"
-heading: "Download everything you've put into Tab It"
+title: "How to Export Your Data from Tab"
+heading: "Download everything you've put into Tab"
 name: "Export your data"
 short: "1 tap, free"
-description: "Download all your Tab It data as JSON and spreadsheets: every tab, expense, payment and edit. Free, unlimited, and in a format other apps can read."
-answer: "Open your profile in Tab It and tap Download my data. You get a ZIP with every tab, expense, payment, recurring bill and edit as a JSON file, plus a spreadsheet for each tab in Splitwise's format. It's free, has no limit, and works the same on the hosted app and on your own server."
+description: "Download all your Tab data as JSON and spreadsheets: every tab, expense, payment and edit. Free, unlimited, and in a format other apps can read."
+answer: "Open your profile in Tab and tap Download my data. You get a ZIP with every tab, expense, payment, recurring bill and edit as a JSON file, plus a spreadsheet for each tab in Splitwise's format. It's free, has no limit, and works the same on the hosted app and on your own server."
 date: "2026-12-18"
 ref: guide-export
 group: tabit
@@ -15,13 +15,13 @@ cta:
   button: "Start a tab"
 faqs:
   - question: "Is exporting my data free?"
-    answer: "Yes. There's no paid plan in Tab It, and exporting is never locked behind one. You can export as often as you like, up to five full downloads an hour."
+    answer: "Yes. There's no paid plan in Tab, and exporting is never locked behind one. You can export as often as you like, up to five full downloads an hour."
   - question: "Does the export include expenses other people added?"
     answer: "Yes. A tab's history belongs to everyone in it, so you get every expense and payment in the tabs you're in, the same as you see in the app. Other people appear by name and username. Their email addresses are never included."
   - question: "Are deleted expenses included?"
     answer: "Yes, in the JSON file, marked with when they were deleted, along with the full edit history. The spreadsheets leave them out so the balances match the app."
   - question: "Can I import the export into another app?"
-    answer: "Each tab's spreadsheet uses the same columns as a Splitwise export, so any app that imports Splitwise files can read it, including Tab It on another account or your own server."
+    answer: "Each tab's spreadsheet uses the same columns as a Splitwise export, so any app that imports Splitwise files can read it, including Tab on another account or your own server."
   - question: "Does exporting change anything in my account?"
     answer: "No. It's a copy. Nothing is deleted, and nobody in your tabs is notified."
 related:
@@ -32,11 +32,11 @@ related:
   - mcp
 ---
 
-Tab It is [open source](https://github.com/incentyvise/tabit), and your data should be as open as the code. You can download all of it, whenever you like, for free.
+Tab is [open source](https://github.com/incentyvise/tabit), and your data should be as open as the code. You can download all of it, whenever you like, for free.
 
 ## Download everything
 
-1. Open Tab It and go to your **profile**.
+1. Open Tab and go to your **profile**.
 2. Tap **Download my data**.
 3. Your browser saves a ZIP file named something like `tabit-export-2026-12-18.zip`.
 
@@ -79,11 +79,11 @@ Every row adds up to zero. The last row is each person's balance, the same as th
 
 Because the spreadsheet uses Splitwise's format, you can import it anywhere that reads one:
 
-- **Into another Tab It account or your own server:** open a group tab, go to **Manage tab** and choose **Import from Splitwise**. The [import guide](/guides/import-from-splitwise) walks through it.
+- **Into another Tab account or your own server:** open a group tab, go to **Manage tab** and choose **Import from Splitwise**. The [import guide](/guides/import-from-splitwise) walks through it.
 - **Into another app:** several [open source alternatives](/open-source-splitwise-alternative) import Splitwise files.
 
 Payments come across as expenses from one person to another, so the balances are right even in apps that don't record payments separately.
 
 ## Your data on your own server
 
-If you [host Tab It yourself](https://github.com/incentyvise/tabit#self-hosting-with-docker-compose), your data already lives in your own database. The export works the same way there, and gives you a copy in a simple format you can read without the app.
+If you [host Tab yourself](https://github.com/incentyvise/tabit#self-hosting-with-docker-compose), your data already lives in your own database. The export works the same way there, and gives you a copy in a simple format you can read without the app.

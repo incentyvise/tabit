@@ -133,7 +133,7 @@ export default function RentSplit({ signup }: { signup: string }) {
             <ResultRow label="Rent" value={formatMoney(rent, currency)} />
           </dl>
           {!ready && <Notice>Add at least one income to see the split.</Notice>}
-          <Actions state={state} signup={signup} label="Make it repeat in Tab It" />
+          <Actions state={state} signup={signup} label="Make it repeat in Tab" />
         </>
       }
     />

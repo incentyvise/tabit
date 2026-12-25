@@ -11,7 +11,7 @@
 @layer base {
   html {
     background: var(--background);
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 6rem;
   }
 
   body {
@@ -162,6 +162,12 @@
     width: 100%;
     font-size: 0.9375rem;
     line-height: 1.5;
+
+    /* A wide table scrolls by itself, not the whole page. */
+    @media (width < 40rem) {
+      display: block;
+      overflow-x: auto;
+    }
   }
 
   & > table :is(th, td) {

@@ -163,7 +163,7 @@ export default function TripExpenses({ signup }: { signup: string }) {
             <ResultRow label="Trip total" value={money(total)} />
           </dl>
           {unshared && <Notice>An expense has nobody sharing it, so it's left out. Pick at least one person.</Notice>}
-          <Actions state={state} signup={signup} label="Track your next trip in Tab It" />
+          <Actions state={state} signup={signup} label="Track your next trip in Tab" />
         </>
       }
     />

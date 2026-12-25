@@ -33,7 +33,7 @@ const sections = headings.filter(({ depth }) => depth === 2);
 ---
 
 <Base
-  title={`${title} | Tab It Blog`}
+  title={`${title} | Tab Blog`}
   description={description}
   path={path}
   image={image}
@@ -50,7 +50,7 @@ const sections = headings.filter(({ depth }) => depth === 2);
   })}
 >
   <article>
-    <header class="panel bg-primary text-white">
+    <header class="panel mt-2 bg-primary text-white sm:mt-4">
       <div class="wrap pt-6 pb-12 sm:pt-8 sm:pb-16">
         <Breadcrumbs onBrand items={[{ name: "Blog", path: "/blog" }, { name: title, path }]} />
         <div class="mt-10 grid gap-10 sm:mt-16 lg:grid-cols-[1fr_21rem] lg:items-end lg:gap-12">
@@ -77,7 +77,7 @@ const sections = headings.filter(({ depth }) => depth === 2);
         <footer class="mt-12 border-t border-border pt-8 leading-relaxed">
           {author === site.creator.name && (
             <p>
-              <a class="link" href={site.creator.website}>{author}</a> makes Tab It, and also
+              <a class="link" href={site.creator.website}>{author}</a> makes Tab, and also
               {site.creator.otherProjects.map(({ name, url }, index) => (
                 <>{index > 0 && " and "}<a class="link" href={url}>{name}</a></>
               ))}.
