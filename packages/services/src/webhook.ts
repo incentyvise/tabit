@@ -585,7 +585,7 @@ let listenerRegistered = false;
 
 /**
  * Enqueues webhook fan-out after each committed change. Idempotent; call once
- * at startup in every process that writes ledger rows (api, workers).
+ * at startup in every process that writes ledger rows (the api).
  */
 export function registerWebhookFanoutListener(): void {
   if (listenerRegistered) return;

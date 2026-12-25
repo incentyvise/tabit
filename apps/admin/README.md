@@ -30,7 +30,7 @@ Internal admin console for Tab. Vite + React 19 + TanStack Router/Query SPA on p
 | `/recurring` | Rule counts by status, needs-fix + overdue rules, recent occurrences, FX snapshots + freshness |
 | `/queue` | BullMQ `notifications` queue counts, failed jobs (error, attempts, payload type) with **retry**, push subscription stats (total, users, browser breakdown) |
 | `/ai` | AI voice expense usage: calls/day, outcome breakdown, tokens, latency p50/p95, top users, recent calls (from new `ai_usage_event` table) |
-| `/system` | Health of DB / Redis / workers, API uptime + versions, applied migrations, table row counts and sizes |
+| `/system` | Health of DB / queue, API uptime + versions, applied migrations, table row counts and sizes |
 
 Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonation banner
 ("You are impersonating X — Open app / Stop") when the current session is an impersonation.
@@ -54,7 +54,6 @@ Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonat
 | `ADMIN_URL` (`VITE_ADMIN_URL` in the admin build) | api, admin build | e.g. `https://admin.tabit.in`; added to CORS + trusted origins |
 | `VITE_API_URL` | admin build | API base; dev uses the Vite proxy when unset |
 | `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating |
-| `WORKERS_HEALTH_URL` | api | Optional, e.g. `http://workers:3002/health` for `/system` |
 
 ## Dev
 

@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.12
 
-# One Dockerfile for all four images. cloud-docker-compose.yml picks each one by `target`.
+# One Dockerfile for all three images. cloud-docker-compose.yml picks each one by `target`.
 #
-# - api and workers share one builder: one `pnpm install` and one compile of the internal
-#   packages. Their production node_modules come from a stage that only depends on the
-#   lockfile, so a code-only deploy reuses that layer, and both images share it.
+# - The api builder runs one `pnpm install` and compiles the internal packages. Its
+#   production node_modules come from a stage that only depends on the lockfile, so a
+#   code-only deploy reuses that layer.
 # - pwa and admin share another builder. Vite bundles the internal packages from source
 #   (their "source" export condition), so the frontends never compile them.
 #
@@ -24,11 +24,11 @@ FROM dopplerhq/cli:3.77.1 AS doppler
 # Two pruned workspaces: one for the servers, one for the frontends.
 FROM base AS prepare
 COPY . .
-RUN turbo prune api workers --docker --out-dir out/server \
+RUN turbo prune api --docker --out-dir out/server \
     && turbo prune pwa admin --docker --out-dir out/web
 
 # ---------------------------------------------------------------------------
-# api + workers
+# api (HTTP, realtime, queue consumers and crons)
 # ---------------------------------------------------------------------------
 
 FROM base AS server-builder
@@ -41,7 +41,7 @@ COPY --from=prepare /app/out/server/full/ .
 # TURBO_TOKEN is a build secret so it never shows up in logs or cache metadata
 ARG TURBO_TEAM
 RUN --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
-    pnpm exec turbo run build --filter=api --filter=workers \
+    pnpm exec turbo run build --filter=api \
     && mkdir /runtime \
     && cp -R apps packages /runtime/ \
     && find /runtime -name node_modules -type d -prune -exec rm -rf {} +
@@ -53,8 +53,7 @@ COPY --from=prepare /app/out/server/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --store-dir /pnpm/store
 
-# Shared by the api and workers images, so its layers are written once.
-FROM node:26.15.1-alpine AS server-runtime
+FROM node:26.15.1-alpine AS api
 RUN apk add --no-cache tini
 COPY --from=doppler /bin/doppler /usr/local/bin/doppler
 # Fail at build time, not at container start, if the binary is missing or built for another platform.
@@ -65,22 +64,11 @@ ENV NODE_ENV=production
 COPY --from=server-prod-deps /app ./
 # Source and compiled dist, without node_modules
 COPY --from=server-builder /runtime/packages ./packages
-
-FROM server-runtime AS api
 COPY --from=server-builder /runtime/apps/api ./apps/api
 COPY --chmod=755 apps/api/entrypoint.sh /entrypoint.sh
 USER node
 EXPOSE 3001
 ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]
-
-FROM server-runtime AS workers
-COPY --from=server-builder /runtime/apps/workers ./apps/workers
-USER node
-WORKDIR /app/apps/workers
-EXPOSE 3002
-# Doppler only when a service token is provided; otherwise plain container env.
-ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["sh", "-c", "if [ -n \"$DOPPLER_TOKEN\" ]; then exec doppler run -- node dist/index.js; else exec node dist/index.js; fi"]
 
 # ---------------------------------------------------------------------------
 # pwa + admin (static Vite bundles; VITE_* values are baked in at build time)

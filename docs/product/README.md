@@ -5,7 +5,7 @@ Reference docs for how Tab works today, written from the source (November 2026, 
 | Doc | What it covers |
 | --- | --- |
 | [pwa-screens.md](pwa-screens.md) | Every PWA screen: controls, copy, empty states, dialogs, realtime/offline behavior, push notifications |
-| [backend.md](backend.md) | Topology, database schema, auth, services and business rules, oRPC procedures, workers/queue, AI parsing, admin, landing site, analytics |
+| [backend.md](backend.md) | Topology, database schema, auth, services and business rules, oRPC procedures, queue and background jobs, AI parsing, admin, landing site, analytics |
 | [gaps.md](gaps.md) | Known gaps, bugs, and inconsistencies found while documenting, with file references |
 | [../onboarding/proposal.md](../onboarding/proposal.md) | Onboarding flow for web and mobile browsers: design, decisions, and how the build differs |
 
@@ -54,8 +54,7 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 
 ```
 apps/pwa       Vite + React + TanStack Router PWA (app.tabit.in)      port 3003
-apps/api       Hono: /api/auth (Better Auth) + /rpc (oRPC)            port 3001
-apps/workers   BullMQ (Postgres) consumers + web push + cron           port 3002
+apps/api       Hono: /api/auth + /rpc + /mcp, queue consumers, push, cron  port 3001
 apps/web       Astro static website + blog (tabit.in)
 apps/admin     Admin console (admin.tabit.in)
 packages/      db → data → services → rpc, mcp; models, auth, queue, shared, otel

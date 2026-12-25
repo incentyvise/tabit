@@ -10,7 +10,9 @@
     "start": "doppler run -- node dist/index.js",
     "start:prod": "node dist/index.js",
     "check": "tsc --noEmit",
-    "openapi:generate": "UPDATE_OPENAPI=1 vitest run src/v1 -t \"OpenAPI snapshot\""
+    "openapi:generate": "UPDATE_OPENAPI=1 vitest run src/v1 -t \"OpenAPI snapshot\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@better-auth/mcp": "1.7.28",
@@ -19,19 +21,26 @@
     "@orpc/server": "^1.17.4",
     "auth": "workspace:*",
     "data": "workspace:*",
+    "db": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.6.0",
     "mcp": "workspace:*",
+    "models": "workspace:*",
+    "node-cron": "^4.2.1",
     "otel": "workspace:*",
     "queue": "workspace:*",
     "rpc": "workspace:*",
     "services": "workspace:*",
     "shared": "workspace:*",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "@types/web-push": "^3.6.3",
     "ajv": "8.18.0",
     "tsx": "^4.19.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
   }
 }

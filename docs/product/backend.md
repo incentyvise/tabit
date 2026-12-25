@@ -7,7 +7,7 @@ How Tab works behind the PWA, read from source (November 2026). For screens see 
 | Unit | Path | Role |
 | --- | --- | --- |
 | api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`, including the `realtime.subscribe` event stream). CORS, request logging. Holds one Postgres `LISTEN tab_realtime` connection. |
-| workers | `apps/workers/src/index.ts`, `push-delivery.ts` | BullMQ consumers (notifications, webhooks), realtime publish (`pg_notify`), web push, node-cron. Port 3002, `/health` only, internal. |
+| api background | `apps/api/src/background/index.ts`, `push-delivery.ts` | In the api process: BullMQ consumers (notifications, webhooks), realtime publish (`pg_notify`), web push, node-cron. Each cron takes a Postgres advisory lock so overlapping processes never run it twice. |
 | pwa | `apps/pwa` | The app (`app.tabit.in`). |
 | web | `apps/web` | Astro static site: marketing, blog, support (`tabit.in`). |
 | admin | `apps/admin` | Admin console (`admin.tabit.in`). |
@@ -20,8 +20,8 @@ graph LR
   API -->|SSE realtime.subscribe| PWA
   API --> Services --> Data --> DB[(Postgres)]
   Services -->|BullMQ, schema bullmq| DB
-  DB --> Workers -->|web push| Browser
-  Workers -->|NOTIFY tab_realtime| DB -->|LISTEN| API
+  DB --> Background[api background jobs] -->|web push| Browser
+  Background -->|NOTIFY tab_realtime| DB -->|LISTEN| API
 ```
 
 ## 2. Database (`packages/db/src/schema/auth.ts`, `app.ts`)
@@ -103,13 +103,13 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 15 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`.
 - Expense notifications go to other user-backed participants (added/updated: all members except actor; deleted/restored/reaction: payer + split users).
 - `settlement_changed` goes to all members over the realtime stream; push only to payer/payee.
-- Workers also emit client-only `push_resubscription_required` after pruning dead subscriptions.
+- Background jobs also emit client-only `push_resubscription_required` after pruning dead subscriptions.
 
-## 10. Queue and workers
+## 10. Queue and background jobs
 - BullMQ `notifications` queue (`packages/queue/src/notifications.ts`): 3 attempts, exponential backoff, concurrency 10, Discord alert on final failure.
-- BullMQ runs on its PostgreSQL backend (schema `bullmq`, created on first connect). `DATABASE_URL` must be a direct connection: workers and the realtime listener use `LISTEN`/`NOTIFY`.
-- Realtime: workers `pg_notify('tab_realtime', {u, p})` (payloads over 7.5 KB become `{type: "resync"}`); each api instance LISTENs and fans out by user to `realtime.subscribe` streams (oRPC event iterator, SSE, keep-alive every 5 s, Better Auth session cookie). A stream yields `{type: "ready"}` first; after the listener reconnects every open stream gets `{type: "resync"}`.
-- Rate limits, cooldowns and webhook marks are Postgres tables (`rate_limit`, `webhook_announced` UNLOGGED; `webhook_notified`); workers prune expired rows every 10 minutes.
+- BullMQ runs on its PostgreSQL backend (schema `bullmq`, created on first connect). `DATABASE_URL` must be a direct connection: queue consumers and the realtime listener use `LISTEN`/`NOTIFY`.
+- Realtime: background jobs `pg_notify('tab_realtime', {u, p})` (payloads over 7.5 KB become `{type: "resync"}`); each api instance LISTENs and fans out by user to `realtime.subscribe` streams (oRPC event iterator, SSE, keep-alive every 5 s, Better Auth session cookie). A stream yields `{type: "ready"}` first; after the listener reconnects every open stream gets `{type: "resync"}`.
+- Rate limits, cooldowns and webhook marks are Postgres tables (`rate_limit`, `webhook_announced` UNLOGGED; `webhook_notified`); a cron prunes expired rows every 10 minutes.
 - Web push (VAPID) to ≤10 subscriptions per user, sent even when connected; TTL 24 h, urgency high; prunes 404/410.
 - Cron: FX warm `0 16 * * *` Europe/Berlin (+ on startup); recurring tick `*/15 * * * *`.
 
@@ -175,4 +175,4 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
     - People: `tab_created` `{currency}`, `tab_joined` `{via}`, `tab_invite_sent`, `friend_request_sent`, `friend_added` `{via}`, `placeholder_added`, `placeholder_merged`.
     - Device: `app_installed`, `notifications_enabled`, `data_exported` `{scope}`.
     - Every event also has `platform`.
-- **API and workers** have no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.
+- **The API** has no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.

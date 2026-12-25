@@ -68,7 +68,7 @@ export function createNotificationsWorker(
   worker.on("failed", (job, err) => {
     if (!job || job.attemptsMade < (job.opts.attempts ?? 3)) return;
     sendDiscordWebhook(
-      `[workers] Notification job failed after retries: userId=${job.data.userId} type=${job.data.payload.type} error=${String(err)}`,
+      `[background] Notification job failed after retries: userId=${job.data.userId} type=${job.data.payload.type} error=${String(err)}`,
     );
   });
 

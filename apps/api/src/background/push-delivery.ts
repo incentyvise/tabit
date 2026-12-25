@@ -5,7 +5,7 @@ import { log as otelLog } from "otel";
 import { getPaymentReminderPushCopy } from "models";
 import type { NotificationPayload } from "models";
 
-const LOG_PREFIX = "[workers]";
+const LOG_PREFIX = "[background]";
 
 function log(
   level: "debug" | "info" | "warn" | "error",

@@ -13,6 +13,7 @@ import { mountMcp } from "./mcp.js";
 import { mountExport } from "./export.js";
 import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
+import { startBackground } from "./background/index.js";
 
 const app = new Hono();
 
@@ -100,8 +101,8 @@ app.get("/health", (c) => c.json({ status: "ok" }));
 mountMcp(app);
 mountV1(app);
 registerWebhookFanoutListener();
-// Realtime events from workers arrive over Postgres LISTEN and stream out via `realtime.subscribe`.
-startRealtime();
+// Realtime events from background jobs arrive over Postgres LISTEN and stream out via `realtime.subscribe`.
+const realtime = startRealtime();
 mountExport(app);
 
 app.on(["GET", "POST"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
@@ -154,5 +155,25 @@ app.onError((err, c) => {
 });
 
 const port = Number(process.env.PORT ?? 3001);
-log("info", `API server listening on port ${port}`, { corsOrigins: origins });
-serve({ fetch: app.fetch, port });
+const server = serve({ fetch: app.fetch, port }, () => {
+  log("info", `API server listening on port ${port}`, { corsOrigins: origins });
+});
+
+// Queue consumers, webhook sweep and crons run in this process.
+const stopBackground = startBackground();
+
+let shuttingDown = false;
+async function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log("info", `Received ${signal}, shutting down`);
+  // Let in-flight jobs finish, but never hang a deploy.
+  const timeout = setTimeout(() => process.exit(1), 15_000);
+  timeout.unref();
+  server.close();
+  await stopBackground().catch((e) => log("error", "Background shutdown failed", { error: String(e) }));
+  await realtime.close().catch(() => {});
+  process.exit(0);
+}
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

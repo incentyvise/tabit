@@ -44,7 +44,7 @@ function SystemPage() {
   if (query.isError) return <ErrorState error={query.error} />;
   if (!query.data) return <LoadingBlock rows={4} />;
 
-  const { api, database: db, queue, workers } = query.data;
+  const { api, database: db, queue } = query.data;
 
   return (
     <>
@@ -58,7 +58,7 @@ function SystemPage() {
         }
       />
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-3">
           <HealthCard name="API" ok detail={`Up ${fmtDuration(api.uptimeSeconds)} · ${api.nodeVersion}`} />
           <HealthCard
             name="Postgres"
@@ -69,17 +69,6 @@ function SystemPage() {
             name="Queue"
             ok={queue.ok}
             detail={queue.ok ? `${queue.latencyMs}ms check` : queue.error}
-          />
-          <HealthCard
-            name="Workers"
-            ok={workers ? workers.ok : null}
-            detail={
-              workers
-                ? workers.ok
-                  ? `${workers.latencyMs}ms /health`
-                  : (workers.error ?? `HTTP ${workers.status}`)
-                : "Set WORKERS_HEALTH_URL on the API to check"
-            }
           />
         </div>
 
