@@ -1,4 +1,5 @@
 ---
+import { ArrowRight, Compass, DoorOpen, HandCoins, Hourglass, KeyRound, Plane } from "@lucide/astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import GuideRows from "@/components/GuideRows.astro";
 import Base from "@/layouts/Base.astro";
@@ -13,28 +14,18 @@ const sections = [
 
 /** Shortcuts for the reasons people usually come here. */
 const starts = [
-  {
-    path: "/guides/splitwise-free-limit",
-    reason: "I hit Splitwise's daily limit",
-    help: "What's free, and fair ways around it",
-  },
-  { path: "/splitwise-alternative", reason: "I want to leave Splitwise", help: "Six apps that can replace it" },
-  {
-    path: "/guides/best-bill-splitting-apps",
-    reason: "We're planning a trip",
-    help: "Which app suits which kind of trip",
-  },
-  {
-    path: "/guides/how-to-split-rent",
-    reason: "I'm moving in with someone",
-    help: "Fair ways to split the rent",
-  },
+  { path: "/guides/how-tab-works", icon: Compass, reason: "I'm new to Tab", help: "How it works, start to finish" },
+  { path: "/guides/splitwise-free-limit", icon: Hourglass, reason: "I hit Splitwise's daily limit", help: "What's free, and fair ways around it" },
+  { path: "/splitwise-alternative", icon: DoorOpen, reason: "I want to leave Splitwise", help: "Six apps that can replace it" },
+  { path: "/guides/how-to-split-trip-costs", icon: Plane, reason: "We're planning a trip", help: "Rooms, currencies and who pays" },
+  { path: "/guides/how-to-split-rent", icon: KeyRound, reason: "I'm moving in with someone", help: "Fair ways to split the rent" },
+  { path: "/guides/how-to-ask-someone-to-pay-you-back", icon: HandCoins, reason: "Someone owes me money", help: "Messages you can copy" },
 ];
 ---
 
 <Base
-  title="Guides to Splitwise, Splitting Rent and Shared Bills | Tab"
-  description="How Splitwise works and what it costs, how the bill splitting apps compare, fair ways to split rent, and a free roommate agreement to download."
+  title="Guides to Tab, Splitting Bills and Splitwise | Tab"
+  description="How Tab works, how the bill splitting apps compare, fair ways to split rent, trips and bills as a couple, and what Splitwise costs. With a free roommate agreement."
   path="/guides"
   image={ogPath("/guides")}
 >
@@ -45,19 +36,25 @@ const starts = [
       <header>
         <h1 class="display text-5xl sm:text-7xl">Guides</h1>
         <p class="mt-6 max-w-md text-lg leading-relaxed">
-          Straight answers about Splitwise, the other bill splitting apps, and sharing rent fairly. I make one of
-          those apps, so every claim about the others links to its source.
+          How Tab works, which bill splitting app to pick, and how to share costs without falling out. I make Tab,
+          so every claim about another app links to its source.
         </p>
       </header>
 
-      <nav aria-labelledby="start" class="overflow-hidden rounded-[2rem] bg-primary text-white">
-        <h2 id="start" class="px-5 pt-5 pb-4 text-lg font-semibold text-white sm:px-6">What brings you here?</h2>
-        <ul>
-          {starts.map(({ path, reason, help }) => (
-            <li class="border-t border-white/25">
-              <a href={path} class="block px-5 py-3.5 -outline-offset-4 outline-white transition-colors hover:bg-panel sm:px-6">
-                <span class="block font-semibold">{reason}</span>
-                <span class="mt-0.5 block text-[0.9375rem]">{help}</span>
+      <nav aria-labelledby="start" class="rounded-4xl border border-white/10 bg-card p-3">
+        <h2 id="start" class="px-3 pt-2 pb-2 text-sm font-medium text-muted-foreground">What brings you here?</h2>
+        <ul class="grid gap-1">
+          {starts.map(({ path, icon: Icon, reason, help }) => (
+            <li>
+              <a href={path} class="group flex items-center gap-3.5 rounded-2xl px-3 py-2.5 -outline-offset-2 transition-colors hover:bg-white/5">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-quiet text-quiet-foreground transition-colors group-hover:bg-primary group-hover:text-white">
+                  <Icon class="size-5" aria-hidden="true" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block font-semibold text-foreground">{reason}</span>
+                  <span class="block text-sm text-muted-foreground">{help}</span>
+                </span>
+                <ArrowRight class="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transition-none" aria-hidden="true" />
               </a>
             </li>
           ))}

@@ -12,7 +12,7 @@ pnpm start:web    # serves dist in Cloudflare's local runtime, with the real hea
 
 - `src/pages`: one file per page. `src/layouts/Base.astro` sets the title, canonical URL, and share tags.
 - `src/lib/config.ts`: names and links. `src/lib/home-content.ts`: homepage copy, comparison table, FAQ.
-- `src/content/pages`: guides and comparisons as MDX. The file path is the URL. Frontmatter holds the title, answer, `short` (the answer in a few words, shown on `/guides`), FAQ, related pages, signup `ref`, and the `group` and `order` that place it on `/guides` and in the footer. Set `updated` when you change one. `src/lib/links.test.ts` fails on broken links and on guides that few others link to.
+- `src/content/pages`: guides and comparisons as MDX. The file path is the URL. Frontmatter holds the title, answer, `short` (the answer in a few words, shown on `/guides`), FAQ, related pages, signup `ref`, and the `group` and `order` that place it on `/guides` and in the footer. Set `updated` when you change one. `src/lib/links.test.ts` fails on broken links and on guides that few others link to. `guides/how-tab-works` describes the app itself: update it when the app changes. The plan behind these pages is in [`docs/seo/plan.md`](../../docs/seo/plan.md).
 - `src/lib/competitors.ts`: what other apps offer. Every comparison table reads from it. Recheck the sources every quarter and move `checkedAt`.
 - `src/lib/tools.ts`, `src/components/tools`, `src/lib/calculators.ts`: the calculators' copy, forms (Preact) and maths. The trip calculator imports `simplifyDebts` from `packages/shared/src`, so no package build is needed first.
 - `src/content/blog`: posts as MDX. Set `updated` when you change one; it feeds the page, structured data, and sitemap.
@@ -20,7 +20,7 @@ pnpm start:web    # serves dist in Cloudflare's local runtime, with the real hea
 - `src/pages/og`: draws a share image for each guide, calculator and post from its heading. The homepage and support page use `public/opengraph.png`.
 - `src/pages/llms.txt.ts`: summary for AI assistants. Guides, tools and posts are added by themselves.
 - `src/styles/global.css`: long-form text and layout. Colours, fonts, corner radius, buttons, faces and the logo come from [`packages/design`](../../packages/design/README.md), shared with the app.
-- `src/assets/app`: screenshots of the app. Retake them when those screens change.
+- `src/assets/app`: screenshots of the app. Guides show one with `<AppScreen />`. Retake them when those screens change.
 - `public/downloads`: the roommate agreement. The Word file and the PDF have the same text, so change both.
 - `public/_headers`: response headers.
 

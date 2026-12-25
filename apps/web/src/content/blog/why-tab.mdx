@@ -2,7 +2,7 @@
 title: "Why I Built Tab. And Why It's Free"
 description: "Splitwise got greedy. I got annoyed. So I built Tab: a free, open source expense splitting app with no limits, no paywalls, and no plans to change that."
 date: "2026-03-14"
-updated: "2026-12-17"
+updated: "2026-12-25"
 image: /blog/why-tab.png
 bill:
   title: What Tab costs
@@ -42,7 +42,7 @@ Tab does what expense splitting apps should do: tabs, friends, expenses, settle 
 
 ## Why it's free
 
-Tab costs me almost nothing to run. The app is on Cloudflare Pages and the website is on Cloudflare Workers, both essentially free at this scale. The backend, database, and Redis run on a $10/month VPS. Backups go to Cloudflare R2, which is also basically free right now.
+Tab costs me almost nothing to run. The app is on Cloudflare Pages and the website is on Cloudflare Workers, both essentially free at this scale. The backend and database run on a $10/month VPS. Backups go to Cloudflare R2, which is also basically free right now.
 
 I'm also lucky that I don't need Tab to make money. I have other projects: [Conncord](https://conncord.com) and [SnitchFeed](https://snitchfeed.com), that cover my costs. Tab is something I build because I use it every day and I want it to exist. That's enough.
 
@@ -62,7 +62,7 @@ I'm not building this to exit. I'm building it because I use it.
 
 Tab is fully open source. The code is on [GitHub](https://github.com/incentyvise/tabit).
 
-If you want to run it yourself, there's a Docker Compose setup that gets the full stack running: backend, frontend, database, Redis, notifications, wherever you want. Your data stays yours. If I ever shut Tab down or take it in a direction you don't like, you can fork it, host it, and keep going.
+If you want to run it yourself, there's a Docker Compose setup that gets the full stack running: backend, frontend and notifications, wherever you want. You bring a PostgreSQL database. Your data stays yours. If I ever shut Tab down or take it in a direction you don't like, you can fork it, host it, and keep going.
 
 That matters to me. I've always wanted to contribute to open source by solving a real problem, not just submitting a PR to a project I don't use. This problem spoke to me. I'm pretty sure I'm not the only one who's felt this way about Splitwise.
 

@@ -11,8 +11,8 @@
 [Open the app](https://app.tabit.in) · [Website](https://tabit.in) · [Compare alternatives](https://tabit.in/splitwise-alternative) · [Guides](https://tabit.in/guides) · [Self-host](#self-hosting-with-docker-compose) · [Support the project](https://tabit.in/support)
 
 <p>
-  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense in Tab, split three ways" width="32%">
-  <img src="apps/web/src/assets/app/tab.png" alt="A group in Tab with balances, a spending chart and recent expenses" width="32%">
+  <img src="apps/web/src/assets/app/add-expense.png" alt="Adding an expense in Tab, split between five people" width="32%">
+  <img src="apps/web/src/assets/app/tab.png" alt="A group in Tab with your balance and recent expenses" width="32%">
   <img src="apps/web/src/assets/app/settle-up.png" alt="Recording a payment to settle up in Tab" width="32%">
 </p>
 
@@ -49,7 +49,7 @@ Want to sponsor Tab? See [tabit.in/support](https://tabit.in/support).
 
 ## What is Tab?
 
-Tab is a shared expense tracker, like Splitwise or Tricount, released as open source under the AGPL-3.0 license. You add an expense, choose who paid and how to split it, and Tab keeps a running balance between everyone. It works for one-on-one tabs and groups, in any currency, and installs as an app on iPhone, Android and desktop from the browser.
+Tab is a shared expense tracker, like Splitwise or Tricount, released as open source under the AGPL-3.0 license. You add an expense, choose who paid and how to split it, and Tab keeps a running balance between everyone. It works for one-on-one tabs and groups, in any currency, and installs as an app on iPhone, Android and desktop from the browser. See [how Tab works](https://tabit.in/guides/how-tab-works), step by step.
 
 Why it exists: commercial splitting apps can change the rules at any time. Free tiers get daily caps, features move behind subscriptions, and years of expense history become leverage. Tab is built so that can't happen:
 
@@ -91,7 +91,7 @@ Why it exists: commercial splitting apps can change the rules at any time. Free 
 
 - Progressive web app: install on iPhone, Android, macOS, Windows and Linux from the browser
 - Real-time sync over server-sent events and web push notifications
-- Cached data on the device, and changes made offline are sent when the connection returns
+- Cached data on the device, so you can read your tabs offline (adding needs a connection)
 - Passwordless sign-in with a one-time email code
 - Self-hostable, with an admin console for your instance
 - Export all your data at any time (profile → **Download my data**): a ZIP with a complete JSON file and a Splitwise-format CSV per tab, which imports back into Tab or any app that reads Splitwise files. One tab can be exported as CSV from its Manage page. See the [export guide](https://tabit.in/guides/export-your-data)

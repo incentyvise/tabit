@@ -1,5 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import { ArrowRight, ChevronDown, Menu, Star, X } from "@lucide/astro";
+import tabScreen from "@/assets/app/tab.png";
 import Button from "@/components/Button.astro";
 import NavLink from "@/components/NavLink.astro";
 import Wordmark from "@/components/Wordmark.astro";
@@ -50,12 +52,20 @@ const githubMark =
             >
               <div class:list={["grid gap-x-2", menu.featured || menu.sections.length > 1 ? "grid-cols-2" : ""]}>
                 {menu.featured && (
-                  <a href={menu.featured.href} class="group/card flex flex-col justify-end rounded-3xl bg-primary p-5 text-white -outline-offset-4 outline-white transition-colors hover:bg-panel">
+                  <a href={menu.featured.href} class="group/card relative flex flex-col justify-end overflow-hidden rounded-3xl bg-primary p-5 text-white -outline-offset-4 outline-white transition-colors hover:bg-panel">
                     <span class="display text-2xl">{menu.featured.label}</span>
                     <span class="mt-2 flex items-center justify-between gap-3 text-[0.9375rem]">
                       {menu.featured.help}
                       <ArrowRight class="size-5 shrink-0 transition-transform group-hover/card:translate-x-0.5" aria-hidden="true" />
                     </span>
+                    {/* A phone running off the bottom of the card. It loads when the menu first opens. */}
+                    {menu.featured.screen && (
+                      <span class="relative -mb-5 mt-5 flex-1" aria-hidden="true">
+                        <span class="absolute inset-x-2 top-0 rounded-t-[2rem] bg-black p-1.5 pb-0 transition-transform duration-300 group-hover/card:-translate-y-1 motion-reduce:transition-none">
+                          <Image src={tabScreen} alt="" widths={[280, 560]} sizes="17.5rem" loading="lazy" class="block h-auto w-full rounded-t-[1.625rem]" />
+                        </span>
+                      </span>
+                    )}
                   </a>
                 )}
                 {menu.sections.map(({ title, items }) => (

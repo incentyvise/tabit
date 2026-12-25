@@ -212,6 +212,20 @@ const apps = {
       price: "Free",
     },
   },
+  spliitCloud: {
+    name: "Spliit Cloud",
+    checkedAt: "2026-12-25",
+    sources: [{ label: "Spliit Cloud on GitHub", url: "https://github.com/antonio-ivanovski/spliit-cloud" }],
+    facts: {
+      recurring: true,
+      splitwiseImport: true,
+      noAccount: "Anonymous account",
+      openSource: true,
+      selfHost: true,
+      licence: "MIT",
+      hosted: true,
+    },
+  },
   splitpro: {
     name: "SplitPro",
     checkedAt: CHECKED,

@@ -1,0 +1,118 @@
+---
+title: "How Does Tab Work? Splitting Bills, Step by Step"
+heading: "How does Tab work?"
+name: "How Tab works"
+short: "Add, split, settle up"
+description: "How Tab splits bills: start a tab, add what you paid, see who owes whom and settle up. With a worked example, what's free, and what it can't do."
+answer: "Tab keeps a shared list of who paid for what. You start a tab with a friend or a group, add each expense, and Tab works out who owes whom. When you're ready, you pay each other however you like and mark it as paid. It's free, with no limit on expenses, and runs in your browser."
+date: "2026-12-25"
+ref: guide-how-tab
+group: tabit
+order: 1
+cta:
+  title: "Start with one shared bill"
+  text: "Sign up with your email, add what you paid, and invite the others when you're ready."
+  button: "Create your first tab"
+faqs:
+  - question: "Is Tab free?"
+    answer: "Yes. There's no paid plan, no ads, and no limit on expenses, tabs or friends. The hosted app is funded by optional donations, and you can also run Tab on your own server."
+  - question: "Does everyone need an account?"
+    answer: "Only people who want to open the tab or add expenses. You can add anyone else to a group by name. They count in splits and balances, and if they join later, the group's owner merges them into their account."
+  - question: "Does Tab move money?"
+    answer: "No. You pay in cash, by bank transfer or with any payment app, then mark it as paid in Tab. It never asks for your bank details."
+  - question: "Do I have to download Tab from an app store?"
+    answer: "No, and you can't yet. Open app.tabit.in in your browser and add it to your home screen. It then opens like any other app on iPhone, Android or a computer, and can send notifications."
+  - question: "Can other people change my expenses?"
+    answer: "Yes. Anyone on a tab can edit, delete or restore any expense on it. Tab keeps a history of who changed what, and the people involved are notified."
+  - question: "Is this the same Tab that scans restaurant receipts?"
+    answer: "No. That's a separate app at tabapp.co. This Tab, at tabit.in, keeps a running balance between people who share bills over time, and it doesn't scan receipts."
+related:
+  - guides/import-from-splitwise
+  - splitwise-alternative
+  - guides/how-to-split-rent
+  - guides/how-to-split-trip-costs
+  - guides/how-to-ask-someone-to-pay-you-back
+  - mcp
+tools: [bill, trip]
+---
+
+## 1. Start a tab
+
+Sign up at [app.tabit.in](https://app.tabit.in) with your email. Tab sends you a six-digit code, so there's no password.
+
+Then start one of two kinds of tab:
+
+- **A group,** for a home, a trip or anything with several people. Give it a name and a currency.
+- **One friend,** for the person you're always swapping dinners with. They accept your request first.
+
+Bring people in with a link, a QR code or their username. For someone who hasn't joined, type their name. You can start splitting with them straight away.
+
+Coming from Splitwise? [Import a group](/guides/import-from-splitwise) and its expenses come with it.
+
+## 2. Add what you paid
+
+Enter the amount, what it was for and who paid. Tab splits it equally between everyone unless you change it.
+
+<AppScreen screen="addExpense" alt="Adding an expense in Tab: you paid €48 for pastéis de nata on the Lisbon trip, split equally between five people at €9.60 each" />
+
+Here you paid €48 for five people. Each share is €9.60, so the other four now owe you €38.40 between them.
+
+You can change:
+
+- **The split:** equal, exact amounts, percentages or shares. Tap a face to leave someone out.
+- **The currency.** Pay in dollars on a euro tab, and Tab converts it at the rate for that date.
+- **Whether it repeats.** Rent can add itself on the same day each month. Bills can also repeat on chosen weekdays, or every so many days.
+
+If you'd rather not fill in a form, write or say it: "Alex paid 30 for pizza in Roomies". You check the result before it's added.
+
+## 3. See who owes whom
+
+A tab looks like a chat. Your expenses are on the right, everyone else's are on the left, and your balance is at the top.
+
+<AppScreen screen="tab" alt="The Lisbon trip in Tab: you're owed €402.93, with your expenses on the right and everyone else's on the left" />
+
+The number beside each expense is what it did to your balance. A plus means you're owed that much. A minus means you owe it.
+
+The Tabs page adds up every tab you share with each person, so you see one total for Sam even if you share a home and a holiday.
+
+### A worked example
+
+Alex, Mei and Sam share a home. In one month:
+
+- Alex pays the $2,400 rent. The shares are $1,000 for Alex, $800 for Mei and $600 for Sam.
+- Mei pays $60 for internet, split equally.
+- Sam pays $90 for groceries, split equally.
+
+| | Paid | Share | Balance |
+| --- | --- | --- | --- |
+| Alex | $2,400 | $1,050 | is owed $1,350 |
+| Mei | $60 | $850 | owes $790 |
+| Sam | $90 | $650 | owes $560 |
+
+Two payments clear it: Mei pays Alex $790, and Sam pays Alex $560. Mei and Sam don't pay each other for the internet and groceries, because that's already in the totals.
+
+Tab works out these payments for every group. The [code that does it](https://github.com/incentyvise/tabit/blob/main/packages/shared/src/simplify-debts.ts) is public, and the [trip calculator](/tools/trip-expense-calculator) runs the same code if you want to try it without signing up.
+
+## 4. Settle up
+
+Open **Settle up** to see the payments that clear the tab. Pay the way you normally do, then tap **I've paid**. If someone paid you, tap **Mark as paid**.
+
+<AppScreen screen="settleUp" alt="Settling up in Tab: recording that Priya paid you €186.75, with the date and currency" />
+
+You can record part of the amount, another date or another currency. If you tapped the wrong one, there's an **Undo**.
+
+If a friend forgets, a one-on-one tab has a **Remind** button. You pick the tone, from gentle to overkill, and see the message before it goes. It works once a day for each friend, so nobody gets pestered. If you'd rather write it yourself, here's [how to ask someone to pay you back](/guides/how-to-ask-someone-to-pay-you-back).
+
+## What else is free
+
+All of it. That includes search, spending charts, [exporting your data](/guides/export-your-data), and [adding expenses from Claude or ChatGPT](/mcp).
+
+## What Tab can't do
+
+- **Scan receipts.** Add up each person's items yourself, or use the [bill split calculator](/tools/bill-split-calculator).
+- **Send money.** It keeps the record. You make the payment.
+- **Import card purchases.** Every expense is added by you, a repeating bill or an AI app you connect.
+- **Add expenses offline.** You can read your tabs without a connection, but adding needs one.
+- **Lock an expense.** Everyone on a tab can edit it, so share tabs with people you trust.
+
+If one of those matters to you, here are [six apps compared](/splitwise-alternative), with where each one beats Tab.

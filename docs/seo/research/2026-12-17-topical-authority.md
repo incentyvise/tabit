@@ -1,6 +1,6 @@
 # SEO research: topical authority for expense splitting
 
-Fetched 17 December 2026 from DataForSEO. United States, English; search results are Google desktop. The full keyword list is in [2026-12-17-keywords-us.csv](./2026-12-17-keywords-us.csv) (151 keywords). What was built from it is in the [SEO plan](../plan.md), Phase 4.
+Fetched 17 December 2026 from DataForSEO. United States, English; search results are Google desktop. The full keyword list is in [2026-12-17-keywords-us.csv](./2026-12-17-keywords-us.csv) (151 keywords). What was built from it is in the [first SEO plan](../archive/2026-12-17-plan.md), Phase 4.
 
 ## Conclusions
 

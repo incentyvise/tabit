@@ -1,9 +1,9 @@
 /** Sections of /guides, in order. */
 export const guideGroups = {
-  splitwise: "Splitwise, explained",
-  compare: "Choosing an app",
-  splitting: "Splitting rent and bills",
   tabit: "Using Tab",
+  compare: "Choosing an app",
+  splitting: "Splitting rent, bills and trips",
+  splitwise: "Splitwise, explained",
 } as const;
 
 export type GuideGroup = keyof typeof guideGroups;
