@@ -12,7 +12,7 @@ const DEFAULTS: SpeechRecognitionSettings = {
   autoStart: false,
 };
 
-function readSettings(): SpeechRecognitionSettings {
+export function readSpeechSettings(): SpeechRecognitionSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
@@ -28,7 +28,7 @@ function writeSettings(settings: SpeechRecognitionSettings) {
 
 export function useSpeechRecognitionSettings() {
   const [settings, setSettings] = useState<SpeechRecognitionSettings>(() =>
-    readSettings(),
+    readSpeechSettings(),
   );
 
   const update = useCallback((patch: Partial<SpeechRecognitionSettings>) => {

@@ -284,6 +284,54 @@ describe("settlementService", () => {
         performedById: "user1",
       });
     });
+
+    test("someone who left stays on the payment, but can't be put on another", async () => {
+      vi.mocked(settlement.getById).mockResolvedValue({
+        id: "set1",
+        tabId: "tab1",
+        fromUserId: "user1",
+        toUserId: "user2",
+        fromParticipantId: "pid-user1",
+        toParticipantId: "pid-user2",
+        amount: 50,
+        currency: null,
+        originalAmount: null,
+        settlementDate: new Date("2024-06-01"),
+        createdAt: new Date(),
+        fromUser: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
+        toUser: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+      });
+      vi.mocked(tab.isMember).mockImplementation(async (_tab, id) => id === "user1");
+
+      const result = await settlementService.update(
+        "tab1",
+        "set1",
+        "user1",
+        "user2",
+        60,
+        "user1",
+      );
+
+      expect(result.success).toBe(true);
+      vi.mocked(settlement.getById).mockResolvedValue({
+        ...(await settlement.getById("set1"))!,
+        toUserId: "user3",
+      });
+      expect(
+        await settlementService.update("tab1", "set1", "user1", "user2", 60, "user1"),
+      ).toMatchObject({ success: false, error: "Payee must be a tab member when receiving as a user" });
+      expect(settlement.update).toHaveBeenCalledWith("set1", "tab1", {
+        fromUserId: "user1",
+        toUserId: "user2",
+        fromParticipantId: "pid-user1",
+        toParticipantId: "pid-user2",
+        amount: 60,
+        currency: null,
+        originalAmount: null,
+        settlementDate: new Date("2024-06-01"),
+        performedById: "user1",
+      });
+    });
   });
 
   describe("delete", () => {

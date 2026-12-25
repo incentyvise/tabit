@@ -11,7 +11,8 @@ import { useEffect } from "react";
  * - open dialogs and file pickers
  */
 
-const holds = new Set<symbol>();
+/** Each with whether what it protects is kept as a draft, see lib/form-drafts.ts. */
+const holds = new Map<symbol, boolean>();
 const editedFields = new Set<HTMLInputElement | HTMLTextAreaElement>();
 let filePickerOpen = false;
 
@@ -19,15 +20,18 @@ let filePickerOpen = false;
 const UNTRACKED_TYPES = new Set(["search", "checkbox", "radio"]);
 
 /** Block reloads until the returned function is called. */
-export function holdUpdates(): () => void {
+export function holdUpdates(keptAsDraft = false): () => void {
   const hold = Symbol();
-  holds.add(hold);
+  holds.set(hold, keptAsDraft);
   return () => void holds.delete(hold);
 }
 
 /** Block reloads for as long as the component is mounted and `active`. */
-export function useHoldUpdates(active: boolean): void {
-  useEffect(() => (active ? holdUpdates() : undefined), [active]);
+export function useHoldUpdates(active: boolean, keptAsDraft = false): void {
+  useEffect(
+    () => (active ? holdUpdates(keptAsDraft) : undefined),
+    [active, keptAsDraft],
+  );
 }
 
 /** Start tracking what the user types. Returns a function that stops it. */
@@ -75,4 +79,9 @@ export function hasUnsavedWork(): boolean {
       '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
     ) !== null
   );
+}
+
+/** Whether everything unsaved on this screen is in a draft, so leaving loses nothing. */
+export function isUnsavedWorkKept(): boolean {
+  return holds.size > 0 && !filePickerOpen && [...holds.values()].every(Boolean);
 }

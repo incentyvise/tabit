@@ -35,11 +35,8 @@ export function useAppBadge(enabled: boolean): void {
   const friendCount = friendRequestsData?.length ?? 0;
   const tabInviteCount = tabInvitesData?.length ?? 0;
 
-  const isViewingFriends = pathname === "/friends" || pathname === "/friends/";
-  const isViewingTabs = pathname === "/tabs" || pathname.startsWith("/tabs/");
-
-  const unreadCount =
-    (isViewingFriends ? 0 : friendCount) + (isViewingTabs ? 0 : tabInviteCount);
+  // Activity lists everything that's waiting.
+  const unreadCount = /^\/activity\/?$/.test(pathname) ? 0 : friendCount + tabInviteCount;
 
   useEffect(() => {
     if (!enabled) {

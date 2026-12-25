@@ -555,9 +555,22 @@ export const api = {
       ),
   },
 
+  fx: {
+    /** Today's rates to one currency; ones without a rate are left out. */
+    rates: (to: string, from: string[]) =>
+      call(() => orpcClient.fx.rates({ to, from })),
+  },
+
   activity: {
     list: (options?: { limit?: number; offset?: number }) =>
       call(() => orpcClient.activity.list(options ?? {})),
+  },
+
+  search: {
+    entries: (query: string, page: { limit: number; offset: number }) =>
+      call(() => orpcClient.search.entries({ query, ...page })),
+
+    directory: (query: string) => call(() => orpcClient.search.directory({ query })),
   },
 
   profile: {

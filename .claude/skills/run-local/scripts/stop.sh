@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Stops everything start.sh started. Pass --wipe to delete the database too.
+# Stops the API and PWA. The dev database keeps running: other branches use it.
+#   --db         stop the database too (nothing is deleted)
+#   --drop-copy  delete this branch's own copy of the database, if it has one
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
 
@@ -14,6 +16,18 @@ done
 for port in "$API_PORT" "$PWA_PORT"; do
   lsof -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | xargs kill 2>/dev/null
 done
-[ -d "$STATE/pg" ] && pg_ctl -D "$STATE/pg" -m fast stop >/dev/null 2>&1
-[ "${1:-}" = "--wipe" ] && rm -rf "$STATE"
+case "${1:-}" in
+  --db) pg_ctl -D "$DB_HOME/pg" -m fast stop >/dev/null ;;
+  --drop-copy)
+    if [ "$DB_NAME" = "$SHARED_DB" ]; then
+      echo "This branch uses the shared database, which is never deleted here."
+    else
+      # --force: the API or a database app may still be connected.
+      if ! dropdb -h localhost -p "$PG_PORT" -U tabit --if-exists --force "$DB_NAME"; then
+        echo "Stopped, but $DB_NAME could not be deleted." >&2
+        exit 1
+      fi
+      rm -f "$SEED_JOURNAL"
+    fi ;;
+esac
 echo "Stopped."

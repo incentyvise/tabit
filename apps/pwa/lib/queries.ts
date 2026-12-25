@@ -4,6 +4,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { orpcClient } from "@/src/lib/orpc-client";
 
 /**
  * Single source of truth for query keys + fetchers. Route loaders (prefetch)
@@ -51,8 +52,11 @@ export const queryKeys = {
   pendingFriendRequests: ["pendingFriendRequests"] as const,
   pendingTabInviteRequests: ["pendingTabInviteRequests"] as const,
   activity: ["activity"] as const,
+  /** Prefix of everything found by the search page. */
+  search: ["search"] as const,
   preferences: ["preferences"] as const,
   friendToken: ["friendToken"] as const,
+  connectedApps: ["connectedApps"] as const,
   tab: (tabId: string) => ["tab", tabId] as const,
   /** Prefix for every expense query of a tab (lists, chart, import). */
   expenses: (tabId: string) => ["expenses", tabId] as const,
@@ -74,11 +78,13 @@ export const queryKeys = {
   settlementAuditLog: (tabId: string, settlementId: string) =>
     ["settlementAuditLog", tabId, settlementId] as const,
   recurringExpense: (ruleId: string) => ["recurring-expense", ruleId] as const,
+  fxRates: (to: string, from: readonly string[]) => ["fxRates", to, ...from] as const,
   tabInviteToken: (tabId: string) => ["tabInviteToken", tabId] as const,
 };
 
-/** Keys that hold secrets and must never be written to IndexedDB. */
+/** Never written to IndexedDB: secrets, and what someone searched for. */
 export const NON_PERSISTED_KEY_ROOTS = new Set<unknown>([
+  "search",
   "friendToken",
   "invitePreview",
   "tabInviteToken",
@@ -203,6 +209,37 @@ export const activityQuery = () =>
     },
   });
 
+const SEARCH_KEPT_MS = 5 * 60 * 1000;
+
+/** Expenses and payments in all tabs. */
+export const searchEntriesQuery = (query: string) =>
+  infiniteQueryOptions({
+    queryKey: [...queryKeys.search, "entries", query] as const,
+    queryFn: async ({ pageParam }) => {
+      const r = unwrap(await api.search.entries(query, { limit: PAGE_SIZE, offset: pageParam }));
+      return { items: r.items, total: r.total };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.items.length, 0);
+      return lastPage.items.length > 0 && loaded < lastPage.total ? loaded : undefined;
+    },
+    enabled: query.length > 0,
+    gcTime: SEARCH_KEPT_MS,
+  });
+
+/** People in group tabs, and repeating expenses. */
+export const searchDirectoryQuery = (query: string) =>
+  queryOptions({
+    queryKey: [...queryKeys.search, "directory", query] as const,
+    queryFn: async () => {
+      const { people, repeating } = unwrap(await api.search.directory(query));
+      return { people, repeating };
+    },
+    enabled: query.length > 0,
+    gcTime: SEARCH_KEPT_MS,
+  });
+
 export const expenseQuery = (tabId: string, expenseId: string) =>
   queryOptions({
     queryKey: queryKeys.expense(tabId, expenseId),
@@ -254,6 +291,22 @@ export const preferencesQuery = () =>
     queryFn: async () => unwrap(await api.preferences.get()),
   });
 
+/** AI apps with access to the account. */
+export const connectedAppsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.connectedApps,
+    queryFn: async () => (await orpcClient.connectedApps.list()).apps,
+  });
+
+/** For adding up several currencies on the Tabs page. They change once a day. */
+export const fxRatesQuery = (to: string, from: string[]) =>
+  queryOptions({
+    queryKey: queryKeys.fxRates(to, from),
+    queryFn: async () => unwrap(await api.fx.rates(to, from)).rates,
+    enabled: from.length > 0,
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+
 /** Links can be reset by someone else, so never hand out a cached one unchecked. */
 const inviteLinkFreshness = {
   staleTime: 0,
@@ -303,6 +356,7 @@ export function invalidateTabData(
     queryKeys.tabs,
     queryKeys.friends,
     queryKeys.activity,
+    queryKeys.search,
     ...(detail?.expenseId
       ? [
           queryKeys.expense(tabId, detail.expenseId),
@@ -330,6 +384,7 @@ export function invalidateMembership(queryClient: QueryClient) {
       queryKeys.pendingFriendRequests,
       queryKeys.pendingTabInviteRequests,
       queryKeys.activity,
+      queryKeys.search,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }

@@ -17,9 +17,12 @@ import {
   type DeviceStep,
 } from "@/lib/device-setup";
 import { clearPendingInvite, getPendingInvite } from "@/lib/pending-invite";
+import { openKeyboard } from "@/lib/open-keyboard";
+import { getPlatform } from "@/lib/platform";
 import { needsProfileSetup } from "@/lib/profile";
 import { useHoldUpdates } from "@/lib/update-guard";
 import {
+  InstalledStep,
   InstallStep,
   NotificationsStep,
 } from "@/components/onboarding/device-steps";
@@ -38,6 +41,8 @@ type Step =
   | "tab"
   | "people"
   | "friend"
+  /** Added to an iPhone's Home Screen: go on in the app. */
+  | "installed"
   | "working"
   | DeviceStep;
 
@@ -163,9 +168,9 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
     toast.success(
       invite.title
         ? invite.kind === "tab"
-          ? `You're in ${invite.title}`
+          ? `You’re in ${invite.title}`
           : `You and ${invite.title} are connected`
-        : "You're in",
+        : "You’re in",
     );
     await startDeviceSetup(`/tabs/${result.tabId}`);
   }
@@ -175,20 +180,23 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
     finishStep("intent", picked !== "exploring");
     void api.preferences.update({ onboarding: { v: 1, intent: picked } });
     if (picked === "exploring") void startDeviceSetup(destination);
-    else setStep(picked === "friend" ? "friend" : "tab");
+    else if (picked === "friend") setStep("friend");
+    else {
+      openKeyboard();
+      setStep("tab");
+    }
   }
 
   switch (step) {
     case "profile":
       return <ProfileStep user={user} onDone={handleProfileSaved} />;
     case "intent":
-      return <IntentStep currency={currency} onPick={handleIntent} />;
+      return <IntentStep onPick={handleIntent} />;
     case "tab":
       return (
         <TabStep
           intent={intent}
           defaultCurrency={currency}
-          userId={user.id}
           onBack={() => setStep("intent")}
           onSkip={() => {
             finishStep("tab", false);
@@ -228,10 +236,18 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
         <InstallStep
           onDone={(done) => {
             finishStep("install", done);
-            nextDeviceStep();
+            if (done && getPlatform().os === "ios") {
+              // They may close this page now, so remember it here already.
+              markDeviceSetupSeen();
+              setStep("installed");
+            } else {
+              nextDeviceStep();
+            }
           }}
         />
       );
+    case "installed":
+      return <InstalledStep onBack={() => setStep("install")} onStay={nextDeviceStep} />;
     case "notifications":
       return (
         <NotificationsStep
@@ -244,7 +260,7 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
       );
     case "working":
       return (
-        <div className="flex h-full items-center justify-center">
+        <div className="grid flex-1 place-items-center">
           <Spinner />
         </div>
       );

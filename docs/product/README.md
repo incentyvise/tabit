@@ -1,6 +1,6 @@
 # Tab product documentation
 
-Reference docs for how Tab works today, written from the source (November 2026, updated for onboarding v2 in December 2026). Start here, then go deeper:
+Reference docs for how Tab works today, written from the source (November 2026, updated for the UI refresh in December 2026). Start here, then go deeper:
 
 | Doc | What it covers |
 | --- | --- |
@@ -23,8 +23,8 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 | --- | --- |
 | **User** | An account identified by email. Sign-in is email OTP only (no passwords, no social login). Has a display name and a unique **username** (5-12 chars, `[a-z0-9_]`, stored lowercase). |
 | **Tab** | A ledger shared by members. Has a name and a currency. Two kinds: |
-| ↳ **Direct tab** | A 1-on-1 tab between two users. **A friendship is a direct tab**; there is no separate friends table. Listed on **Friends**, titled "Tab with {friend}". |
-| ↳ **Group tab** | A named tab for any number of people (trip, flat, couple). Listed on **Tabs**. Its creator is the **owner**. |
+| ↳ **Direct tab** | A 1-on-1 tab between two users. **A friendship is a direct tab**; there is no separate friends table. Listed on the Tabs page with the friend's name. |
+| ↳ **Group tab** | A named tab for any number of people (trip, flat, couple). Listed on the Tabs page. Its creator is the **owner**. |
 | **Member** | A user in a tab (`owner` or `member`). |
 | **Participant** | The ledger identity used in splits/payers/settlements. Every member has one; **placeholders** are participants without an account. |
 | **Placeholder** | A named stand-in ("Sam") on a group tab for someone not on Tab yet. Counts in splits, settlements and balances. The owner can later **merge** it into a real member (irreversible). |
@@ -39,13 +39,13 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 ## Feature map
 
 - **Splitting:** direct + group tabs; equal/shares/percent/custom splits; multi-currency expenses and settlements with FX preview; recurring expenses; placeholders + merge; simplified debts; spending chart (bar/donut, time ranges); filters (involved/owed/owe/settlements) and server search.
-- **Logging:** `/expense/new` with **AI** (voice via Web Speech API or text, read by an AI model, then checked in the normal form before saving) and **Manual** modes; preference remembered.
+- **Logging:** `/expense/new` with **Write** (text or voice, read by an AI model, then checked before saving) and **Form** modes; preference remembered.
 - **Social:** friend requests by username, friend QR/link, tab invites by username or link/QR, pokes, payment reminders, emoji reactions.
 - **History:** audit logs on every expense and settlement; global Activity feed.
 - **Import:** Splitwise CSV import into a group tab (map people to members or placeholders, duplicate detection, preview).
-- **Export:** "Download my data" on `/me` (ZIP: complete `tabit-data.json` + a Splitwise-format CSV per tab + README), and "Download CSV" for one tab on its Manage page. The CSVs re-import with the Splitwise importer.
+- **Export:** "Download my data" on `/me` (ZIP: complete `tabit-data.json` + a Splitwise-format CSV per tab + README), and "Download as a spreadsheet" for one tab on its Manage page. The CSVs re-import with the Splitwise importer.
 - **Platform:** installable PWA, web push (with Accept/Reject actions for requests), realtime via server-sent events (oRPC), app badge, periodic background sync, offline read cache (IndexedDB), update prompt.
-- **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, connected apps, data export, friend QR, bust cache.
+- **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, connected apps, data export, friend QR, clear saved data.
 - **Onboarding:** `/welcome`, invite previews, guided first tab, install and notification steps per device, getting-started checklist.
 - **AI apps:** MCP server with OAuth; manage access under **Connected apps** on `/me` (see the root README).
 - **Ops:** admin console (`admin.tabit.in`) with funnel, users, tabs, queue, AI usage, system health.

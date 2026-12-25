@@ -201,7 +201,7 @@ export const tabsProcedures = {
     )
     .handler(async ({ context, input }) => {
       const b = input.body;
-      unwrap(
+      const { settlementId } = unwrap(
         await settlementService.record(
           input.tabId,
           b.fromUserId ?? null,
@@ -215,7 +215,7 @@ export const tabsProcedures = {
           b.toParticipantId,
         ),
       );
-      return {};
+      return { settlementId };
     }),
 
   updateSettlement: authed

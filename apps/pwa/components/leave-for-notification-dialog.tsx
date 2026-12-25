@@ -1,43 +1,25 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useNavigate } from "@/lib/navigation";
 import { usePendingNavigation } from "@/src/lib/notification-navigation";
 
-/** Shown when a notification is tapped while something is half finished. */
+/** Shown when a notification is tapped while leaving would lose something. */
 export function LeaveForNotificationDialog() {
   const href = usePendingNavigation((s) => s.href);
   const navigate = useNavigate();
   const close = () => usePendingNavigation.setState({ href: null });
 
   return (
-    <AlertDialog open={href !== null} onOpenChange={(open) => !open && close()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Open the notification?</AlertDialogTitle>
-          <AlertDialogDescription>
-            You haven't finished what you were doing here. Leaving this screen
-            discards it.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Stay here</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              if (href) void navigate(href);
-            }}
-          >
-            Discard and open
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={href !== null}
+      onOpenChange={(open) => !open && close()}
+      title="Open the notification?"
+      description="You haven’t finished here. What you changed on this screen is lost."
+      confirmLabel="Open it"
+      cancelLabel="Stay here"
+      onConfirm={() => {
+        close();
+        if (href) void navigate(href);
+      }}
+    />
   );
 }

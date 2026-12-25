@@ -1,661 +1,351 @@
-import {
-  useParams,
-  useNavigate,
-  useSearchParams,
-  Link,
-} from "@/lib/navigation";
-import { McpSourceBadge } from "@/components/mcp-source-badge";
-import { useQuery } from "@tanstack/react-query";
-import { authClient } from "@/lib/auth-client";
-import { useNavTitle } from "../../../../context/nav-title-context";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api-client";
-import { EditExpenseForm } from "../../edit-expense-form";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  ArrowLeft,
-  BanknoteArrowUp,
-  Pencil,
-  ReceiptText,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, Ellipsis, Pencil, Repeat2, SearchX, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { LedgerDetailSkeleton } from "@/components/page-skeletons";
+import { EmptyState } from "@/components/empty-state";
+import { ReactionBar } from "@/components/expense-reactions";
+import { Face } from "@/components/face";
+import { History, type HistoryEntry } from "@/components/history";
+import { DetailSkeleton } from "@/components/page-skeletons";
+import { QueryErrorCard } from "@/components/query-error";
+import { Card, IconBubble, Notice, Row } from "@/components/rows";
+import {
+  BackButton,
+  IconButton,
+  Screen,
+  ScreenFooter,
+  ScreenHeader,
+  SCREEN_PADDING,
+} from "@/components/screen";
+import { Sheet, useSheet } from "@/components/sheet";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api-client";
+import { describeChanges } from "@/lib/audit-text";
 import { getDisplayName } from "@/lib/display-name";
-import { UserAvatar } from "@/components/user-avatar";
-import {
-  formatAmount,
-  formatAmountWithCurrencyCode,
-} from "@/lib/format-amount";
-import {
-  formatAbsoluteDate,
-  formatAbsoluteDateTime,
-  formatEntryDate,
-  toEntryDate,
-} from "@/lib/format-date";
-import { ExpenseReactions } from "@/components/expense-reactions";
-import type { Expense as LedgerExpense } from "@/lib/domain-types";
-import { expenseAuditLogQuery, expenseQuery, tabQuery } from "@/lib/queries";
+import type { Expense } from "@/lib/domain-types";
+import { formatAmount, formatAmountWithCurrencyCode } from "@/lib/format-amount";
+import { formatEntryDate } from "@/lib/format-date";
+import { Link, useNavigate, useParams, useSearchParams } from "@/lib/navigation";
+import { expenseAuditLogQuery, expenseQuery } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import { useTab, type TabView } from "../../use-tab";
 
 export function ExpensePage() {
-  const { tabId, expenseId } = useParams<{
-    tabId: string;
-    expenseId: string;
-  }>();
-  const tabIdOrEmpty = tabId ?? "";
-  const expenseIdOrEmpty = expenseId ?? "";
+  const { tabId = "", expenseId = "" } = useParams<{ tabId: string; expenseId: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { data: session } = authClient.useSession();
-  const setNavTitle = useNavTitle();
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [restoreLoading, setRestoreLoading] = useState(false);
-
-  const { data: expense, isPending: expensePending } = useQuery(
-    expenseQuery(tabIdOrEmpty, expenseIdOrEmpty),
-  );
-
-  const { data: tab } = useQuery(tabQuery(tabIdOrEmpty));
-
+  const view = useTab(tabId);
+  const { currency, userId, title, mentioned, findPerson } = view;
+  const result = useQuery(expenseQuery(tabId, expenseId));
+  const expense = result.data;
   const { data: auditLog } = useQuery({
-    ...expenseAuditLogQuery(tabIdOrEmpty, expenseIdOrEmpty),
-    enabled: !!tabIdOrEmpty && !!expenseIdOrEmpty && !!expense,
+    ...expenseAuditLogQuery(tabId, expenseId),
+    enabled: !!expense,
   });
+  const menu = useSheet("menu");
+  const [busy, setBusy] = useState(false);
+  const tabHref = `/tabs/${tabId}`;
+  const editHref = `${tabHref}/expenses/${expenseId}/edit`;
 
+  // Older notifications and toasts link here with ?edit=1.
+  const wantsEdit = searchParams.get("edit") === "1";
   useEffect(() => {
-    setNavTitle?.({
-      title: expense ? expense.description : "Expense",
-      backHref: `/tabs/${tabIdOrEmpty}`,
-      icon: <BanknoteArrowUp className="h-5 w-5 shrink-0 text-negative" />,
-    });
-  }, [setNavTitle, expense, tabIdOrEmpty]);
-
-  useEffect(() => {
-    if (
-      expense &&
-      !expense.deletedAt &&
-      tab &&
-      searchParams.get("edit") === "1"
-    ) {
-      setEditDialogOpen(true);
-      navigate(`/tabs/${tabId}/expenses/${expenseId}`, { replace: true });
-    }
-  }, [expense, tab, searchParams, navigate, tabId, expenseId]);
-
-  if (!tabIdOrEmpty || !expenseIdOrEmpty) return null;
-
-  if (expensePending) {
-    return <LedgerDetailSkeleton />;
-  }
+    if (wantsEdit) void navigate(editHref, { replace: true });
+  }, [wantsEdit, editHref, navigate]);
 
   if (!expense) {
     return (
-      <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 p-4">
-        <p className="text-muted-foreground">
-          Expense not found or you don't have access
-        </p>
-        <Button variant="outline" asChild>
-          <Link to={`/tabs/${tabIdOrEmpty}`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to tab
-          </Link>
-        </Button>
-      </div>
+      <Screen header={<ScreenHeader left={<BackButton href={tabHref} />} title="Expense" />}>
+        {result.isError ? (
+          <QueryErrorCard
+            title="We couldn’t load this expense"
+            onRetry={() => void result.refetch()}
+          />
+        ) : result.isSuccess ? (
+          <EmptyState
+            icon={SearchX}
+            title="We can’t find this expense"
+            action={
+              <Button asChild size="lg">
+                <Link to={tabHref}>Go to the tab</Link>
+              </Button>
+            }
+          >
+            It may be gone, or you’re not in this tab any more.
+          </EmptyState>
+        ) : (
+          <DetailSkeleton />
+        )}
+      </Screen>
     );
   }
 
-  const currentUserId = session?.user?.id ?? "";
-  const tabCurrency = tab?.currency ?? "USD";
-  const expenseCurrency = expense.currency;
-  const tabParticipants = tab?.participants ?? [];
-  const currentUserParticipantId = tabParticipants.find(
-    (p) => p.userId === currentUserId,
-  )?.id;
+  const deleted = !!expense.deletedAt;
+  const payer = mentioned(expense.paidById, expense.paidBy);
+  const nameOf = (id: string) => findPerson(id)?.name ?? null;
 
-  function splitRowPid(s: LedgerExpense["splits"][0]): string {
-    return s.participantId ?? s.userId ?? "";
-  }
-
-  const payerParticipantId =
-    expense.paidByParticipantId ??
-    (expense.paidById
-      ? tabParticipants.find((p) => p.userId === expense.paidById)?.id
-      : undefined) ??
-    expense.paidBy.id;
-
-  function getAddedAndRemovedParticipantIds(
-    changes: Record<string, { from: unknown; to: unknown }>,
-  ): { added: string[]; removed: string[] } {
-    let fromIds: string[] = [];
-    let toIds: string[] = [];
-    if (changes.participants) {
-      fromIds = (changes.participants.from as string[]) ?? [];
-      toIds = (changes.participants.to as string[]) ?? [];
-    } else if (changes.splits) {
-      const from = (changes.splits.from as Record<string, number>) ?? {};
-      const to = (changes.splits.to as Record<string, number>) ?? {};
-      fromIds = Object.keys(from);
-      toIds = Object.keys(to);
-    }
-    const fromSet = new Set(fromIds);
-    const toSet = new Set(toIds);
-    const added = toIds.filter((id) => !fromSet.has(id));
-    const removed = fromIds.filter((id) => !toSet.has(id));
-    return { added, removed };
-  }
-
-  function formatChanges(
-    changes: Record<string, { from: unknown; to: unknown }>,
-  ) {
-    const parts: string[] = [];
-    if (changes.expenseDate) {
-      const from = toEntryDate(changes.expenseDate.from as Date);
-      const to = toEntryDate(changes.expenseDate.to as Date);
-      parts.push(
-        `Date ${formatAbsoluteDate(from)} to ${formatAbsoluteDate(to)}`,
-      );
-    }
-    if (changes.currency) {
-      const from = (changes.currency.from as string | null) ?? tabCurrency;
-      const to = (changes.currency.to as string | null) ?? tabCurrency;
-      if (from !== to) {
-        parts.push(`Currency ${from} to ${to}`);
-      }
-    }
-    if (changes.amount) {
-      const from = Number(changes.amount.from);
-      const to = Number(changes.amount.to);
-      parts.push(
-        `Amount ${formatAmount(from, tabCurrency)} to ${formatAmount(to, tabCurrency)}`,
-      );
-    }
-    if (changes.originalAmount) {
-      const from = Number(changes.originalAmount.from);
-      const to = Number(changes.originalAmount.to);
-      const codeBefore =
-        (changes.currency?.from as string | null) ?? expenseCurrency;
-      const codeAfter =
-        (changes.currency?.to as string | null) ?? expenseCurrency;
-      parts.push(
-        `Original amount ${formatAmountWithCurrencyCode(from, codeBefore)} to ${formatAmountWithCurrencyCode(to, codeAfter)}`,
-      );
-    }
-    if (changes.description) {
-      parts.push("Description updated");
-    }
-    if (changes.paidById || changes.paidByParticipantId) {
-      parts.push("Payer updated");
-    }
-    if (changes.participants || changes.splits) {
-      parts.push("Split updated");
-    }
-    return parts.join(" · ");
-  }
-
-  async function handleDelete() {
-    setDeleteDialogOpen(false);
-    setDeleteLoading(true);
-    const result = await api.expenses.delete(tabIdOrEmpty, expenseIdOrEmpty);
-    if (result.success) {
+  async function remove() {
+    setBusy(true);
+    const r = await api.expenses.delete(tabId, expenseId);
+    setBusy(false);
+    if (r.success) {
+      menu.close();
       toast.success("Expense deleted");
-      navigate(`/tabs/${tabIdOrEmpty}`);
-    } else {
-      toast.error(result.error ?? "Failed to delete expense");
-    }
-    setDeleteLoading(false);
+    } else toast.error(r.error ?? "Couldn’t delete the expense");
   }
 
-  async function handleRestore() {
-    setRestoreLoading(true);
-    const result = await api.expenses.restore(tabIdOrEmpty, expenseIdOrEmpty);
-    if (result.success) {
-      toast.success("Expense restored");
-    } else {
-      toast.error(result.error ?? "Failed to restore expense");
-    }
-    setRestoreLoading(false);
+  async function restore() {
+    setBusy(true);
+    const r = await api.expenses.restore(tabId, expenseId);
+    setBusy(false);
+    if (r.success) toast.success("Expense restored");
+    else toast.error(r.error ?? "Couldn’t restore the expense");
   }
+
+  const history = [...(auditLog ?? [])].reverse().map(
+    (entry): HistoryEntry => ({
+      id: entry.id,
+      by: { id: entry.performedById, name: getDisplayName(entry.performedBy, userId) },
+      at: entry.performedAt,
+      viaMcpClient: entry.viaMcpClient,
+      body: <ExpenseChange entry={entry} expense={expense} tabCurrency={currency} nameOf={nameOf} />,
+    }),
+  );
 
   return (
-    <div className="p-4">
-      <div className="mx-auto max-w-md space-y-8">
-        <div className="space-y-5">
-          {expense.deletedAt && (
-            <div className="rounded-lg border border-border bg-muted/50 px-3 py-2">
-              <span className="text-sm font-medium text-muted-foreground">
-                Deleted
-              </span>
-            </div>
-          )}
-          {tab && (
-            <Link
-              to={`/tabs/${tabIdOrEmpty}`}
-              className="inline-flex max-w-full items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {tab.isDirect === true ? (
-                <>
-                  You split with{" "}
-                  <span className="truncate font-medium text-foreground">
-                    {(() => {
-                      const other = tab.members.find(
-                        (m) => m.userId !== currentUserId,
-                      );
-                      return other
-                        ? getDisplayName(other.user, currentUserId)
-                        : tab.name;
-                    })()}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <ReceiptText className="h-3.5 w-3.5 shrink-0 text-tab-icon" />
-                  <span className="truncate font-medium text-foreground">
-                    {tab.name}
-                  </span>
-                </>
-              )}
+    <Screen
+      header={
+        <ScreenHeader
+          left={<BackButton href={tabHref} />}
+          title={expense.description}
+          subtitle={
+            <Link to={tabHref} className="hover:text-soft">
+              {title}
             </Link>
+          }
+          right={
+            !deleted && (
+              <IconButton label="More" onClick={menu.show}>
+                <Ellipsis />
+              </IconButton>
+            )
+          }
+        />
+      }
+      className={SCREEN_PADDING}
+      footer={
+        <ScreenFooter>
+          {deleted ? (
+            <Button size="lg" disabled={busy} onClick={() => void restore()}>
+              <Undo2 /> Restore expense
+            </Button>
+          ) : (
+            <Button asChild variant="quiet" size="lg">
+              <Link to={editHref}>
+                <Pencil /> Edit expense
+              </Link>
+            </Button>
           )}
-          <div className="flex flex-col gap-0.5">
-            <div className="flex items-center justify-between gap-2">
-              <p
-                className={`flex min-w-0 items-center gap-2 text-xl font-medium ${expense.deletedAt ? "text-muted-foreground" : "text-foreground"}`}
-              >
-                <UserAvatar
-                  userId={expense.paidById ?? expense.paidByParticipantId}
-                  size="lg"
-                />
-                {getDisplayName(expense.paidBy, currentUserId)}
-              </p>
-              <span
-                className={`shrink-0 text-right font-medium text-2xl ${expense.deletedAt ? "text-muted-foreground" : "text-foreground"}`}
-              >
-                {formatAmount(expense.amount, tabCurrency)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">
-                {formatEntryDate(expense.expenseDate)}
-              </p>
-              {expense.currency && expense.currency !== tabCurrency ? (
-                <span className="text-sm font-normal text-muted-foreground tabular-nums shrink-0 text-right">
-                  {formatAmountWithCurrencyCode(
-                    expense.originalAmount ?? expense.amount,
-                    expense.currency,
-                  )}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mb-4 flex gap-2">
-            {expense.deletedAt ? (
-              <Button
-                className="flex-1"
-                onClick={handleRestore}
-                disabled={restoreLoading}
-                variant="secondary"
-                size="sm"
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
-                Restore
-              </Button>
-            ) : (
-              <>
-                <Button
-                  className="flex-1"
-                  onClick={() => setEditDialogOpen(true)}
-                  variant="secondary"
-                  size="sm"
-                >
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Edit
-                </Button>
-                <Button
-                  variant="destructive"
-                  className="flex-1"
-                  disabled={deleteLoading}
-                  onClick={() => setDeleteDialogOpen(true)}
-                  size="sm"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
-                </Button>
-              </>
-            )}
-          </div>
-
-          {!expense.deletedAt && (
-            <div className="pt-2">
-              <ExpenseReactions
-                expenseId={expenseIdOrEmpty}
-                tabId={tabIdOrEmpty}
-                reactions={expense.reactions ?? []}
-                currentUserId={currentUserId}
-                getDisplayName={(userId) =>
-                  getDisplayName(
-                    tab?.members?.find((m) => m.userId === userId)?.user ??
-                      tabParticipants.find((p) => p.userId === userId)?.user ?? {
-                        id: userId,
-                      },
-                    currentUserId,
-                  )
-                }
-              />
-            </div>
+        </ScreenFooter>
+      }
+    >
+      {deleted && (
+        <Notice icon={Trash2} title="Deleted" tone="danger" className="mb-3 mt-1.5">
+          It no longer counts towards balances.
+        </Notice>
+      )}
+      <div className={cn("pb-2 pt-1.5 text-center", deleted && "opacity-50")}>
+        <Face person={payer.person} size={76} className="mx-auto" />
+        <p
+          className={cn(
+            "mt-2 font-display text-[52px] font-semibold leading-tight",
+            deleted && "line-through decoration-3",
           )}
-
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground pt-2">
-            {expense.splits
-              .filter((s) => splitRowPid(s) !== payerParticipantId)
-              .map((s) => {
-                const owesCurrentUser =
-                  expense.paidById === currentUserId ||
-                  (currentUserParticipantId != null &&
-                    payerParticipantId === currentUserParticipantId);
-                const currentUserOwes =
-                  s.userId === currentUserId ||
-                  (currentUserParticipantId != null &&
-                    s.participantId === currentUserParticipantId);
-                const amountClass = owesCurrentUser
-                  ? "text-positive"
-                  : currentUserOwes
-                    ? "text-negative"
-                    : "text-muted-foreground";
-                return (
-                  <span
-                    key={s.id}
-                    className="inline-flex items-center gap-2"
-                  >
-                    <UserAvatar
-                      userId={s.userId ?? s.participantId}
-                      size="sm"
-                    />
-                    {getDisplayName(s.user, currentUserId)}{" "}
-                    {currentUserOwes ? "owe" : "owes"}{" "}
-                    {getDisplayName(expense.paidBy, currentUserId)}{" "}
-                    <span className={amountClass}>
-                      {expense.splitType === "percent" && s.weight != null ? (
-                        <>
-                          {Number(s.weight) % 1 === 0
-                            ? String(Number(s.weight))
-                            : Number(s.weight).toFixed(2)}
-                          % — {formatAmount(s.amount, tabCurrency)}
-                        </>
-                      ) : expense.splitType === "shares" && s.weight != null ? (
-                        <>
-                          {Math.round(Number(s.weight))} share
-                          {Math.round(Number(s.weight)) === 1 ? "" : "s"} —{" "}
-                          {formatAmount(s.amount, tabCurrency)}
-                        </>
-                      ) : (
-                        formatAmount(s.amount, tabCurrency)
-                      )}
-                    </span>
-                  </span>
-                );
-              })}
-          </div>
-        </div>
-
-        {auditLog && auditLog.length > 0 && (
-          <section>
-            <h2 className="text-base font-medium mb-3">History</h2>
-            <ul className="space-y-4 text-sm">
-              {auditLog.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="flex items-start gap-2 text-muted-foreground"
-                >
-                  <UserAvatar userId={entry.performedById} size="xs" />
-                  <span className="text-foreground">
-                    {entry.action === "create" && (
-                      <>
-                        Created by{" "}
-                        {getDisplayName(entry.performedBy, currentUserId)}{" "}
-                        {formatAbsoluteDateTime(entry.performedAt)}
-                      </>
-                    )}
-                    {entry.action === "create_from_recurring" && (
-                      <>
-                        Tab created{" "}
-                        <span className="font-medium text-foreground">
-                          {expense?.description ?? "this expense"}
-                        </span>{" "}
-                        based on{" "}
-                        {(() => {
-                          const ch = entry.changes as
-                            | { recurringRuleId?: string; ruleTitle?: string }
-                            | null;
-                          const rid = ch?.recurringRuleId;
-                          const title = ch?.ruleTitle ?? "recurring rule";
-                          return rid ? (
-                            <Link
-                              to={`/expense/recurring/${rid}`}
-                              className="text-primary underline underline-offset-2"
-                            >
-                              {title}
-                            </Link>
-                          ) : (
-                            <span>{title}</span>
-                          );
-                        })()}{" "}
-                        by{" "}
-                        {getDisplayName(entry.performedBy, currentUserId)}{" "}
-                        {formatAbsoluteDateTime(entry.performedAt)}
-                      </>
-                    )}
-                    {entry.action === "update" && (
-                      <>
-                        <span className="block text-foreground/90">
-                          {entry.changes
-                            ? formatChanges(entry.changes)
-                            : "Edited"}
-                        </span>
-                        {entry.changes &&
-                          (entry.changes.participants ||
-                            entry.changes.splits) &&
-                          (() => {
-                            const { added, removed } =
-                              getAddedAndRemovedParticipantIds(entry.changes);
-                            const membersList = tab?.members ?? [];
-                            const participantsList = tab?.participants ?? [];
-                            const keyKnown = (id: string) =>
-                              participantsList.some((p) => p.id === id) ||
-                              membersList.some((m) => m.userId === id);
-                            const hasChanges =
-                              added.length > 0 || removed.length > 0;
-                            if (!hasChanges) return null;
-                            return (
-                              <ul className="mt-2 space-y-1 text-xs">
-                                {removed
-                                  .filter((id) => keyKnown(id))
-                                  .map((id) => {
-                                    const p = participantsList.find(
-                                      (x) => x.id === id,
-                                    );
-                                    const m = membersList.find(
-                                      (x) => x.userId === id,
-                                    );
-                                    const seed =
-                                      p?.userId ?? p?.id ?? m?.userId ?? id;
-                                    const label = p
-                                      ? p.user
-                                        ? getDisplayName(
-                                            p.user,
-                                            currentUserId,
-                                          )
-                                        : `${p.displayName} (placeholder)`
-                                      : m
-                                        ? getDisplayName(
-                                            m.user,
-                                            currentUserId,
-                                          )
-                                        : id;
-                                    return (
-                                      <li
-                                        key={id}
-                                        className="flex items-center gap-1.5"
-                                      >
-                                        <span className="text-negative">
-                                          Removed
-                                        </span>
-                                        <UserAvatar userId={seed} size="xs" />
-                                        {label}
-                                      </li>
-                                    );
-                                  })}
-                                {added
-                                  .filter((id) => keyKnown(id))
-                                  .map((id) => {
-                                    const p = participantsList.find(
-                                      (x) => x.id === id,
-                                    );
-                                    const m = membersList.find(
-                                      (x) => x.userId === id,
-                                    );
-                                    const seed =
-                                      p?.userId ?? p?.id ?? m?.userId ?? id;
-                                    const label = p
-                                      ? p.user
-                                        ? getDisplayName(
-                                            p.user,
-                                            currentUserId,
-                                          )
-                                        : `${p.displayName} (placeholder)`
-                                      : m
-                                        ? getDisplayName(
-                                            m.user,
-                                            currentUserId,
-                                          )
-                                        : id;
-                                    return (
-                                      <li
-                                        key={id}
-                                        className="flex items-center gap-1.5"
-                                      >
-                                        <span className="text-positive">
-                                          added
-                                        </span>
-                                        <UserAvatar userId={seed} size="xs" />
-                                        {label}
-                                      </li>
-                                    );
-                                  })}
-                              </ul>
-                            );
-                          })()}
-                        <span className="block text-xs text-muted-foreground/80 mt-2">
-                          {getDisplayName(entry.performedBy, currentUserId)} ·{" "}
-                          {formatAbsoluteDateTime(entry.performedAt)}
-                        </span>
-                      </>
-                    )}
-                    {entry.action === "placeholder_merge" && (
-                      <>
-                        {getDisplayName(entry.performedBy, currentUserId)}{" "}
-                        merged{" "}
-                        <span className="font-medium text-foreground">
-                          &quot;
-                          {(
-                            entry.changes as {
-                              placeholderDisplayName?: string;
-                            } | null
-                          )?.placeholderDisplayName ?? "Placeholder"}
-                          &quot;
-                        </span>{" "}
-                        (placeholder) with{" "}
-                        <span className="font-medium text-foreground">
-                          {(
-                            entry.changes as { targetDisplayName?: string } | null
-                          )?.targetDisplayName ?? "member"}
-                        </span>
-                        <span className="block text-xs text-muted-foreground/80 mt-2">
-                          {getDisplayName(entry.performedBy, currentUserId)} ·{" "}
-                          {formatAbsoluteDateTime(entry.performedAt)}
-                        </span>
-                      </>
-                    )}
-                    {entry.action === "delete" && (
-                      <>
-                        Deleted by{" "}
-                        {getDisplayName(entry.performedBy, currentUserId)}{" "}
-                        {formatAbsoluteDateTime(entry.performedAt)}
-                      </>
-                    )}
-                    {entry.action === "restore" && (
-                      <>
-                        Restored by{" "}
-                        {getDisplayName(entry.performedBy, currentUserId)}{" "}
-                        {formatAbsoluteDateTime(entry.performedAt)}
-                      </>
-                    )}
-                    <McpSourceBadge client={entry.viaMcpClient} className="mt-1 flex w-fit" />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        >
+          {formatAmount(expense.amount, currency)}
+        </p>
+        {expense.currency !== currency && (
+          <p className="text-soft">
+            Paid as {formatAmountWithCurrencyCode(expense.originalAmount, expense.currency)}
+          </p>
         )}
-
-        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <DialogContent className="max-w-[90vw] rounded-lg">
-            <DialogHeader>
-              <DialogTitle>Delete expense?</DialogTitle>
-              <DialogDescription>
-                This will remove the expense from the tab. You can restore it
-                later.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setDeleteDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button variant="destructive" onClick={() => handleDelete()}>
-                Delete
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        {!expense.deletedAt && (
-          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="max-w-[90vw] rounded-xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Edit expense</DialogTitle>
-                <DialogDescription>
-                  Update the expense details
-                </DialogDescription>
-              </DialogHeader>
-              <EditExpenseForm
-                expenseId={expenseIdOrEmpty}
-                tabId={tabIdOrEmpty}
-                tabCurrency={tab?.currency ?? "USD"}
-                expense={expense}
-                members={tab?.members ?? []}
-                participants={tab?.participants ?? []}
-                currentUserId={currentUserId}
-                // EditExpenseForm invalidates the tab ledger + this expense.
-                onSuccess={() => setEditDialogOpen(false)}
-                onDeleteSuccess={() => navigate(`/tabs/${tabIdOrEmpty}`)}
-              />
-            </DialogContent>
-          </Dialog>
-        )}
+        <p className="text-soft">
+          {payer.name} paid, {formatEntryDate(expense.expenseDate).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}
+        </p>
       </div>
-    </div>
+      {!deleted && (
+        <>
+          <SplitCard expense={expense} view={view} />
+          <ReactionBar
+            className="py-2.5"
+            tabId={tabId}
+            expenseId={expenseId}
+            reactions={expense.reactions ?? []}
+            currentUserId={userId}
+          />
+          <Reacted expense={expense} nameOf={nameOf} />
+        </>
+      )}
+      <History entries={history} userId={userId} />
+
+      <Sheet sheet={menu} title={expense.description}>
+        <div className="mt-2">
+          <Row
+            className="px-1"
+            icon={<IconBubble icon={Pencil} />}
+            title="Edit"
+            to={editHref}
+            right={<ChevronRight size={18} className="text-muted-foreground" />}
+          />
+          {expense.recurringRuleId && (
+            <Row
+              className="px-1"
+              icon={<IconBubble icon={Repeat2} />}
+              title="View repeat schedule"
+              to={`/expense/recurring/${expense.recurringRuleId}`}
+              right={<ChevronRight size={18} className="text-muted-foreground" />}
+            />
+          )}
+          <Row
+            className="px-1"
+            icon={<IconBubble icon={Trash2} tone="danger" />}
+            title={<span className="text-danger-text">Delete expense</span>}
+            subtitle="You can restore it later"
+            disabled={busy}
+            onClick={() => void remove()}
+          />
+        </div>
+      </Sheet>
+    </Screen>
   );
+}
+
+function SplitCard({ expense, view }: { expense: Expense; view: TabView }) {
+  const { currency, userId, mentioned } = view;
+  const { splits, splitType } = expense;
+  const amounts = new Set(splits.map((s) => s.amount));
+  const heading =
+    splitType === "equal"
+      ? amounts.size === 1 && splits.length > 1
+        ? `Split equally, ${formatAmount(splits[0]!.amount, currency)} each`
+        : "Split equally"
+      : splitType === "shares"
+        ? "Split by shares"
+        : splitType === "percent"
+          ? "Split by percent"
+          : "Split by exact amounts";
+  const payerId = expense.paidBy.id;
+  const isPayer = (s: Expense["splits"][number]) =>
+    (expense.paidById != null && s.userId === expense.paidById) ||
+    (expense.paidByParticipantId != null && s.participantId === expense.paidByParticipantId) ||
+    s.user.id === payerId;
+
+  return (
+    <Card className="mt-2">
+      <p>{heading}</p>
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-x-1 gap-y-3">
+        {splits.map((s) => {
+          const who = mentioned(s.userId, s.user);
+          const me = s.userId === userId;
+          const amount = formatAmount(s.amount, currency);
+          const weight =
+            s.weight == null
+              ? null
+              : splitType === "percent"
+                ? `${Number(Number(s.weight).toFixed(2))}%`
+                : splitType === "shares"
+                  ? `${Number(s.weight)} ${Number(s.weight) === 1 ? "share" : "shares"}`
+                  : null;
+          return (
+            <li key={s.id} className="grid min-w-0 justify-items-center text-center text-sm leading-snug">
+              <Face person={who.person} size={52} className="mb-1.5" />
+              <b className="max-w-full truncate text-[15px] font-semibold">{who.name}</b>
+              <span className={cn(me && !isPayer(s) ? "text-negative-text" : "text-soft")}>
+                {isPayer(s) ? `Paid, own ${amount}` : `${me ? "Owe" : "Owes"} ${amount}`}
+              </span>
+              {weight && <span className="text-muted-foreground">{weight}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function Reacted({
+  expense,
+  nameOf,
+}: {
+  expense: Expense;
+  nameOf: (id: string) => string | null;
+}) {
+  const reactions = expense.reactions ?? [];
+  if (reactions.length === 0) return null;
+  return (
+    <p className="text-center text-sm text-muted-foreground">
+      {reactions
+        .map((r) => `${r.userIds.map((id) => nameOf(id) ?? "Someone").join(", ")} ${r.emoji}`)
+        .join(" · ")}
+    </p>
+  );
+}
+
+type AuditEntry = {
+  action: string;
+  changes: unknown;
+};
+
+function ExpenseChange({
+  entry,
+  expense,
+  tabCurrency,
+  nameOf,
+}: {
+  entry: AuditEntry;
+  expense: Expense;
+  tabCurrency: string;
+  nameOf: (id: string) => string | null;
+}) {
+  switch (entry.action) {
+    case "create":
+      return <p>Added this</p>;
+    case "delete":
+      return <p>Deleted this</p>;
+    case "restore":
+      return <p>Restored this</p>;
+    case "create_from_recurring": {
+      const rule = entry.changes as { recurringRuleId?: string; ruleTitle?: string } | null;
+      const title = rule?.ruleTitle ?? "a repeating expense";
+      return (
+        <p>
+          Added automatically from{" "}
+          {rule?.recurringRuleId ? (
+            <Link to={`/expense/recurring/${rule.recurringRuleId}`} className="font-semibold underline underline-offset-2">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </p>
+      );
+    }
+    case "placeholder_merge": {
+      const merge = entry.changes as {
+        placeholderDisplayName?: string;
+        targetDisplayName?: string;
+      } | null;
+      return (
+        <p>
+          Merged {merge?.placeholderDisplayName ?? "someone without an account"} into{" "}
+          {merge?.targetDisplayName ?? "a member"}
+        </p>
+      );
+    }
+    default:
+      return describeChanges(entry.changes as Parameters<typeof describeChanges>[0], {
+        tabCurrency,
+        currency: expense.currency,
+        nameOf,
+      }).map((line) => <p key={line}>{line}</p>);
+  }
 }

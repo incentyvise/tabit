@@ -1,23 +1,17 @@
 #!/usr/bin/env bash
-# Starts a throwaway Postgres, migrates, then the API (3001) and PWA (3003).
+# Starts the shared dev database, migrates, then the API (3001) and PWA (3003).
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$STATE"
 
-for port in "$API_PORT" "$PWA_PORT" "$PG_PORT"; do
+for port in "$API_PORT" "$PWA_PORT"; do
   if lsof -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
     echo "Port $port is already in use. Run stop.sh, or free it." >&2
     exit 1
   fi
 done
 
-if [ ! -d "$STATE/pg" ]; then
-  initdb -D "$STATE/pg" -U tabit --auth=trust -E UTF8 >/dev/null
-fi
-# -k '': no unix socket (the default path is too long under $TMPDIR).
-pg_ctl -D "$STATE/pg" -o "-p $PG_PORT -k ''" -l "$STATE/pg.log" -w start >/dev/null
-psql -h localhost -p "$PG_PORT" -U tabit -d postgres -Atc "select 1 from pg_database where datname='tabit'" | grep -q 1 \
-  || createdb -h localhost -p "$PG_PORT" -U tabit tabit
+"$(dirname "$0")/db.sh" >/dev/null
 
 cat > "$STATE/api.env" <<ENV
 NODE_ENV=development
@@ -35,17 +29,16 @@ LOG_LEVEL=info
 ENV
 # Add OPENROUTER_API_KEY=... to $STATE/api.env by hand to try the AI flow.
 
-(cd "$ROOT/packages/db" && set -a && . "$STATE/api.env" && set +a && npx drizzle-kit migrate >/dev/null)
-
+# Output is redirected here too, or a pipe on this script would never close.
 (cd "$ROOT/apps/api" && set -a && . "$STATE/api.env" && set +a \
-  && nohup npx tsx src/index.ts >"$STATE/api.log" 2>&1 & echo $! >"$STATE/api.pid")
+  && nohup npx tsx src/index.ts >"$STATE/api.log" 2>&1 & echo $! >"$STATE/api.pid") >/dev/null 2>&1
 # VITE_API_URL unset: the PWA proxies /rpc and /api/auth to the API.
-(cd "$ROOT/apps/pwa" && nohup npx vite --port "$PWA_PORT" --strictPort >"$STATE/pwa.log" 2>&1 & echo $! >"$STATE/pwa.pid")
+(cd "$ROOT/apps/pwa" && nohup npx vite --port "$PWA_PORT" --strictPort >"$STATE/pwa.log" 2>&1 & echo $! >"$STATE/pwa.pid") >/dev/null 2>&1
 
 for i in $(seq 60); do
   if curl -sf -o /dev/null "http://localhost:$PWA_PORT/" \
     && lsof -iTCP:"$API_PORT" -sTCP:LISTEN -t >/dev/null 2>&1; then
-    echo "Ready: http://localhost:$PWA_PORT  (logs in $STATE)"
+    echo "Ready: http://localhost:$PWA_PORT  (database $DB_NAME, logs in $STATE)"
     exit 0
   fi
   sleep 1

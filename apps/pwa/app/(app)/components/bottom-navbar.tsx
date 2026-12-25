@@ -1,172 +1,75 @@
-import { Link, useLocation } from "@/lib/navigation";
+import type { MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Activity, User, ReceiptText } from "lucide-react";
+import { Activity, Plus, ReceiptText, Search, User, type LucideIcon } from "lucide-react";
+import { Link, useLocation } from "@/lib/navigation";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
-import { authClient } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/user-avatar";
-import { AddExpenseButton } from "@/app/(app)/components/add-expense-button";
-import type { ConnectionState } from "@/src/lib/realtime-manager";
 import { pendingFriendRequestsQuery, pendingTabInviteRequestsQuery } from "@/lib/queries";
-import { useKeyboardOpen } from "@/lib/use-keyboard-open";
+import { ADD_EXPENSE_FROM } from "@/lib/expense-added";
+import { rememberedQuery } from "@/lib/global-search";
+import { cn } from "@/lib/utils";
 
-type BottomNavbarProps = {
-  connectionState: ConnectionState;
-};
+/** The bar belongs to these pages only; every other page has its own footer. */
+export function hasBottomNav(pathname: string): boolean {
+  return /^\/(tabs|activity|search|me)\/?$/.test(pathname);
+}
 
-const tabs = [
-  { href: "/friends", label: "Friends", icon: Users },
-  { href: "/tabs", label: "Tabs", icon: ReceiptText },
-  { href: "/activity", label: "Activity", icon: Activity },
-  { href: "/me", label: "Me", icon: User },
-] as const;
-
-export function BottomNavbar({ connectionState }: BottomNavbarProps) {
+export function BottomNavbar() {
   const { pathname } = useLocation();
-  const { data: session } = authClient.useSession();
-  const { data: friendRequestsData } = useQuery(pendingFriendRequestsQuery());
-  const { data: tabInvitesData } = useQuery(pendingTabInviteRequestsQuery());
-  const friendInviteCount = friendRequestsData?.length ?? 0;
-  const tabInviteCount = tabInvitesData?.length ?? 0;
-  const needsPushResubscription = useNeedsPushResubscription();
-  const keyboardOpen = useKeyboardOpen();
+  const { data: friendRequests } = useQuery(pendingFriendRequestsQuery());
+  const { data: tabInvites } = useQuery(pendingTabInviteRequestsQuery());
+  const waiting = (friendRequests?.length ?? 0) + (tabInvites?.length ?? 0);
+  const needsPush = useNeedsPushResubscription();
 
-  const isReconnecting = connectionState === "reconnecting";
+  function onSearch(e: MouseEvent) {
+    if (!pathname.startsWith("/search")) {
+      rememberedQuery.set("");
+      return;
+    }
+    // Already there: back to the text.
+    e.preventDefault();
+    document.getElementById("global-search")?.focus();
+  }
 
-  const navbarContent = (
-    <div
-      className={`frosted-glass grid grid-cols-5 h-14 w-full max-w-sm items-center justify-evenly overflow-visible rounded-full bg-background/70 px-1 py-2 shadow-lg ${!isReconnecting ? "ring-1 ring-border-subtle" : ""}`}
+  const item = (href: string, label: string, Icon: LucideIcon, badge?: number | true) => (
+    <Link
+      to={href}
+      onClick={href === "/search" ? onSearch : undefined}
+      aria-current={pathname.startsWith(href) ? "page" : undefined}
+      className="relative grid h-[52px] min-w-0 flex-1 place-content-center justify-items-center gap-0.5 rounded-2xl text-[13px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-link aria-[current=page]:text-foreground"
     >
-      {tabs.slice(0, 2).map(({ href, label, icon: Icon }) => {
-        const isActive =
-          pathname === href || pathname.startsWith(`${href}/`);
-        const showBadge =
-          (href === "/friends" && friendInviteCount > 0) ||
-          (href === "/tabs" && tabInviteCount > 0) ||
-          (href === "/me" && needsPushResubscription);
-        const badgeCount =
-          href === "/friends"
-            ? friendInviteCount
-            : href === "/tabs"
-              ? tabInviteCount
-              : 0;
-        const isMeTab = href === "/me";
-        const showAvatar = isMeTab && session?.user?.id;
-
-        return (
-          <Button
-            key={href}
-            variant="ghost"
-            size="sm"
-            className={`flex w-full h-full flex-col gap-1 px-4 py-1 text-xs font-normal hover:bg-transparent ${
-              isActive ? "text-foreground font-medium" : "text-muted-foreground"
-            }`}
-            asChild
-          >
-            <Link to={href}>
-              <span className="relative inline-block">
-                {showAvatar ? (
-                  <UserAvatar
-                    userId={session.user.id}
-                    size="sm"
-                    className="h-8 w-8"
-                  />
-                ) : (
-                  <Icon className="h-5 w-5" />
-                )}
-                {showBadge && (
-                  <span
-                    className={`absolute -right-2 -top-2 flex items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-foreground ${
-                      href === "/me" && needsPushResubscription
-                        ? "h-2 w-2 min-w-2"
-                        : "h-4 min-w-4 px-1"
-                    }`}
-                  >
-                    {href === "/me" && needsPushResubscription
-                      ? null
-                      : badgeCount > 9
-                        ? "9+"
-                        : badgeCount}
-                  </span>
-                )}
-              </span>
-              {!isMeTab && label}
-            </Link>
-          </Button>
-        );
-      })}
-      <AddExpenseButton />
-      {tabs.slice(2).map(({ href, label, icon: Icon }) => {
-        const isActive =
-          pathname === href || pathname.startsWith(`${href}/`);
-        const showBadge =
-          (href === "/friends" && friendInviteCount > 0) ||
-          (href === "/tabs" && tabInviteCount > 0) ||
-          (href === "/me" && needsPushResubscription);
-        const badgeCount =
-          href === "/friends"
-            ? friendInviteCount
-            : href === "/tabs"
-              ? tabInviteCount
-              : 0;
-        const isMeTab = href === "/me";
-        const showAvatar = isMeTab && session?.user?.id;
-
-        return (
-          <Button
-            key={href}
-            variant="ghost"
-            size="sm"
-            className={`flex w-full h-full flex-col gap-1 px-4 py-1 text-xs font-normal hover:bg-transparent ${
-              isActive ? "text-foreground font-medium" : "text-muted-foreground"
-            }`}
-            asChild
-          >
-            <Link to={href}>
-              <span className="relative inline-block">
-                {showAvatar ? (
-                  <UserAvatar
-                    userId={session.user.id}
-                    size="sm"
-                    className="h-8 w-8"
-                  />
-                ) : (
-                  <Icon className="h-5 w-5" />
-                )}
-                {showBadge && (
-                  <span
-                    className={`absolute -right-2 -top-2 flex items-center justify-center rounded-full bg-destructive text-[10px] font-medium text-foreground ${
-                      href === "/me" && needsPushResubscription
-                        ? "h-2 w-2 min-w-2"
-                        : "h-4 min-w-4 px-1"
-                    }`}
-                  >
-                    {href === "/me" && needsPushResubscription
-                      ? null
-                      : badgeCount > 9
-                        ? "9+"
-                        : badgeCount}
-                  </span>
-                )}
-              </span>
-              {!isMeTab && label}
-            </Link>
-          </Button>
-        );
-      })}
-    </div>
+      <Icon size={23} aria-hidden />
+      {label}
+      {badge && (
+        <span
+          className={cn(
+            "absolute left-1/2 top-0 rounded-full bg-[#d43f3f] text-center text-xs font-semibold leading-[18px] text-white",
+            badge === true ? "ml-1 top-1 size-2.5" : "ml-1 h-[18px] min-w-[18px] px-1",
+          )}
+        >
+          <span className="sr-only">
+            {badge === true ? "Needs attention" : "Waiting for a reply:"}{" "}
+          </span>
+          {badge === true ? null : badge > 9 ? "9+" : badge}
+        </span>
+      )}
+    </Link>
   );
 
-  const wrapperClass = isReconnecting
-    ? "navbar-ring-reconnecting w-full max-w-sm overflow-visible rounded-full"
-    : "w-full max-w-sm overflow-visible rounded-full";
-
   return (
-    // The keyboard pushes the bar up over the field being typed in.
-    <nav
-      className={`app-bottom-nav bottom-nav-safe fixed bottom-4 left-0 right-0 z-40 justify-center overflow-visible px-4 pt-2 ${keyboardOpen ? "hidden" : "flex"}`}
-    >
-      <div className={wrapperClass}>{navbarContent}</div>
+    <nav className="app-bottom-nav flex shrink-0 items-center border-t border-border bg-background px-2.5 pb-[max(0.5rem,calc(var(--safe-bottom)-0.75rem))] pt-2">
+      {item("/tabs", "Tabs", ReceiptText)}
+      {item("/activity", "Activity", Activity, waiting || undefined)}
+      {/* Remembered so saving can go back to this page instead of stacking a copy. */}
+      <Link
+        to="/expense/new"
+        aria-label="Add an expense"
+        state={{ [ADD_EXPENSE_FROM]: pathname } as object}
+        className="mx-1 grid h-[52px] w-[60px] shrink-0 place-items-center rounded-full bg-primary text-white transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+      >
+        <Plus size={26} aria-hidden />
+      </Link>
+      {item("/search", "Search", Search)}
+      {item("/me", "You", User, needsPush || undefined)}
     </nav>
   );
 }

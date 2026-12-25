@@ -43,6 +43,12 @@ export type Expense = {
   reactions: ExpenseReaction[];
 };
 
+/** An expense in a list: people come as ids only. */
+export type ExpenseListItem = Omit<Expense, "paidBy" | "splits"> & {
+  paidBy: { id: string };
+  splits: Array<{ userId: string | null; amount: number }>;
+};
+
 export type Settlement = {
   id: string;
   tabId: string;

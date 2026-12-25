@@ -1,77 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { useNavigate, useSearchParams, Link } from "@/lib/navigation";
-import { acceptInvite } from "@/lib/accept-invite";
-import { trackEvent } from "@/lib/analytics";
-import { api } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
-import { detectLocale } from "@/lib/detect-locale";
-import { getDisplayName } from "@/lib/display-name";
-import {
-  clearPendingInvite,
-  getPendingInvite,
-  setPendingInvite,
-  type PendingInvite,
-} from "@/lib/pending-invite";
-import { needsProfileSetup } from "@/lib/profile";
-import { shouldRetryQuery, unwrap } from "@/lib/queries";
-import { FlowHeading, FlowShell } from "@/components/onboarding/flow-shell";
-import { Avatars, SampleTab } from "@/components/onboarding/previews";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ArrowLeft, Check, Copy, Link2, QrCode, UserPlus, WifiOff } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { FlowPoster } from "@/components/onboarding/flow-shell";
+import { IconBubble } from "@/components/rows";
+import { IconButton, Screen, ScreenFooter, ScreenHeader } from "@/components/screen";
+import { IconSteps } from "@/components/steps";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-
-type InvitePreview = {
-  inviter: { id: string; name: string };
-  /** Tab name or person name. */
-  title: string;
-  memberIds: string[];
-  memberCount: number;
-};
-
-function parseInvite(params: URLSearchParams): PendingInvite | null {
-  const token = params.get("token");
-  if (params.get("type") === "tab" && token) return { kind: "tab", token };
-  const qr = params.get("qr");
-  return qr ? { kind: "friend", token: qr } : null;
-}
-
-async function loadPreview(invite: PendingInvite): Promise<InvitePreview> {
-  if (invite.kind === "tab") {
-    const r = unwrap(await api.tabInvites.getByToken(invite.token));
-    return {
-      inviter: { id: r.creator.id, name: getDisplayName(r.creator) },
-      title: r.tab.name,
-      memberIds: r.memberUserIds,
-      memberCount: r.memberCount,
-    };
-  }
-  const { user } = unwrap(await api.friends.previewToken(invite.token));
-  const name = getDisplayName(user) || "A friend";
-  return {
-    inviter: { id: user.id, name },
-    title: name,
-    memberIds: [user.id],
-    memberCount: 1,
-  };
-}
+import { UserAvatar } from "@/components/user-avatar";
+import { acceptInvite } from "@/lib/accept-invite";
+import { trackEvent } from "@/lib/analytics";
+import { authClient } from "@/lib/auth-client";
+import { copyText } from "@/lib/copy-text";
+import { invitePath, parseInviteParams, type InviteTarget } from "@/lib/invite-link";
+import { invitePreviewQuery, isInviteOffline } from "@/lib/invite-preview";
+import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
+import { clearPendingInvite, getPendingInvite, setPendingInvite } from "@/lib/pending-invite";
+import { getPlatform } from "@/lib/platform";
+import { openKeyboard } from "@/lib/open-keyboard";
+import { needsProfileSetup } from "@/lib/profile";
+import { appConfig } from "@/src/config";
 
 export function InvitePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const invite = parseInvite(searchParams);
+  const invite = parseInviteParams(searchParams);
   const kind = invite?.kind;
   const token = invite?.token;
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const preview = useQuery(invitePreviewQuery(invite));
 
-  const preview = useQuery({
-    queryKey: ["invitePreview", kind, token],
-    queryFn: () => loadPreview(invite!),
-    enabled: !!invite,
-    retry: shouldRetryQuery,
-  });
-
+  const [haveApp, setHaveApp] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const autoJoined = useRef(false);
@@ -117,69 +77,52 @@ export function InvitePage() {
     }
     setPendingInvite({ ...invite, title: preview.data.title });
     trackEvent("onboarding_step_completed", { step: "invite", entry: "invite" });
-    if (session?.user) {
-      navigate("/onboarding");
-      return;
-    }
-    const params = new URLSearchParams(
-      invite.kind === "tab"
-        ? { type: "tab", token: invite.token }
-        : { qr: invite.token },
-    );
+    // A name or an email comes next.
+    openKeyboard();
     navigate(
-      `/signup?callbackURL=${encodeURIComponent(`/invite?${params.toString()}`)}`,
+      session?.user
+        ? "/onboarding"
+        : `/signup?callbackURL=${encodeURIComponent(invitePath(invite))}`,
     );
   }
 
   const signedIn = !!session?.user;
-  const aside = <SampleTab currency={detectLocale().currency} />;
+  const home = signedIn ? "/tabs" : "/welcome";
 
-  if (!invite || preview.error) {
-    const offline =
-      !!preview.error && (preview.error as { status?: number }).status == null;
+  if (!invite || (preview.error && !preview.data)) {
+    const offline = !!invite && isInviteOffline(preview.error);
     return (
-      <FlowShell
-        aside={aside}
+      <Screen
+        className="grid place-content-center"
         footer={
-          <>
+          <ScreenFooter>
             {offline && (
-              <Button
-                className="h-12 w-full text-base"
-                onClick={() => void preview.refetch()}
-              >
-                Try again
+              <Button size="lg" onClick={() => void preview.refetch()} disabled={preview.isFetching}>
+                {preview.isFetching ? "Trying again…" : "Try again"}
               </Button>
             )}
-            <Button
-              asChild
-              variant={offline ? "ghost" : "default"}
-              className="h-12 w-full text-base"
-            >
-              <Link to={signedIn ? "/tabs" : "/welcome"}>
-                {signedIn ? "Go to your tabs" : "Continue to Tab"}
-              </Link>
+            <Button asChild size="lg" variant={offline ? "quiet" : "default"}>
+              <Link to={home}>Go to Tab</Link>
             </Button>
-          </>
+          </ScreenFooter>
         }
       >
-        <FlowHeading
-          title={
-            offline
-              ? "Couldn't load this invite"
-              : "This invite link doesn't work any more"
-          }
-        >
-          {offline
-            ? "Check your connection and try again."
-            : "It may have expired or been reset. Ask the person who sent it for a new one."}
-        </FlowHeading>
-      </FlowShell>
+        {offline ? (
+          <EmptyState icon={WifiOff} title="We couldn’t load this invite">
+            Check your connection and try again.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Link2} title="This invite link doesn’t work any more">
+            It expired or was reset. Ask for a new one.
+          </EmptyState>
+        )}
+      </Screen>
     );
   }
 
   if (sessionPending || !preview.data || (joining && autoJoined.current)) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className="grid flex-1 place-items-center">
         <Spinner />
       </div>
     );
@@ -189,69 +132,151 @@ export function InvitePage() {
 
   if (kind === "friend" && inviter.id === session?.user?.id) {
     return (
-      <FlowShell
-        aside={aside}
+      <Screen
+        className="grid place-content-center"
         footer={
-          <Button asChild className="h-12 w-full text-base">
-            <Link to="/friends/addFriend">Share my link</Link>
-          </Button>
+          <ScreenFooter>
+            <Button asChild size="lg">
+              <Link to="/friends/addFriend?share=1">Share my link</Link>
+            </Button>
+            <Button asChild size="lg" variant="quiet">
+              <Link to="/tabs">Go to Tabs</Link>
+            </Button>
+          </ScreenFooter>
         }
       >
-        <FlowHeading title="This is your own link">
-          Send it to a friend. When they open it, you'll be connected.
-        </FlowHeading>
-      </FlowShell>
+        <EmptyState icon={QrCode} title="This is your own link">
+          Send it to a friend. When they open it, you’ll be connected.
+        </EmptyState>
+      </Screen>
     );
   }
 
+  if (haveApp) {
+    return <OpenInApp invite={invite} onBack={() => setHaveApp(false)} onJoinHere={handleJoin} />;
+  }
+
+  // iPhone opens links in Safari, never in the app on the Home Screen.
+  const platform = getPlatform();
+  const mayHaveApp = !signedIn && platform.os === "ios" && !platform.standalone;
+
   return (
-    <FlowShell
-      aside={aside}
+    <FlowPoster
+      faces={
+        <div aria-hidden className="flex justify-center -space-x-[18px]">
+          {memberIds.slice(0, 3).map((id) => (
+            <UserAvatar
+              key={id}
+              userId={id}
+              className="size-[104px] rounded-full ring-4 ring-primary"
+            />
+          ))}
+        </div>
+      }
+      title={
+        kind === "tab"
+          ? `${inviter.name} invited you to ${title}`
+          : `${inviter.name} wants to split expenses with you`
+      }
       footer={
         <>
-          <Button
-            className="h-12 w-full text-base"
-            onClick={handleJoin}
-            disabled={joining}
-          >
-            {joining && <Loader2 className="animate-spin" />}
+          {joinError && (
+            <p role="alert" className="px-1 text-center text-danger-text">
+              {joinError}
+            </p>
+          )}
+          <Button size="lg" onClick={handleJoin} disabled={joining}>
             <span className="truncate">
-              {kind === "tab" ? `Join ${title}` : `Add ${title}`}
+              {joining ? "Joining…" : kind === "tab" ? `Join ${title}` : `Add ${title}`}
             </span>
           </Button>
-          <Button asChild variant="ghost" className="h-11 w-full">
-            <Link to={signedIn ? "/tabs" : "/welcome"}>Not now</Link>
-          </Button>
+          {mayHaveApp ? (
+            <Button size="lg" variant="quiet" onClick={() => setHaveApp(true)}>
+              I have Tab on my Home Screen
+            </Button>
+          ) : (
+            <Button asChild size="lg" variant="quiet">
+              <Link to={home}>Not now</Link>
+            </Button>
+          )}
         </>
       }
     >
-      <div className="flex flex-1 flex-col justify-center md:flex-none">
-        <div className="mb-5 flex items-center gap-3">
-          <Avatars ids={memberIds} />
-          {kind === "tab" && (
-            <span className="text-sm text-muted-foreground">
-              {memberCount} {memberCount === 1 ? "person" : "people"} in this
-              tab
-            </span>
-          )}
-        </div>
-        <FlowHeading
-          title={
-            kind === "tab"
-              ? `${inviter.name} invited you to ${title}`
-              : `${inviter.name} wants to split expenses with you`
+      {kind === "tab"
+        ? `${memberCount} ${memberCount === 1 ? "person is" : "people are"} in it.`
+        : "Keep track of what you share, and who owes whom."}
+    </FlowPoster>
+  );
+}
+
+/** Carries the invite from the browser into the installed app with one copy. */
+function OpenInApp({
+  invite,
+  onBack,
+  onJoinHere,
+}: {
+  invite: InviteTarget;
+  onBack: () => void;
+  onJoinHere: () => void;
+}) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const link = window.location.origin + invitePath(invite);
+  return (
+    <Screen
+      className="px-5 pb-6"
+      header={
+        <ScreenHeader
+          left={
+            <IconButton label="Back" onClick={onBack}>
+              <ArrowLeft />
+            </IconButton>
           }
-        >
-          {kind === "tab"
-            ? "Join to see what's been spent, add what you paid, and know who owes whom."
-            : "Add each other to keep track of what you share and who owes whom."}
-        </FlowHeading>
-        {joinError && (
-          <Alert variant="destructive">
-            <AlertDescription>{joinError}</AlertDescription>
-          </Alert>
-        )}
-      </div>
-    </FlowShell>
+          title="Open this invite in Tab"
+        />
+      }
+      footer={
+        <ScreenFooter>
+          <Button size="lg" onClick={async () => setCopied(await copyText(link))}>
+            {copied ? <Check /> : <Copy />}
+            {copied ? "Copied. Now open Tab" : "Copy invite"}
+          </Button>
+          <Button size="lg" variant="quiet" onClick={onJoinHere}>
+            Join here instead
+          </Button>
+        </ScreenFooter>
+      }
+    >
+      <p className="pt-2 text-[17px] text-soft">
+        On iPhone, links open in the browser, not in the app on your Home Screen. Bring the invite
+        over:
+      </p>
+      <IconSteps
+        steps={[
+          { icon: <IconBubble icon={Copy} size={52} />, text: "Copy the invite below" },
+          {
+            icon: <img src={appConfig.icons.sm.src} alt="" className="size-[52px] rounded-[13px] ring-1 ring-white/20" />,
+            text: (
+              <>
+                Open <b>Tab</b> from your Home Screen
+              </>
+            ),
+          },
+          {
+            icon: <IconBubble icon={UserPlus} size={52} />,
+            text: (
+              <>
+                In <b>Tabs</b>, tap this icon, then <b>I have a link</b>
+              </>
+            ),
+          },
+        ]}
+      />
+      {copied === false && (
+        <div className="pt-6 text-sm">
+          <p className="text-negative-text">Couldn’t copy. Select the link instead:</p>
+          <p className="select-all break-all pt-1 text-muted-foreground">{link}</p>
+        </div>
+      )}
+    </Screen>
   );
 }

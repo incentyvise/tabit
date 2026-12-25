@@ -144,7 +144,7 @@ export const settlementService = {
     settlementDate?: Date | null,
     fromParticipantId?: string | null,
     toParticipantId?: string | null,
-  ): Promise<Result<void>> => {
+  ): Promise<Result<{ settlementId: string }>> => {
     const isMember = await tab.isMember(tabId, performedById);
     if (!isMember) {
       return err("Not a member", 403);
@@ -253,7 +253,7 @@ export const settlementService = {
       toUserId: toUserResolved,
       amount: amountTab,
     });
-    return ok(undefined);
+    return ok({ settlementId });
   },
 
   update: async (
@@ -310,10 +310,19 @@ export const settlementService = {
       return err("Payer and payee must be different people", 400);
     }
 
-    if (fromUserResolved && !(await tab.isMember(tabId, fromUserResolved))) {
+    // Someone who left stays on the payments they were part of.
+    if (
+      fromUserResolved &&
+      fromUserResolved !== existing.fromUserId &&
+      !(await tab.isMember(tabId, fromUserResolved))
+    ) {
       return err("Payer must be a tab member when paying as a user", 400);
     }
-    if (toUserResolved && !(await tab.isMember(tabId, toUserResolved))) {
+    if (
+      toUserResolved &&
+      toUserResolved !== existing.toUserId &&
+      !(await tab.isMember(tabId, toUserResolved))
+    ) {
       return err("Payee must be a tab member when receiving as a user", 400);
     }
 

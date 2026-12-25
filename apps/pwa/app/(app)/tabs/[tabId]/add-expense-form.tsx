@@ -1,1040 +1,235 @@
-"use client";
-
-import { useState, useMemo, useRef, useEffect } from "react";
-import { useForm, useStore } from "@tanstack/react-form";
-import { formSubmitError } from "@/lib/form-zod";
-import { trackEvent } from "@/lib/analytics";
-import { api } from "@/lib/api-client";
-import {
-  buildExpenseCreateBody,
-  buildRecurringTemplate,
-  draftFormDefaults,
-  isExpenseFormSubmitDisabled,
-  parseExpenseAmount,
-  restoreExpenseForm,
-  validateExpenseFormValues,
-  type SavedExpenseForm,
-} from "@/lib/expense-form";
-import { notifyRestored, readDraft, useFormDraft } from "@/lib/form-drafts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Undo2, WifiOff } from "lucide-react";
+import { AmountDisplay, NumberPad } from "@/components/number-pad";
+import { Notice } from "@/components/rows";
+import { Screen, ScreenFooter } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Calendar,
-  CALENDAR_POPOVER_CONTENT_CLASSNAME,
-} from "@/components/ui/calendar";
-import { formatRelativeCalendarDate } from "@/lib/format-date";
-import {
-  Calendar as CalendarIcon,
-  CalendarSync,
-  Check,
-  CornerDownLeft,
-  Search,
-  Split,
-} from "lucide-react";
-import { getDisplayName } from "@/lib/display-name";
-import { UserAvatar } from "@/components/user-avatar";
-import { cn } from "@/lib/utils";
-import { CURATED_CURRENCIES, getCurrency } from "shared";
-import type { ExpenseDraft, PendingRecurringRuleWithoutTemplate } from "models";
+import { restoreExpenseForm, type SavedExpenseForm } from "@/lib/expense-form";
 import { formatAmount } from "@/lib/format-amount";
+import { readDraft, useFormDraft } from "@/lib/form-drafts";
+import { useKeyboardOpen } from "@/lib/use-app-viewport";
+import { useOnlineStatus } from "@/lib/use-online-status";
+import { createExpense, type AddedExpense } from "./create-expense";
 import {
-  showExpenseAddedToast,
-  type CreatedExpense,
-} from "@/lib/expense-added";
-import { useNavigate } from "@/lib/navigation";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  SplitDialog,
-  expenseToTabAmounts,
-  splitConfigLabel,
-  type SplitConfig,
-} from "@/components/split-dialog";
-import { useExpenseFxPreview } from "@/lib/use-expense-fx-preview";
-import {
-  MakeRecurringExpenseDialog,
-  type RecurringTemplatePayload,
-} from "@/components/make-recurring-expense-dialog";
+  AmountNote,
+  CurrencyButton,
+  DetailChips,
+  ExpenseSheets,
+  FacePicker,
+} from "./expense-fields";
+import { useExpenseEditor, type ExpenseEdits } from "./use-expense-editor";
+import type { TabView } from "./use-tab";
 
-type Member = {
-  userId: string;
-  role: string;
-  user: {
-    id: string;
-    email: string;
-    name: string | null;
-    username?: string | null;
+/** Typed so far, kept when the expense moves to another tab. */
+export type ExpenseStart = Partial<
+  Pick<ExpenseEdits, "amount" | "currency" | "description" | "date">
+>;
+
+const blank = (view: TabView, start: ExpenseStart = {}): ExpenseEdits => ({
+  amount: "",
+  description: "",
+  participantIds: null,
+  payerId: null,
+  split: null,
+  repeat: null,
+  ...start,
+  currency: start.currency ?? view.currency,
+  date: start.date ?? new Date(),
+});
+
+function restore(key: string, view: TabView): ExpenseEdits | null {
+  const saved = readDraft<SavedExpenseForm>(key);
+  if (!saved?.values) return null;
+  const { values, payerParticipantId, split, repeat } = restoreExpenseForm(
+    saved,
+    view.current.map((p) => ({ id: p.participantId, userId: p.userId })),
+  );
+  const basics = {
+    amount: values.amount,
+    description: values.description,
+    date: values.expenseDate,
   };
-};
-
-type TabParticipant = {
-  id: string;
-  kind: string;
-  userId: string | null;
-  displayName: string;
-  user: Member["user"] | null;
-};
-
-function participantLabel(p: TabParticipant, currentUserId: string): string {
-  const base = p.user
-    ? getDisplayName(p.user, currentUserId)
-    : p.displayName;
-  return p.kind === "placeholder" ? `${base} (placeholder)` : base;
-}
-
-function participantAvatarSeed(p: TabParticipant): string {
-  return p.userId ?? p.id;
-}
-
-function CurrencyPickerDialog({
-  value,
-  onValueChange,
-  disabled,
-}: {
-  value: string;
-  onValueChange: (value: string) => void;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const selectedCurrency = getCurrency(value);
-  const normalizedQuery = query.trim().toLowerCase();
-  const currencies = useMemo(
-    () =>
-      CURATED_CURRENCIES.filter((code) => {
-        if (!normalizedQuery) return true;
-        const currency = getCurrency(code);
-        return [code, currency?.name, currency?.symbol]
-          .filter(Boolean)
-          .some((part) => part!.toLowerCase().includes(normalizedQuery));
-      }),
-    [normalizedQuery],
-  );
-
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => {
-          setQuery("");
-          setOpen(true);
-        }}
-        className="h-12 w-16 shrink-0 border-input bg-input-bg px-2 text-base font-semibold shadow-sm hover:bg-input-bg"
-        aria-label={`Currency, currently ${value}`}
-      >
-        {value}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          setOpen(nextOpen);
-          if (!nextOpen) setQuery("");
-        }}
-      >
-        <DialogContent className="flex max-h-[min(90vh,34rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-          <DialogHeader className="border-b border-border px-5 pb-4 pt-5">
-            <DialogTitle className="text-xl">Select currency</DialogTitle>
-            <DialogDescription>
-              Search by currency code, name, or symbol.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="border-b border-border bg-background px-5 py-4">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                autoFocus
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search currencies"
-                aria-label="Search currencies"
-                className="h-11 pl-9"
-              />
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
-            {currencies.length > 0 ? (
-              <div className="space-y-1">
-                {currencies.map((code) => {
-                  const currency = getCurrency(code);
-                  const selected = code === value;
-
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => {
-                        onValueChange(code);
-                        setOpen(false);
-                        setQuery("");
-                      }}
-                      className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                        selected &&
-                          "bg-primary/10 text-foreground ring-1 ring-primary/25",
-                      )}
-                    >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
-                        {currency?.symbol ?? code}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2 font-medium">
-                          <span>{code}</span>
-                          <span className="min-w-0 truncate text-muted-foreground">
-                            {currency?.name ?? code}
-                          </span>
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {currency?.name_plural ?? currency?.name ?? code}
-                        </span>
-                      </span>
-                      {selected ? (
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <Check className="size-4" />
-                          <span className="sr-only">Selected</span>
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No currencies found.
-              </p>
-            )}
-          </div>
-          <div className="border-t border-border bg-muted/30 px-5 py-3 text-xs text-muted-foreground">
-            Current:{" "}
-            <span className="font-medium text-foreground">
-              {value}
-              {selectedCurrency?.name ? ` - ${selectedCurrency.name}` : ""}
-            </span>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
-/** Ledger row for the signed-in user, if they belong to this tab. */
-function resolveMyParticipantId(
-  tabParticipants: TabParticipant[],
-  members: Member[],
-  currentUserId: string,
-): string | null {
-  if (!currentUserId || tabParticipants.length === 0) return null;
-  const uid = String(currentUserId);
-  const direct = tabParticipants.find(
-    (p) =>
-      (p.userId != null && String(p.userId) === uid) ||
-      (p.user != null && String(p.user.id) === uid),
-  );
-  if (direct) return direct.id;
-  const mem = members.find((m) => String(m.userId) === uid);
-  if (!mem) return null;
-  return (
-    tabParticipants.find(
-      (p) =>
-        p.kind === "member" &&
-        ((p.userId != null && String(p.userId) === String(mem.userId)) ||
-          (p.user != null && String(p.user.id) === String(mem.user.id))),
-    )?.id ?? null
-  );
-}
-
-export function AddExpenseForm({
-  tabId,
-  tabCurrency,
-  members,
-  participants,
-  currentUserId,
-  onSuccess,
-  onExpenseCreated,
-  initialDraft,
-  onAddAnother,
-  showAddAnother = true,
-}: {
-  tabId: string;
-  tabCurrency: string;
-  members: Member[];
-  participants: TabParticipant[];
-  currentUserId: string;
-  /**
-   * After "Add expense" saves. The caller moves on (and tells the user);
-   * the form only toasts for "Save and add another", where it stays.
-   */
-  onSuccess?: (created: CreatedExpense) => void;
-  /** Called once the expense is saved, either way. Use to refresh lists outside this tab. */
-  onExpenseCreated?: () => void;
-  /** Fills the form in for the user to check. Read once: give each draft its own `key`. */
-  initialDraft?: ExpenseDraft;
-  /** Replaces clearing the form after "Save and add another". */
-  onAddAnother?: () => void;
-  /** Offer "Save and add another" (hidden while more drafts are waiting). */
-  showAddAnother?: boolean;
-}) {
-  const navigate = useNavigate();
-
-  const tabParticipants = useMemo((): TabParticipant[] => {
-    if (participants.length > 0) return participants;
-    return members.map((m) => ({
-      id: m.userId,
-      kind: "member",
-      userId: m.userId,
-      displayName:
-        m.user.name?.trim() ||
-        (m.user.username ? `@${m.user.username}` : "") ||
-        m.user.email,
-      user: m.user,
-    }));
-  }, [participants, members]);
-
-  /** Drafts read from text aren't kept: the text they came from is. */
-  const savedFormKey =
-    initialDraft || !currentUserId ? null : `expense:${currentUserId}:${tabId}`;
-  const [restored] = useState(() => {
-    const saved = savedFormKey && readDraft<SavedExpenseForm>(savedFormKey);
-    return saved ? restoreExpenseForm(saved, tabParticipants) : undefined;
-  });
-  useEffect(() => {
-    if (restored) notifyRestored("expense");
-  }, [restored]);
-
-  /** What the form opened with, if not empty. Gone after "Save and add another". */
-  const [draft, setDraft] = useState(() =>
-    initialDraft ? draftFormDefaults(initialDraft, tabParticipants) : restored,
-  );
-
-  const derivedDefaultPayerParticipantId = useMemo((): string => {
-    if (tabParticipants.length === 0) return "";
-    const mine = resolveMyParticipantId(
-      tabParticipants,
-      members,
-      currentUserId,
-    );
-    if (mine) return mine;
-    if (!currentUserId) return "";
-    return tabParticipants[0]!.id;
-  }, [tabParticipants, members, currentUserId]);
-
-  const [payerOverrideParticipantId, setPayerOverrideParticipantId] = useState<
-    string | null
-  >(draft?.payerParticipantId ?? null);
-
-  // These effects fill in the tab's defaults, which would wipe a draft.
-  useEffect(() => {
-    if (draft) return;
-    setPayerOverrideParticipantId(null);
-  }, [tabId, derivedDefaultPayerParticipantId, draft]);
-
-  const effectivePayerParticipantId =
-    payerOverrideParticipantId ?? derivedDefaultPayerParticipantId;
-
-  const [splitConfig, setSplitConfig] = useState<SplitConfig | null>(
-    draft?.splitConfig ?? null,
-  );
-  // Custom amounts from a draft, in its own currency until the rate is known.
-  const [draftCustomSplit, setDraftCustomSplit] = useState(
-    draft?.customSplit ?? null,
-  );
-  const splitConfigRef = useRef(splitConfig);
-  splitConfigRef.current = splitConfig;
-  const effectivePayerRef = useRef(effectivePayerParticipantId);
-  effectivePayerRef.current = effectivePayerParticipantId;
-
-  const [datePickerOpen, setDatePickerOpen] = useState(false);
-  /** Set by the button that submitted: stay and clear the form after saving. */
-  const addAnotherRef = useRef(false);
-  const [addingAnother, setAddingAnother] = useState(false);
-  const descriptionRef = useRef<HTMLInputElement>(null);
-  const amountRef = useRef<HTMLInputElement>(null);
-
-  const [splitDialogOpen, setSplitDialogOpen] = useState(false);
-  const [recurringSetupOpen, setRecurringSetupOpen] = useState(false);
-  const [recurringTemplate, setRecurringTemplate] =
-    useState<RecurringTemplatePayload | null>(null);
-  const [pendingRecurring, setPendingRecurring] =
-    useState<PendingRecurringRuleWithoutTemplate | null>(
-      restored?.pendingRecurring ?? null,
-    );
-
-  const form = useForm({
-    // Otherwise a failed save blocks trying again until a field changes.
-    canSubmitWhenInvalid: true,
-    defaultValues: draft?.values ?? {
-      amount: "",
-      currency: tabCurrency,
-      description: "",
-      expenseDate: new Date(),
-      participantIds: [] as string[],
-    },
-    validators: {
-      onSubmit: ({ value }) =>
-        validateExpenseFormValues(
-          tabId,
-          value,
-          effectivePayerRef.current,
-          splitConfigRef.current,
-          tabParticipants,
-        ),
-    },
-    onSubmit: async ({ value }) => {
-      const createBody = buildExpenseCreateBody(
-        value,
-        effectivePayerRef.current,
-        splitConfigRef.current,
-        tabParticipants,
-      );
-
-      const createRecurringRule = pendingRecurring
-        ? {
-            ...pendingRecurring,
-            template: buildRecurringTemplate(
-              value,
-              effectivePayerRef.current,
-              splitConfigRef.current,
-              tabParticipants,
-            ),
-          }
-        : undefined;
-
-      const result = await api.expenses.create(tabId, {
-        ...createBody,
-        ...(createRecurringRule ? { createRecurringRule } : {}),
-      });
-
-      if (result.success) {
-        trackEvent("expense_created", {
-          method: initialDraft ? "ai" : "manual",
-          split: createBody.splitType ?? "equal",
-          people: value.participantIds.length,
-          foreign_currency: value.currency !== tabCurrency,
-          recurring: !!createRecurringRule,
-        });
-        // A reply without the details still saved: land on this tab, unhighlighted.
-        const created: CreatedExpense = {
-          tabId: result.tabId || tabId,
-          expenseId: result.expenseId || undefined,
-          description: result.description || undefined,
-          amount: result.amount ?? undefined,
-          currency: result.currency ?? undefined,
-        };
-        onExpenseCreated?.();
-        if (!addAnotherRef.current) {
-          onSuccess?.(created);
-          return;
-        }
-        showExpenseAddedToast(created, navigate);
-        if (onAddAnother) {
-          onAddAnother();
-          return;
-        }
-        setDraft(undefined);
-        form.reset({
-          amount: "",
-          currency: tabCurrency,
-          description: "",
-          expenseDate: new Date(),
-          participantIds: [],
-        });
-        form.setFieldValue("currency", tabCurrency);
-        form.setFieldValue("expenseDate", new Date());
-        if (tabParticipants.length > 0) {
-          form.setFieldValue(
-            "participantIds",
-            tabParticipants.map((p) => p.id),
-          );
-        }
-        setSplitConfig(null);
-        setDraftCustomSplit(null);
-        setPendingRecurring(null);
-        queueMicrotask(() => descriptionRef.current?.focus());
-        return;
-      }
-
-      form.setErrorMap({
-        onSubmit: {
-          form: result.error ?? "Failed to add expense",
-          fields: {},
-        },
-      });
-    },
-  });
-  const submitError = useStore(form.store, (s) =>
-    formSubmitError(s.errorMap.onSubmit),
-  );
-
-  const amount = useStore(form.store, (s) => s.values.amount);
-  const currency = useStore(form.store, (s) => s.values.currency);
-  const description = useStore(form.store, (s) => s.values.description);
-  const expenseDate = useStore(form.store, (s) => s.values.expenseDate);
-  const expenseDateMs = useStore(
-    form.store,
-    (s) => s.values.expenseDate.getTime(),
-  );
-  const participantIds = useStore(form.store, (s) => s.values.participantIds);
-  const isSubmitting = useStore(form.store, (s) => s.isSubmitting);
-  const participantIdSet = useMemo(
-    () => new Set(participantIds),
-    [participantIds],
-  );
-
-  const {
-    fxPreview,
-    fxPreviewLoading,
-    parsedAmount: parsedAmountForSplit,
-    tabTotalForSplit,
-    splitButtonDisabled,
-  } = useExpenseFxPreview({
-    tabId,
-    tabCurrency,
-    amount,
-    currency,
-    expenseDateMs,
-  });
-
-  useEffect(() => {
-    if (!draftCustomSplit || tabTotalForSplit == null) return;
-    const total = draftCustomSplit.reduce((a, s) => a + s.amount, 0);
-    const amounts = expenseToTabAmounts(
-      draftCustomSplit.map((s) => s.amount),
-      total,
-      tabTotalForSplit,
-    );
-    setSplitConfig({
-      splitType: "custom",
-      splits: draftCustomSplit.map((s, i) => ({
-        userId: s.userId,
-        amount: amounts[i]!,
-      })),
-    });
-    setDraftCustomSplit(null);
-  }, [draftCustomSplit, tabTotalForSplit]);
-
-  useEffect(() => {
-    if (draft || tabParticipants.length === 0) return;
-    form.setFieldValue(
-      "participantIds",
-      tabParticipants.map((p) => p.id),
-    );
-  }, [tabParticipants, form, draft]);
-
-  useEffect(() => {
-    if (draft) return;
-    form.setFieldValue("currency", tabCurrency);
-  }, [tabCurrency, form, draft]);
-
-  useEffect(() => {
-    // A draft is there to be read first; don't cover it with the keyboard.
-    if (draft) return;
-    const input = descriptionRef.current;
-    if (input) {
-      const id = setTimeout(() => input.focus(), 0);
-      return () => clearTimeout(id);
-    }
-  }, [draft]);
-
-  const selectedParticipants = useMemo(
-    () => tabParticipants.filter((p) => participantIdSet.has(p.id)),
-    [tabParticipants, participantIdSet],
-  );
-
-  const splitDialogParticipants = useMemo(
-    () =>
-      selectedParticipants.map((p) => ({
-        userId: p.userId ?? p.id,
-        user:
-          p.user ??
-          ({
-            id: p.id,
-            email: "",
-            name: p.displayName,
-            username: null,
-          } as Member["user"]),
-      })),
-    [selectedParticipants],
-  );
-
-  function prepareRecurringTemplate():
-    | { ok: true; template: RecurringTemplatePayload }
-    | { ok: false; error: string } {
-    const value = form.state.values;
-    const errors = validateExpenseFormValues(
-      tabId,
-      value,
-      effectivePayerParticipantId,
-      splitConfig,
-      tabParticipants,
-    );
-    if (errors) {
-      const firstError =
-        formSubmitError(errors.form) ?? Object.values(errors.fields)[0];
-      return { ok: false, error: firstError ?? "Invalid expense" };
-    }
-    if (splitButtonDisabled) {
-      return {
-        ok: false,
-        error:
-          currency !== tabCurrency && fxPreviewLoading
-            ? "Wait for the exchange rate preview to finish"
-            : "Enter a valid amount or wait for tab-currency conversion",
-      };
-    }
-    const template: RecurringTemplatePayload = buildRecurringTemplate(
-      value,
-      effectivePayerParticipantId,
-      splitConfig,
-      tabParticipants,
-    );
-    return { ok: true, template };
+  // From another tab: its people mean nothing here, and neither does its own currency.
+  if (saved.tabId !== view.tab?.id) {
+    return blank(view, { ...basics, currency: saved.foreign ? values.currency : undefined });
   }
+  return {
+    ...basics,
+    currency: values.currency,
+    participantIds: values.participantIds,
+    payerId: payerParticipantId,
+    split,
+    repeat,
+  };
+}
 
-  const expenseFormValues = useMemo(
-    () => ({
-      amount,
-      currency,
-      description,
-      expenseDate,
-      participantIds,
-    }),
-    [amount, currency, description, expenseDate, participantIds],
+type AddExpenseFormProps = {
+  view: TabView;
+  header?: ReactNode;
+  /** Which tab it goes to, on top. */
+  tabRow?: ReactNode;
+  start?: ExpenseStart;
+  /** Where it's kept when the phone closes the app. */
+  draftKey: string | null;
+  /** Bring back what was kept. */
+  restoreDraft?: boolean;
+  onEdit?: (edits: ExpenseEdits) => void;
+  onAdded: (added: AddedExpense) => void;
+};
+
+/** Amount first, with our own number keys so everything stays in view. */
+export function AddExpenseForm(props: AddExpenseFormProps) {
+  const { view, draftKey, restoreDraft = true, start } = props;
+  const [restored, setRestored] = useState(() =>
+    draftKey && restoreDraft ? restore(draftKey, view) : null,
   );
+  return (
+    <ExpenseForm
+      key={restored ? "restored" : "new"}
+      {...props}
+      initial={restored ?? blank(view, start)}
+      onStartOver={restored ? () => setRestored(null) : undefined}
+    />
+  );
+}
+
+function ExpenseForm({
+  view,
+  header,
+  tabRow,
+  draftKey,
+  onEdit,
+  onAdded,
+  initial,
+  onStartOver,
+}: AddExpenseFormProps & { initial: ExpenseEdits; onStartOver?: () => void }) {
+  const online = useOnlineStatus();
+  const keyboardOpen = useKeyboardOpen();
+  const descriptionRef = useRef<HTMLInputElement>(null);
+  const editor = useExpenseEditor({
+    view,
+    initial,
+    onSave: async (expense) => {
+      const result = await createExpense(view, expense, "manual");
+      if ("problem" in result) return result.problem;
+      onAdded(result.added);
+      return null;
+    },
+  });
+  const { edits, update, participantIds, saving, save } = editor;
+
+  const onEditRef = useRef(onEdit);
+  onEditRef.current = onEdit;
+  useEffect(() => {
+    onEditRef.current?.(edits);
+  }, [edits]);
 
   useFormDraft(
-    savedFormKey,
+    draftKey,
     {
-      values: { ...expenseFormValues, expenseDate: expenseDate.toISOString() },
-      payerParticipantId: payerOverrideParticipantId,
-      splitConfig,
-      customSplit: draftCustomSplit,
-      pendingRecurring,
+      tabId: view.tab!.id,
+      foreign: edits.currency !== view.currency,
+      values: {
+        amount: edits.amount,
+        currency: edits.currency,
+        description: edits.description,
+        expenseDate: edits.date.toISOString(),
+        participantIds,
+      },
+      payerParticipantId: edits.payerId,
+      split: edits.split,
+      repeat: edits.repeat,
     } satisfies SavedExpenseForm,
-    description !== "" ||
-      amount !== "" ||
-      splitConfig !== null ||
-      draftCustomSplit !== null ||
-      pendingRecurring !== null,
+    edits.amount !== "" || edits.description !== "" || !!edits.split || !!edits.repeat,
+    {
+      label:
+        [edits.description.trim(), edits.amount && formatAmount(Number(edits.amount), edits.currency)]
+          .filter(Boolean)
+          .join(", ") || "Your expense",
+      href: `/expense/new?mode=form&tabId=${view.tab!.id}`,
+    },
   );
 
-  const submitDisabled = useMemo(
-    () =>
-      isExpenseFormSubmitDisabled(
-        tabId,
-        expenseFormValues,
-        effectivePayerParticipantId,
-        splitConfig,
-        tabParticipants,
-        { isSubmitting, splitButtonDisabled },
-      ),
-    [
-      tabId,
-      expenseFormValues,
-      effectivePayerParticipantId,
-      splitConfig,
-      tabParticipants,
-      isSubmitting,
-      splitButtonDisabled,
-    ],
-  );
-
-  function handleMakeRecurringClick() {
-    const payerParticipant = tabParticipants.find(
-      (p) => p.id === effectivePayerParticipantId,
-    );
-    if (!payerParticipant?.userId) {
-      form.setErrorMap({
-        onSubmit: {
-          form: "Recurring expenses need a registered member as payer",
-          fields: {},
-        },
-      });
-      return;
-    }
-    const prep = prepareRecurringTemplate();
-    if (!prep.ok) {
-      form.setErrorMap({
-        onSubmit: { form: prep.error, fields: {} },
-      });
-      return;
-    }
-    setRecurringTemplate(prep.template);
-    setRecurringSetupOpen(true);
-  }
-
-  /** Someone's part of an uneven split, shown next to their name. */
-  function shareLabel(p: TabParticipant): string | null {
-    if (splitConfig == null || splitConfig.splitType === "equal") return null;
-    const id = p.userId ?? p.id;
-    if (splitConfig.splitType === "custom") {
-      const line = splitConfig.splits.find((s) => s.userId === id);
-      return line ? formatAmount(line.amount, tabCurrency) : null;
-    }
-    const line = splitConfig.splits.find((s) => s.userId === id);
-    if (!line) return null;
-    if (splitConfig.splitType === "percent") return `${line.weight}%`;
-    return line.weight === 1 ? "1 share" : `${line.weight} shares`;
-  }
-
-  function toggleParticipant(participantId: string) {
-    setSplitConfig(null);
-    setDraftCustomSplit(null);
-    const current = form.state.values.participantIds;
-    if (current.includes(participantId)) {
-      if (current.length <= 1) {
-        form.setErrorMap({
-          onSubmit: {
-            form: "At least one person must be in the split",
-            fields: {},
-          },
-        });
-        return;
-      }
-      form.setFieldValue(
-        "participantIds",
-        current.filter((id) => id !== participantId),
-      );
-    } else {
-      form.setFieldValue("participantIds", [...current, participantId]);
-    }
+  function submit() {
+    if (edits.amount && !edits.description.trim()) descriptionRef.current?.focus();
+    void save();
   }
 
   return (
     <>
-      {tabTotalForSplit != null && parsedAmountForSplit != null ? (
-        <SplitDialog
-          open={splitDialogOpen}
-          onOpenChange={setSplitDialogOpen}
-          participants={splitDialogParticipants}
-          tabTotal={tabTotalForSplit}
-          expenseTotal={parsedAmountForSplit}
-          expenseCurrency={currency}
-          tabCurrency={tabCurrency}
-          currentUserId={currentUserId}
-          initialConfig={splitConfig}
-          onConfirm={setSplitConfig}
-        />
-      ) : null}
-      <MakeRecurringExpenseDialog
-        open={recurringSetupOpen}
-        onOpenChange={(open) => {
-          setRecurringSetupOpen(open);
-          if (!open) {
-            setRecurringTemplate(null);
-          }
-        }}
-        template={recurringTemplate}
-        draft={pendingRecurring}
-        onConfirm={setPendingRecurring}
-      />
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          addAnotherRef.current = false;
-          void form.handleSubmit();
-        }}
-        className="space-y-4"
-      >
-        <div className="flex gap-2">
-          <Select
-            value={effectivePayerParticipantId || undefined}
-            onValueChange={setPayerOverrideParticipantId}
-            disabled={isSubmitting}
-          >
-            <SelectTrigger className="flex-1 min-w-0 [&>span]:line-clamp-none">
-              <SelectValue placeholder="Select who paid">
-                {(() => {
-                  const payer = tabParticipants.find(
-                    (p) => p.id === effectivePayerParticipantId,
-                  );
-                  return payer ? (
-                    <span className="flex items-center gap-1">
-                      <UserAvatar userId={participantAvatarSeed(payer)} size="xs" />
-                      {participantLabel(payer, currentUserId)}
-                      <span className="text-muted-foreground">paid</span>
-                    </span>
-                  ) : null;
-                })()}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {tabParticipants.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  <span className="flex items-center gap-2">
-                    <UserAvatar userId={participantAvatarSeed(p)} size="xs" />
-                    {participantLabel(p, currentUserId)}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <form.Field name="expenseDate">
-            {(field) => (
-              <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    disabled={isSubmitting}
-                    className={cn(
-                      "h-9 shrink-0 gap-2 rounded-md border-input bg-input-bg px-3 text-sm font-normal shadow-sm hover:bg-input-bg",
-                      !field.state.value && "text-muted-foreground",
-                    )}
-                  >
-                    <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    {field.state.value
-                      ? formatRelativeCalendarDate(field.state.value)
-                      : "Date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className={CALENDAR_POPOVER_CONTENT_CLASSNAME}
-                  align="end"
-                  sideOffset={4}
-                  collisionPadding={12}
-                >
-                  <Calendar
-                    mode="single"
-                    selected={field.state.value}
-                    className="w-full"
-                    onSelect={(date) => {
-                      if (date) {
-                        field.handleChange(date);
-                        setDatePickerOpen(false);
-                      }
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
+      <Screen
+        header={header}
+        // Fades out at the bottom, so a big group reads as "scroll for more".
+        className="flex flex-col pb-4 [mask-image:linear-gradient(to_top,transparent,black_1rem)]"
+        footer={
+          <>
+            <AmountNote editor={editor} className="px-5 pb-1.5 short:pb-0" />
+            {!keyboardOpen && (
+              <NumberPad
+                value={edits.amount}
+                currency={edits.currency}
+                onChange={(amount) => update({ amount })}
+              />
             )}
-          </form.Field>
+            <ScreenFooter>
+              {!online && (
+                <Notice icon={WifiOff} tone="warning">
+                  Kept on this device for 24 hours. Add it when you’re back online.
+                </Notice>
+              )}
+              <Button size="lg" disabled={saving || !online} onClick={submit}>
+                {saving ? "Adding…" : "Add expense"}
+              </Button>
+            </ScreenFooter>
+          </>
+        }
+      >
+        <div className="px-4">
+          {/* Next to a keyboard there is only room for the expense itself. */}
+          {!keyboardOpen && tabRow}
+          {onStartOver && (
+            <Notice
+              icon={Undo2}
+              title="We kept your unsaved expense"
+              className="mt-2"
+              action={
+                <Button size="inline" variant="ghost" onClick={onStartOver}>
+                  Start over
+                </Button>
+              }
+            />
+          )}
         </div>
-        <div className="space-y-2">
-          <Label>Split with</Label>
-          <div className="grid grid-cols-2 gap-2">
-            {tabParticipants.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => toggleParticipant(p.id)}
-                disabled={isSubmitting}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
-                  participantIdSet.has(p.id)
-                    ? "border-primary/50 bg-primary/10 text-foreground"
-                    : "border-border text-muted-foreground hover:bg-muted/50",
-                )}
-              >
-                <UserAvatar userId={participantAvatarSeed(p)} size="xs" />
-                <span className="min-w-0 flex-1 truncate">
-                  {participantLabel(p, currentUserId)}
-                </span>
-                {shareLabel(p) ? (
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {shareLabel(p)}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+        <div className="relative px-5 pb-2 pt-3 text-center short:pt-1.5">
+          <div role="status" aria-label="Amount" className="flex min-h-[57px] items-center justify-center px-14">
+            <AmountDisplay
+              value={edits.amount}
+              currency={edits.currency}
+              caret={!keyboardOpen}
+            />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {selectedParticipants.length === 1
-              ? "1 person owes the full amount"
-              : splitConfig == null || splitConfig.splitType === "equal"
-                ? `Split equally among ${selectedParticipants.length} participants`
-                : splitConfig.splitType === "shares"
-                  ? `Split by shares among ${selectedParticipants.length} participants`
-                  : splitConfig.splitType === "percent"
-                    ? `Split by % among ${selectedParticipants.length} participants`
-                    : `Custom amounts for ${selectedParticipants.length} participants`}
-          </p>
-        </div>
-        <form.Field name="description">
-          {(field) => (
-            <div className="space-y-2">
-              <div className="flex h-12 items-center rounded-md border border-input bg-input-bg shadow-sm focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-ring-offset focus-within:ring-offset-2">
-                <span className="pl-3 text-base text-muted-foreground">For</span>
-                <Input
-                  ref={descriptionRef}
-                  id="description"
-                  type="text"
-                  autoComplete="off"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      amountRef.current?.focus();
-                    }
-                  }}
-                  placeholder="Dinner"
-                  required
-                  disabled={isSubmitting}
-                  className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  autoFocus={!draft}
-                />
-              </div>
-              {field.state.meta.errors[0] ? (
-                <p className="text-sm text-destructive">
-                  {String(field.state.meta.errors[0])}
-                </p>
-              ) : null}
-            </div>
-          )}
-        </form.Field>
-        <form.Field name="amount">
-          {(field) => (
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount</Label>
-              <div className="flex gap-2">
-                <div className="flex h-12 min-w-0 flex-1 items-center rounded-md border border-input bg-input-bg shadow-sm focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-ring-offset focus-within:ring-offset-2">
-                  <span className="pl-3 text-base text-muted-foreground">
-                    {getCurrency(currency)?.symbol ?? currency}
-                  </span>
-                  <Input
-                    ref={amountRef}
-                    id="amount"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={field.state.value}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (v === "" || /^\d*\.?\d{0,2}$/.test(v)) {
-                        field.handleChange(v);
-                      }
-                    }}
-                    onBlur={() => {
-                      const num = parseFloat(field.state.value);
-                      if (!isNaN(num) && num > 0 && num.toFixed(2) !== field.state.value) {
-                        field.handleChange(num.toFixed(2));
-                      }
-                    }}
-                    placeholder="0.00"
-                    required
-                    disabled={isSubmitting}
-                    className="h-12 flex-1 border-0 bg-transparent pl-1 pr-3 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  />
-                </div>
-                <form.Field name="currency">
-                  {(currencyField) => (
-                    <CurrencyPickerDialog
-                      value={currencyField.state.value}
-                      onValueChange={currencyField.handleChange}
-                      disabled={isSubmitting}
-                    />
-                  )}
-                </form.Field>
-              </div>
-              {field.state.meta.errors[0] ? (
-                <p className="text-sm text-destructive">
-                  {String(field.state.meta.errors[0])}
-                </p>
-              ) : null}
-              <div className="h-4" aria-live="polite">
-                {currency !== tabCurrency &&
-                parseExpenseAmount(field.state.value) != null ? (
-                  fxPreviewLoading ? (
-                    <Skeleton className="h-4 w-[min(100%,12rem)]" />
-                  ) : fxPreview ? (
-                    <p className="text-xs text-muted-foreground">
-                      ≈{" "}
-                      {formatAmount(fxPreview.amountTab, fxPreview.tabCurrency)}{" "}
-                      in tab currency
-                    </p>
-                  ) : null
-                ) : null}
-              </div>
-            </div>
-          )}
-        </form.Field>
-        {submitError ? (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {submitError}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-0"
-            disabled={
-              isSubmitting ||
-              splitButtonDisabled
-            }
-            onClick={() => setSplitDialogOpen(true)}
-          >
-            <Split
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-            <span className="truncate">{splitConfigLabel(splitConfig)}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-w-0 gap-2"
-            disabled={submitDisabled}
-            onClick={handleMakeRecurringClick}
-          >
-            <CalendarSync
-              className="size-4 shrink-0 text-muted-foreground"
-              aria-hidden
-            />
-
-            <span className="truncate">
-              {pendingRecurring ? "Edit recurring" : "Make recurring"}
-            </span>
-          </Button>
-        </div>
-        <Button
-          type="submit"
-          disabled={submitDisabled}
-          className="w-full gap-2"
-        >
-          {isSubmitting && !addingAnother ? "Adding..." : "Add expense"}
-          <CornerDownLeft className="h-4 w-4" />
-        </Button>
-        {showAddAnother ? (
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={submitDisabled}
-            className="-mt-2 w-full"
-            onClick={() => {
-              addAnotherRef.current = true;
-              setAddingAnother(true);
-              void form.handleSubmit().finally(() => setAddingAnother(false));
+          <CurrencyButton editor={editor} className="absolute right-4 top-[18px]" />
+          <input
+            ref={descriptionRef}
+            aria-label="What was it for?"
+            placeholder="What was it for?"
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={500}
+            value={edits.description}
+            onChange={(e) => update({ description: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              e.currentTarget.blur();
             }}
-          >
-            {isSubmitting && addingAnother ? "Adding..." : "Save and add another"}
-          </Button>
-        ) : null}
-      </form>
+            className="h-11 w-full bg-transparent text-center text-[19px] placeholder:text-muted-foreground focus:outline-none"
+          />
+        </div>
+        <DetailChips editor={editor} />
+        <FacePicker editor={editor} size={52} className="pb-0 pt-2" />
+      </Screen>
+      <ExpenseSheets editor={editor} repeat />
     </>
   );
 }

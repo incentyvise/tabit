@@ -104,6 +104,21 @@ describe("cache sync after API writes", () => {
     expect(qc.getQueryData(queryKeys.recurringExpense("rule1"))).toBeUndefined();
   });
 
+  test("writes refresh what the search page found", async () => {
+    const found = [...queryKeys.search, "entries", "taxi"];
+    for (const write of [
+      () => api.expenses.delete("t1", "e1"),
+      () => api.tabs.create("Trip"),
+      () => api.friends.acceptRequest("r1"),
+      () => api.recurringExpenses.delete("rule1"),
+      () => api.profile.update({ name: "New" }),
+    ]) {
+      seed(found);
+      await write();
+      expect(stale(found), write.toString()).toBe(true);
+    }
+  });
+
   test("profile changes refresh everything except secret tokens", async () => {
     seed(queryKeys.tabs, queryKeys.tab("t1"), queryKeys.friendToken);
     await api.profile.update({ name: "New" });

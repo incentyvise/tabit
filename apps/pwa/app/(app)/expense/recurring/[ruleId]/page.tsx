@@ -1,152 +1,166 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useGoBack, useParams, Link } from "@/lib/navigation";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api-client";
-import { useNavTitle } from "../../../context/nav-title-context";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { FormPageSkeleton } from "@/components/page-skeletons";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CircleAlert, Trash2 } from "lucide-react";
+import type { RecurringSchedule } from "models";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { useTab } from "@/app/(app)/tabs/[tabId]/use-tab";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Face } from "@/components/face";
+import { DetailSkeleton } from "@/components/page-skeletons";
+import { QueryErrorCard } from "@/components/query-error";
+import { Notice, RowCard, SettingRow, SwitchRow } from "@/components/rows";
+import { BackButton, Screen, ScreenHeader, SCREEN_PADDING } from "@/components/screen";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api-client";
+import { formatAmount } from "@/lib/format-amount";
+import { formatAbsoluteDate } from "@/lib/format-date";
+import { Link, useGoBack, useParams } from "@/lib/navigation";
 import { recurringExpenseQuery } from "@/lib/queries";
+import { dateFromKey, scheduleLabel } from "@/lib/repeat";
 
+type Template = {
+  amount?: number;
+  currency?: string;
+  description?: string;
+  paidById?: string;
+  paidByParticipantId?: string;
+};
+
+/** A repeating expense: what it adds, when, and a switch to pause it. */
 export function RecurringExpenseRulePage() {
-  const { ruleId } = useParams<{ ruleId: string }>();
-  const id = ruleId ?? "";
-  const setNavTitle = useNavTitle();
+  const { ruleId = "" } = useParams<{ ruleId: string }>();
   const goBack = useGoBack();
-  const [status, setStatus] = useState<string>("active");
-  const [saving, setSaving] = useState(false);
+  const { data: rule, isError, refetch } = useQuery(recurringExpenseQuery(ruleId));
+  const view = useTab(rule?.tabId ?? "");
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const backHref = rule ? `/tabs/${rule.tabId}` : "/tabs";
 
-  const { data, isPending, error } = useQuery(recurringExpenseQuery(id));
-
-  useEffect(() => {
-    setNavTitle?.({ title: "Recurring expense", backHref: "/tabs" });
-  }, [setNavTitle]);
-
-  useEffect(() => {
-    if (data) {
-      setStatus(data.status);
-    }
-  }, [data]);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    const r = await api.recurringExpenses.update(id, {
-      status: status as "active" | "paused_user" | "paused_needs_fix",
-    });
-    setSaving(false);
-    if (r.success) {
-      toast.success("Saved");
-    } else {
-      toast.error(r.error ?? "Save failed");
-    }
-  }
-
-  async function handleDelete() {
-    if (!confirm("Delete this recurring rule? This is only allowed before any expense has been posted.")) {
-      return;
-    }
-    const r = await api.recurringExpenses.delete(id);
-    if (r.success) {
-      toast.success("Rule deleted");
-      goBack("/tabs");
-    } else {
-      toast.error(r.error ?? "Delete failed");
-    }
-  }
-
-  if (!id) {
-    return <p className="p-4 text-sm text-muted-foreground">Invalid rule</p>;
-  }
-
-  if (isPending) {
-    return <FormPageSkeleton />;
-  }
-
-  if (error || !data) {
+  if (!rule) {
     return (
-      <div className="p-4">
-        <Alert variant="destructive">
-          <AlertDescription>
-            {error instanceof Error ? error.message : "Could not load rule"}
-          </AlertDescription>
-        </Alert>
-      </div>
+      <Screen header={<ScreenHeader left={<BackButton href={backHref} />} title="Repeating expense" />}>
+        {isError ? (
+          <QueryErrorCard
+            title="We couldn’t load this schedule"
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <DetailSkeleton />
+        )}
+      </Screen>
     );
   }
 
+  const template = (rule.template ?? {}) as Template;
+  const payer = view.findPerson(template.paidById ?? template.paidByParticipantId);
+  const mine = rule.ownerUserId === view.userId;
+  // Past every occurrence the next date is a far-away marker.
+  const finished =
+    rule.nextDueKey > "9000" || (rule.maxCount != null && rule.postedCount >= rule.maxCount);
+
+  async function setActive(active: boolean) {
+    setBusy(true);
+    const r = await api.recurringExpenses.update(ruleId, {
+      status: active ? "active" : "paused_user",
+    });
+    setBusy(false);
+    if (r.success) toast.success(active ? "It repeats again" : "Paused");
+    else toast.error(r.error ?? "Couldn’t save that");
+  }
+
+  async function remove() {
+    setBusy(true);
+    const r = await api.recurringExpenses.delete(ruleId);
+    setBusy(false);
+    setDeleting(false);
+    if (r.success) {
+      toast.success("Schedule deleted");
+      goBack(backHref);
+    } else {
+      toast.error(r.error ?? "Couldn’t delete the schedule");
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-lg space-y-6 p-4">
-      <Button variant="ghost" size="sm" className="-ml-2" asChild>
-        <Link to={`/tabs/${data.tabId}`}>
-          <ArrowLeft className="size-4" />
-          Back to tab
-        </Link>
-      </Button>
-
-      {data.status === "paused_needs_fix" ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            This rule is paused until you fix the template or members so the next
-            expense can post.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {data.template &&
-      typeof data.template === "object" &&
-      data.template !== null &&
-      "description" in data.template ? (
-        <p className="text-sm text-muted-foreground">
-          {String((data.template as { description: string }).description)}
+    <Screen
+      header={
+        <ScreenHeader
+          left={<BackButton href={backHref} />}
+          title={template.description ?? "Repeating expense"}
+          subtitle={
+            view.tab && (
+              <Link to={backHref} className="hover:text-soft">
+                Repeats in {view.title}
+              </Link>
+            )
+          }
+        />
+      }
+      className={SCREEN_PADDING}
+    >
+      {rule.status === "paused_needs_fix" && (
+        <Notice icon={CircleAlert} tone="warning" title="Paused, something needs fixing" className="mb-2 mt-1.5">
+          Someone in the split may have left. Bring them back or add this expense again with the
+          people who are here, then turn it on.
+        </Notice>
+      )}
+      <div className="pb-4 pt-1.5 text-center">
+        {payer && <Face person={payer.person} size={76} className="mx-auto" />}
+        {template.amount != null && (
+          <p className="mt-2 font-display text-[52px] font-semibold leading-tight">
+            {formatAmount(template.amount, template.currency ?? view.currency)}
+          </p>
+        )}
+        <p className="text-soft">
+          {scheduleLabel(rule.schedule as RecurringSchedule)}
+          {payer && `, ${payer.isMe ? "you pay" : `${payer.name} pays`}`}
         </p>
-      ) : null}
-
-      <form onSubmit={handleSave} className="space-y-4">
-        <div className="space-y-2">
-          <Label>Status</Label>
-          <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="paused_user">Paused</SelectItem>
-              {data.status === "paused_needs_fix" ? (
-                <SelectItem value="paused_needs_fix" disabled>
-                  Paused (needs fix)
-                </SelectItem>
-              ) : null}
-            </SelectContent>
-          </Select>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Posted {data.postedCount}
-          {data.maxCount != null ? ` / ${data.maxCount}` : ""}. Next due:{" "}
-          {data.nextDueKey}
-        </p>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+      </div>
+      <RowCard>
+        <SwitchRow
+          label="Active"
+          description={
+            mine ? "Turn off to pause it" : "Only the person who set it up can change this"
+          }
+          checked={rule.status === "active"}
+          disabled={busy || !mine}
+          onCheckedChange={(on) => void setActive(on)}
+        />
+        <SettingRow
+          label="Added so far"
+          value={rule.maxCount != null ? `${rule.postedCount} of ${rule.maxCount}` : rule.postedCount}
+        />
+        <SettingRow
+          label="Next one"
+          value={
+            finished
+              ? "Finished"
+              : rule.status !== "active"
+                ? "Paused"
+                : formatAbsoluteDate(dateFromKey(rule.nextDueKey))
+          }
+        />
+        {rule.endsOn && (
+          <SettingRow label="Last date" value={formatAbsoluteDate(dateFromKey(rule.endsOn))} />
+        )}
+      </RowCard>
+      <p className="px-1 pt-3 text-muted-foreground">
+        If someone in the split leaves, it pauses and says so here.
+      </p>
+      {mine && rule.postedCount === 0 && (
+        <Button variant="ghost" className="mt-3 w-full text-danger-text" onClick={() => setDeleting(true)}>
+          <Trash2 /> Delete schedule
         </Button>
-      </form>
-
-      {data.postedCount === 0 ? (
-        <Button type="button" variant="outline" onClick={handleDelete}>
-          Delete rule
-        </Button>
-      ) : null}
-    </div>
+      )}
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title="Delete this schedule?"
+        description="Nothing was added by it yet, so nothing else changes."
+        confirmLabel="Delete schedule"
+        pending={busy}
+        onConfirm={() => void remove()}
+      />
+    </Screen>
   );
 }

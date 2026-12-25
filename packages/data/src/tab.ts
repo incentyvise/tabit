@@ -18,6 +18,7 @@ import {
   listActiveParticipantsForTab,
 } from "./tab-participant.js";
 import { announceTabChanged, changeTransaction, recordChanges } from "./change-log.js";
+import { debtsForUser, type TabDebt } from "./tab-debts.js";
 
 export type TabWithBalance = {
   id: string;
@@ -27,6 +28,8 @@ export type TabWithBalance = {
   balance?: number;
   /** Every participant (members and placeholders) is at zero. Set with includeBalance. */
   isSettled?: boolean;
+  /** Who owes the user, or is owed by them, in this tab. Set with includeDebts. */
+  debts?: TabDebt[];
   memberUserIds?: string[];
   /** Latest non-deleted expense `createdAt` or settlement `createdAt`, whichever is newer. */
   lastExpenseDate?: Date | null;
@@ -251,6 +254,8 @@ export const tab = {
     options?: {
       includeDirect?: boolean;
       includeBalance?: boolean;
+      /** Needs includeBalance. */
+      includeDebts?: boolean;
       includeMemberIds?: boolean;
       includeLastExpenseDate?: boolean;
       includeExpenseCount?: boolean;
@@ -282,6 +287,9 @@ export const tab = {
             const myBalance = balances.find((b) => b.userId === userId);
             result.balance = myBalance ? myBalance.amount : 0;
             result.isSettled = isFullySettled(balances);
+            if (options?.includeDebts) {
+              result.debts = debtsForUser(balances, userId, r.currency);
+            }
           }
           if (includeMemberIds) {
             const members = await db
@@ -351,6 +359,9 @@ export const tab = {
           const myBalance = balances.find((b) => b.userId === userId);
           result.balance = myBalance ? myBalance.amount : 0;
           result.isSettled = isFullySettled(balances);
+          if (options?.includeDebts) {
+            result.debts = debtsForUser(balances, userId, r.currency);
+          }
         }
         if (includeMemberIds) {
           const members = await db

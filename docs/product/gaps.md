@@ -17,35 +17,35 @@ Found while documenting the app (November 2026), updated when onboarding v2 was 
 ## Still open for new users
 
 6. **Core concepts are only partly explained.** The flow separates "a group" from "one friend", but nothing explains that adding a friend creates a tab, or what "settle" means.
-7. `/friends` and `/activity` still show a one-line empty state.
+7. Fixed with the UI refresh: every empty screen says what to do next.
 
 ## Confusing
 
-10. Push settings copy says notifications cover "friend requests or tab invites"; they cover expenses, settlements, reminders, pokes, and reactions too. Test buttons look like developer tools. There is no way to turn push off or choose types.
+10. Mostly fixed: `/me/notifications` says what they cover and what state this device is in. There is still no way to turn push off in the app or choose types.
 11. Lists and detail pages show `createdAt`, not the expense date the user picked; the chart uses the expense date.
 12. Fixed: the Activity tab's red dot meant "app update ready"; updates are silent now.
-13. Settle is shown on a group tab where you are alone.
+13. Fixed: a tab with only you in it offers inviting instead of settling.
 14. Permissions are inconsistent and unexplained: any member can remove any member or edit any expense, but only the owner can merge placeholders.
 
 ## Missing features
 
-15. No list of recurring rules; schedule/template can't be edited; the "needs fix" page asks you to fix the template with no way to do so.
+15. No list of recurring rules; the schedule and split can't be edited, only paused.
 16. No leave tab, delete/archive tab, unfriend, or view of outgoing friend requests/tab invites.
 17. By choice: dark mode only, no theme setting.
 18. No email invites for non-users and no welcome email; Sequenzy is used only for OTPs.
 19. Placeholders can't be claimed by the person they represent; the owner must merge manually after the person joins.
-20. Offline writes: only push Accept/Reject actions are queued; expenses and settlements fail offline.
+20. Offline writes: only push Accept/Reject actions are queued; expenses and payments fail offline. The form says so and keeps what was typed.
 
 ## Risky
 
-21. **Log Out** has no confirmation.
-22. **Bust cache** wipes all localStorage (voice settings, AI/Manual preference, unsaved forms) without warning.
+21. Fixed: **Log out** asks first.
+22. Fixed: **Clear saved data** says what is lost and asks first.
 23. Fixed: AI expense entry is limited to 10 requests a minute and 100 a day per person.
 24. `tabs.addMember` adds any existing user by email with no consent or notification (not exposed in the UI).
 
 ## Accessibility (found while testing the onboarding on 12 screen setups)
 
-25. Primary-coloured text on dark has about 3.5:1 contrast; 4.5:1 is recommended.
-26. Icon-only nav links (+ and Me) and some selects have no accessible name.
-27. Several older controls are smaller than 44px.
-28. With text at 160%, the tab page's action row scrolls sideways and the bottom nav labels overlap.
+25. Fixed: links and small text use a lighter blue; the brand blue is for surfaces.
+26. Fixed: icon buttons have names.
+27. Mostly fixed: main controls are at least 44px; some inline links are smaller.
+28. Fixed with the new tab page and bottom bar; not rechecked at 160% text size.

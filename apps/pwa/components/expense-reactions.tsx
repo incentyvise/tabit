@@ -1,233 +1,124 @@
-"use client";
-
 import { lazy, Suspense, useState } from "react";
 import type { Theme } from "emoji-picker-react";
+import { SmilePlus } from "lucide-react";
+import { toast } from "sonner";
+import { Face } from "@/components/face";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import type { ExpenseReaction } from "@/lib/domain-types";
-import { SmilePlus } from "lucide-react";
-import { UserAvatar } from "@/components/user-avatar";
+import { cn } from "@/lib/utils";
 
-// ~300 KB: load only when a picker is opened, not with every expense list.
+// ~300 KB: load only when the full picker is opened.
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
 
-function ReactionWhoReacted({
-  emoji,
-  userIds,
+const QUICK = ["👍", "❤️", "😂", "😮", "🎉"];
+
+function useReact(tabId: string, expenseId: string, mine: string | undefined) {
+  const [pending, setPending] = useState<string | null>(null);
+  async function react(emoji: string) {
+    if (pending) return;
+    setPending(emoji);
+    const result =
+      mine === emoji
+        ? await api.expenses.removeReaction(tabId, expenseId)
+        : await api.expenses.addReaction(tabId, expenseId, emoji);
+    setPending(null);
+    if (!result.success) toast.error(result.error ?? "Couldn’t save your reaction");
+  }
+  return { react, pending };
+}
+
+/** One tap reacts, another takes it back. The last button opens every emoji. */
+export function ReactionBar({
+  tabId,
+  expenseId,
+  reactions,
   currentUserId,
-  getDisplayName,
-  hasCurrentUser,
-  compact,
-  onReactionClick,
-  onOpenPicker,
+  className,
 }: {
-  emoji: string;
-  userIds: string[];
+  tabId: string;
+  expenseId: string;
+  reactions: readonly ExpenseReaction[];
   currentUserId: string;
-  getDisplayName: (userId: string) => string;
-  hasCurrentUser: boolean;
-  compact: boolean;
-  onReactionClick: () => void;
-  onOpenPicker?: () => void;
+  className?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const mine = reactions.find((r) => r.userIds.includes(currentUserId))?.emoji;
+  const { react, pending } = useReact(tabId, expenseId, mine);
+  const selected = pending ? (pending === mine ? undefined : pending) : mine;
+  const shown = selected && !QUICK.includes(selected) ? [...QUICK.slice(0, 4), selected] : QUICK;
+  const button =
+    "grid h-[46px] w-[50px] place-items-center rounded-full bg-card text-xl text-soft transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-link";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <div
-        className={`relative inline-flex rounded-full p-1 transition-colors ${
-          hasCurrentUser
-            ? "border border-primary/50 bg-primary/10 text-foreground"
-            : "bg-muted/40 text-foreground"
-        } ${compact ? "p-0.5" : ""}`}
-      >
-        <button
-          type="button"
-          onClick={
-            hasCurrentUser && onOpenPicker ? onOpenPicker : onReactionClick
-          }
-          className="rounded-full hover:bg-muted/80 transition-colors"
-        >
-          <span
-            className={`relative block ${compact ? "text-sm" : "text-base"}`}
+    <div className={className}>
+      <div role="group" aria-label="React" className="flex justify-center gap-1.5">
+        {shown.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            aria-pressed={emoji === selected}
+            aria-label={emoji === selected ? `Remove ${emoji}` : `React ${emoji}`}
+            onClick={() => void react(emoji)}
+            className={cn(
+              button,
+              "aria-pressed:bg-secondary aria-pressed:shadow-[inset_0_0_0_2px_#8c96f0]",
+            )}
           >
             {emoji}
-          </span>
-        </button>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 flex items-center justify-center rounded-full bg-muted-foreground/80 px-1 text-[10px] text-background tabular-nums"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {userIds.length}
           </button>
-        </PopoverTrigger>
+        ))}
+        <button
+          type="button"
+          aria-label="Another emoji"
+          aria-expanded={picking}
+          onClick={() => setPicking((p) => !p)}
+          className={button}
+        >
+          <SmilePlus size={20} />
+        </button>
       </div>
-      <PopoverContent
-        className="w-auto p-2"
-        align="start"
-        sideOffset={4}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex flex-col gap-1.5 min-w-[140px]">
-          {userIds.map((userId) => (
-            <div key={userId} className="flex items-center gap-2 text-sm">
-              <UserAvatar userId={userId} size="xs" />
-              <span className="text-foreground">
-                {userId === currentUserId ? "You" : getDisplayName(userId)}
-              </span>
-            </div>
-          ))}
+      {picking && (
+        <div className="emoji-picker-app-theme mt-3 overflow-hidden rounded-3xl">
+          <Suspense fallback={<Skeleton className="h-[380px] w-full" />}>
+            <EmojiPicker
+              theme={"dark" as Theme}
+              onEmojiClick={(data) => {
+                setPicking(false);
+                if (data.emoji !== mine) void react(data.emoji);
+              }}
+              previewConfig={{ showPreview: false }}
+              lazyLoadEmojis
+              autoFocusSearch={false}
+              width="100%"
+              height={380}
+            />
+          </Suspense>
         </div>
-      </PopoverContent>
-    </Popover>
+      )}
+    </div>
   );
 }
 
-type ExpenseReactionsProps = {
-  expenseId: string;
-  tabId: string;
-  reactions: ExpenseReaction[];
-  currentUserId: string;
-  compact?: boolean;
-  getDisplayName?: (userId: string) => string;
-};
-
-export function ExpenseReactions({
-  expenseId,
-  tabId,
+/** Who reacted with what. */
+export function ReactionPeople({
   reactions,
-  currentUserId,
-  compact = false,
-  getDisplayName,
-}: ExpenseReactionsProps) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-
-  async function handleReactionClick(emoji: string) {
-    const existing = reactions.find((r) => r.emoji === emoji);
-    const hasCurrentUser = existing?.userIds.includes(currentUserId);
-
-    setPickerOpen(false);
-
-    if (hasCurrentUser) {
-      await api.expenses.removeReaction(tabId, expenseId);
-    } else {
-      await api.expenses.addReaction(tabId, expenseId, emoji);
-    }
-  }
-
-  function stopLinkNavigation(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  const userHasReaction = reactions.some((r) =>
-    r.userIds.includes(currentUserId),
-  );
-
+  nameOf,
+}: {
+  reactions: readonly ExpenseReaction[];
+  nameOf: (userId: string) => string;
+}) {
   return (
-    <div
-      className={`flex flex-wrap items-center gap-1 ${compact ? "gap-1" : "gap-2"}`}
-      onClick={stopLinkNavigation}
-      onMouseDown={stopLinkNavigation}
-    >
-      {reactions.map((r) => {
-        const hasCurrentUser = r.userIds.includes(currentUserId);
-        const showWhoReacted =
-          r.count >= 1 && getDisplayName && r.userIds.length > 0;
-
-        if (showWhoReacted) {
-          return (
-            <ReactionWhoReacted
-              key={r.emoji}
-              emoji={r.emoji}
-              userIds={r.userIds}
-              currentUserId={currentUserId}
-              getDisplayName={getDisplayName}
-              hasCurrentUser={hasCurrentUser}
-              compact={compact}
-              onReactionClick={() => handleReactionClick(r.emoji)}
-              onOpenPicker={
-                hasCurrentUser ? () => setPickerOpen(true) : undefined
-              }
-            />
-          );
-        }
-
-        return (
-          <button
-            key={r.emoji}
-            type="button"
-            onClick={
-              hasCurrentUser
-                ? () => setPickerOpen(true)
-                : () => handleReactionClick(r.emoji)
-            }
-            className={`relative inline-flex rounded-full p-1 transition-colors hover:bg-muted/80 ${
-              hasCurrentUser
-                ? "border border-primary/50 bg-primary/10 text-foreground"
-                : "bg-muted/40 text-foreground hover:bg-muted/60"
-            } ${compact ? "p-0.5" : ""}`}
-          >
-            <span className={`block ${compact ? "text-sm" : "text-base"}`}>
-              {r.emoji}
-            </span>
-            <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 flex items-center justify-center rounded-full bg-muted-foreground/80 px-1 text-[10px] text-background tabular-nums pointer-events-none">
-              {r.count}
-            </span>
-          </button>
-        );
-      })}
-      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-        {!userHasReaction && (
-          <DialogTrigger asChild>
-            <Button variant="ghost" size="icon" className={`size-4 p-0`}>
-              <SmilePlus className="h-3 w-3" />
-            </Button>
-          </DialogTrigger>
-        )}
-        <DialogContent
-          className="max-w-[90vw] rounded-xl p-4 gap-3 overflow-hidden sm:max-w-md"
-          showCloseButton={false}
-          onPointerDownOutside={() => setPickerOpen(false)}
-          onInteractOutside={() => setPickerOpen(false)}
-        >
-          <div className="flex min-w-0 flex-col gap-3">
-            {userHasReaction && (
-              <Button
-                variant="destructive"
-                size="sm"
-                className="w-full justify-center shrink-0"
-                onClick={async () => {
-                  setPickerOpen(false);
-                  await api.expenses.removeReaction(tabId, expenseId);
-                }}
-              >
-                Remove reaction
-              </Button>
-            )}
-            <div className="emoji-picker-app-theme min-w-0 overflow-hidden rounded-lg">
-              <Suspense fallback={<Skeleton className="h-[450px] w-full" />}>
-                <EmojiPicker
-                  theme={"dark" as Theme}
-                  onEmojiClick={(data) => handleReactionClick(data.emoji)}
-                  previewConfig={{ showPreview: false }}
-                  lazyLoadEmojis
-                  width="100%"
-                />
-              </Suspense>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+    <ul className="mt-3">
+      {reactions.flatMap((r) =>
+        r.userIds.map((id) => (
+          <li key={id} className="flex min-h-[52px] items-center gap-3 px-1">
+            <Face person={{ id }} size={36} />
+            <span className="min-w-0 flex-1 truncate text-[17px]">{nameOf(id)}</span>
+            <span className="text-2xl">{r.emoji}</span>
+          </li>
+        )),
+      )}
+    </ul>
   );
 }

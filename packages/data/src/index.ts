@@ -1,5 +1,7 @@
 export { fxRate } from "./fx-rate.js";
 
+export { searchDirectory, type SearchPerson, type SearchRepeating } from "./search.js";
+
 export { recurringExpense } from "./recurring-expense.js";
 export type { RecurringRuleRow, InsertRecurringRuleInput } from "./recurring-expense.js";
 

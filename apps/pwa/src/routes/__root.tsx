@@ -4,6 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Providers } from "../providers";
 import { Toaster } from "@/components/ui/sonner";
 import { LeaveForNotificationDialog } from "@/components/leave-for-notification-dialog";
+import { useAppViewport } from "@/lib/use-app-viewport";
 import { registerOfflineSyncListeners } from "@/lib/offline-sync";
 
 export interface RouterContext {
@@ -15,6 +16,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootComponent() {
+  useAppViewport();
   useEffect(() => registerOfflineSyncListeners(), []);
 
   return (

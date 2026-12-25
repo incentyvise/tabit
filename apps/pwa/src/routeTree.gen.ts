@@ -17,21 +17,35 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
-import { Route as AuthenticatedMeRouteImport } from './routes/_authenticated/me'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedTabsIndexRouteImport } from './routes/_authenticated/tabs/index'
+import { Route as AuthenticatedMeIndexRouteImport } from './routes/_authenticated/me/index'
 import { Route as AuthenticatedFriendsIndexRouteImport } from './routes/_authenticated/friends/index'
 import { Route as AuthenticatedTabsNewRouteImport } from './routes/_authenticated/tabs/new'
+import { Route as AuthenticatedMeVoiceRouteImport } from './routes/_authenticated/me/voice'
+import { Route as AuthenticatedMeRegionRouteImport } from './routes/_authenticated/me/region'
+import { Route as AuthenticatedMeProfileRouteImport } from './routes/_authenticated/me/profile'
+import { Route as AuthenticatedMeNotificationsRouteImport } from './routes/_authenticated/me/notifications'
+import { Route as AuthenticatedMeAppsRouteImport } from './routes/_authenticated/me/apps'
 import { Route as AuthenticatedFriendsAddFriendRouteImport } from './routes/_authenticated/friends/addFriend'
 import { Route as AuthenticatedFriendsAddByQrRouteImport } from './routes/_authenticated/friends/add-by-qr'
 import { Route as AuthenticatedExpenseNewRouteImport } from './routes/_authenticated/expense/new'
 import { Route as AuthenticatedTabsTabIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/index'
+import { Route as AuthenticatedTabsTabIdSpendingRouteImport } from './routes/_authenticated/tabs/$tabId/spending'
+import { Route as AuthenticatedTabsTabIdSearchRouteImport } from './routes/_authenticated/tabs/$tabId/search'
 import { Route as AuthenticatedTabsTabIdMembersRouteImport } from './routes/_authenticated/tabs/$tabId/members'
 import { Route as AuthenticatedTabsTabIdManageRouteImport } from './routes/_authenticated/tabs/$tabId/manage'
+import { Route as AuthenticatedTabsTabIdInviteRouteImport } from './routes/_authenticated/tabs/$tabId/invite'
+import { Route as AuthenticatedTabsTabIdImportRouteImport } from './routes/_authenticated/tabs/$tabId/import'
 import { Route as AuthenticatedExpenseRecurringRuleIdRouteImport } from './routes/_authenticated/expense/recurring/$ruleId'
-import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId'
-import { Route as AuthenticatedTabsTabIdExpensesExpenseIdRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId'
+import { Route as AuthenticatedTabsTabIdSettleRecordRouteImport } from './routes/_authenticated/tabs/$tabId/settle/record'
+import { Route as AuthenticatedTabsTabIdPeopleParticipantIdRouteImport } from './routes/_authenticated/tabs/$tabId/people.$participantId'
+import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId.index'
+import { Route as AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId.index'
+import { Route as AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport } from './routes/_authenticated/tabs/$tabId/settlements/$settlementId.edit'
+import { Route as AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport } from './routes/_authenticated/tabs/$tabId/expenses/$expenseId.edit'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -72,14 +86,14 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMeRoute = AuthenticatedMeRouteImport.update({
-  id: '/me',
-  path: '/me',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
@@ -92,6 +106,11 @@ const AuthenticatedTabsIndexRoute = AuthenticatedTabsIndexRouteImport.update({
   path: '/tabs/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMeIndexRoute = AuthenticatedMeIndexRouteImport.update({
+  id: '/me/',
+  path: '/me/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedFriendsIndexRoute =
   AuthenticatedFriendsIndexRouteImport.update({
     id: '/friends/',
@@ -101,6 +120,32 @@ const AuthenticatedFriendsIndexRoute =
 const AuthenticatedTabsNewRoute = AuthenticatedTabsNewRouteImport.update({
   id: '/tabs/new',
   path: '/tabs/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeVoiceRoute = AuthenticatedMeVoiceRouteImport.update({
+  id: '/me/voice',
+  path: '/me/voice',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeRegionRoute = AuthenticatedMeRegionRouteImport.update({
+  id: '/me/region',
+  path: '/me/region',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeProfileRoute = AuthenticatedMeProfileRouteImport.update({
+  id: '/me/profile',
+  path: '/me/profile',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeNotificationsRoute =
+  AuthenticatedMeNotificationsRouteImport.update({
+    id: '/me/notifications',
+    path: '/me/notifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedMeAppsRoute = AuthenticatedMeAppsRouteImport.update({
+  id: '/me/apps',
+  path: '/me/apps',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFriendsAddFriendRoute =
@@ -126,6 +171,18 @@ const AuthenticatedTabsTabIdIndexRoute =
     path: '/tabs/$tabId/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedTabsTabIdSpendingRoute =
+  AuthenticatedTabsTabIdSpendingRouteImport.update({
+    id: '/tabs/$tabId/spending',
+    path: '/tabs/$tabId/spending',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdSearchRoute =
+  AuthenticatedTabsTabIdSearchRouteImport.update({
+    id: '/tabs/$tabId/search',
+    path: '/tabs/$tabId/search',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTabsTabIdMembersRoute =
   AuthenticatedTabsTabIdMembersRouteImport.update({
     id: '/tabs/$tabId/members',
@@ -138,22 +195,58 @@ const AuthenticatedTabsTabIdManageRoute =
     path: '/tabs/$tabId/manage',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedTabsTabIdInviteRoute =
+  AuthenticatedTabsTabIdInviteRouteImport.update({
+    id: '/tabs/$tabId/invite',
+    path: '/tabs/$tabId/invite',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdImportRoute =
+  AuthenticatedTabsTabIdImportRouteImport.update({
+    id: '/tabs/$tabId/import',
+    path: '/tabs/$tabId/import',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedExpenseRecurringRuleIdRoute =
   AuthenticatedExpenseRecurringRuleIdRouteImport.update({
     id: '/expense/recurring/$ruleId',
     path: '/expense/recurring/$ruleId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTabsTabIdSettlementsSettlementIdRoute =
-  AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport.update({
-    id: '/tabs/$tabId/settlements/$settlementId',
-    path: '/tabs/$tabId/settlements/$settlementId',
+const AuthenticatedTabsTabIdSettleRecordRoute =
+  AuthenticatedTabsTabIdSettleRecordRouteImport.update({
+    id: '/tabs/$tabId/settle/record',
+    path: '/tabs/$tabId/settle/record',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedTabsTabIdExpensesExpenseIdRoute =
-  AuthenticatedTabsTabIdExpensesExpenseIdRouteImport.update({
-    id: '/tabs/$tabId/expenses/$expenseId',
-    path: '/tabs/$tabId/expenses/$expenseId',
+const AuthenticatedTabsTabIdPeopleParticipantIdRoute =
+  AuthenticatedTabsTabIdPeopleParticipantIdRouteImport.update({
+    id: '/tabs/$tabId/people/$participantId',
+    path: '/tabs/$tabId/people/$participantId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute =
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport.update({
+    id: '/tabs/$tabId/settlements/$settlementId/',
+    path: '/tabs/$tabId/settlements/$settlementId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute =
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport.update({
+    id: '/tabs/$tabId/expenses/$expenseId/',
+    path: '/tabs/$tabId/expenses/$expenseId/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute =
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport.update({
+    id: '/tabs/$tabId/settlements/$settlementId/edit',
+    path: '/tabs/$tabId/settlements/$settlementId/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTabsTabIdExpensesExpenseIdEditRoute =
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport.update({
+    id: '/tabs/$tabId/expenses/$expenseId/edit',
+    path: '/tabs/$tabId/expenses/$expenseId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -165,21 +258,35 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
-  '/me': typeof AuthenticatedMeRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/me/profile': typeof AuthenticatedMeProfileRoute
+  '/me/region': typeof AuthenticatedMeRegionRoute
+  '/me/voice': typeof AuthenticatedMeVoiceRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends/': typeof AuthenticatedFriendsIndexRoute
+  '/me/': typeof AuthenticatedMeIndexRoute
   '/tabs/': typeof AuthenticatedTabsIndexRoute
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
+  '/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
+  '/tabs/$tabId/invite': typeof AuthenticatedTabsTabIdInviteRoute
   '/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/tabs/$tabId/': typeof AuthenticatedTabsTabIdIndexRoute
-  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/tabs/$tabId/people/$participantId': typeof AuthenticatedTabsTabIdPeopleParticipantIdRoute
+  '/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/tabs/$tabId/expenses/$expenseId/': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/tabs/$tabId/settlements/$settlementId/': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
@@ -188,22 +295,36 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/activity': typeof AuthenticatedActivityRoute
-  '/me': typeof AuthenticatedMeRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AuthenticatedIndexRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/me/profile': typeof AuthenticatedMeProfileRoute
+  '/me/region': typeof AuthenticatedMeRegionRoute
+  '/me/voice': typeof AuthenticatedMeVoiceRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends': typeof AuthenticatedFriendsIndexRoute
+  '/me': typeof AuthenticatedMeIndexRoute
   '/tabs': typeof AuthenticatedTabsIndexRoute
   '/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
+  '/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
+  '/tabs/$tabId/invite': typeof AuthenticatedTabsTabIdInviteRoute
   '/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/tabs/$tabId': typeof AuthenticatedTabsTabIdIndexRoute
-  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/tabs/$tabId/people/$participantId': typeof AuthenticatedTabsTabIdPeopleParticipantIdRoute
+  '/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -214,22 +335,36 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
-  '/_authenticated/me': typeof AuthenticatedMeRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/expense/new': typeof AuthenticatedExpenseNewRoute
   '/_authenticated/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/_authenticated/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
+  '/_authenticated/me/apps': typeof AuthenticatedMeAppsRoute
+  '/_authenticated/me/notifications': typeof AuthenticatedMeNotificationsRoute
+  '/_authenticated/me/profile': typeof AuthenticatedMeProfileRoute
+  '/_authenticated/me/region': typeof AuthenticatedMeRegionRoute
+  '/_authenticated/me/voice': typeof AuthenticatedMeVoiceRoute
   '/_authenticated/tabs/new': typeof AuthenticatedTabsNewRoute
   '/_authenticated/friends/': typeof AuthenticatedFriendsIndexRoute
+  '/_authenticated/me/': typeof AuthenticatedMeIndexRoute
   '/_authenticated/tabs/': typeof AuthenticatedTabsIndexRoute
   '/_authenticated/expense/recurring/$ruleId': typeof AuthenticatedExpenseRecurringRuleIdRoute
+  '/_authenticated/tabs/$tabId/import': typeof AuthenticatedTabsTabIdImportRoute
+  '/_authenticated/tabs/$tabId/invite': typeof AuthenticatedTabsTabIdInviteRoute
   '/_authenticated/tabs/$tabId/manage': typeof AuthenticatedTabsTabIdManageRoute
   '/_authenticated/tabs/$tabId/members': typeof AuthenticatedTabsTabIdMembersRoute
+  '/_authenticated/tabs/$tabId/search': typeof AuthenticatedTabsTabIdSearchRoute
+  '/_authenticated/tabs/$tabId/spending': typeof AuthenticatedTabsTabIdSpendingRoute
   '/_authenticated/tabs/$tabId/': typeof AuthenticatedTabsTabIdIndexRoute
-  '/_authenticated/tabs/$tabId/expenses/$expenseId': typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  '/_authenticated/tabs/$tabId/settlements/$settlementId': typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  '/_authenticated/tabs/$tabId/people/$participantId': typeof AuthenticatedTabsTabIdPeopleParticipantIdRoute
+  '/_authenticated/tabs/$tabId/settle/record': typeof AuthenticatedTabsTabIdSettleRecordRoute
+  '/_authenticated/tabs/$tabId/expenses/$expenseId/edit': typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  '/_authenticated/tabs/$tabId/settlements/$settlementId/edit': typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  '/_authenticated/tabs/$tabId/expenses/$expenseId/': typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  '/_authenticated/tabs/$tabId/settlements/$settlementId/': typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -241,21 +376,35 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/activity'
-    | '/me'
     | '/onboarding'
+    | '/search'
     | '/oauth/consent'
     | '/expense/new'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
+    | '/me/apps'
+    | '/me/notifications'
+    | '/me/profile'
+    | '/me/region'
+    | '/me/voice'
     | '/tabs/new'
     | '/friends/'
+    | '/me/'
     | '/tabs/'
     | '/expense/recurring/$ruleId'
+    | '/tabs/$tabId/import'
+    | '/tabs/$tabId/invite'
     | '/tabs/$tabId/manage'
     | '/tabs/$tabId/members'
+    | '/tabs/$tabId/search'
+    | '/tabs/$tabId/spending'
     | '/tabs/$tabId/'
-    | '/tabs/$tabId/expenses/$expenseId'
-    | '/tabs/$tabId/settlements/$settlementId'
+    | '/tabs/$tabId/people/$participantId'
+    | '/tabs/$tabId/settle/record'
+    | '/tabs/$tabId/expenses/$expenseId/edit'
+    | '/tabs/$tabId/settlements/$settlementId/edit'
+    | '/tabs/$tabId/expenses/$expenseId/'
+    | '/tabs/$tabId/settlements/$settlementId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
@@ -264,20 +413,34 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/activity'
-    | '/me'
     | '/onboarding'
+    | '/search'
     | '/oauth/consent'
     | '/'
     | '/expense/new'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
+    | '/me/apps'
+    | '/me/notifications'
+    | '/me/profile'
+    | '/me/region'
+    | '/me/voice'
     | '/tabs/new'
     | '/friends'
+    | '/me'
     | '/tabs'
     | '/expense/recurring/$ruleId'
+    | '/tabs/$tabId/import'
+    | '/tabs/$tabId/invite'
     | '/tabs/$tabId/manage'
     | '/tabs/$tabId/members'
+    | '/tabs/$tabId/search'
+    | '/tabs/$tabId/spending'
     | '/tabs/$tabId'
+    | '/tabs/$tabId/people/$participantId'
+    | '/tabs/$tabId/settle/record'
+    | '/tabs/$tabId/expenses/$expenseId/edit'
+    | '/tabs/$tabId/settlements/$settlementId/edit'
     | '/tabs/$tabId/expenses/$expenseId'
     | '/tabs/$tabId/settlements/$settlementId'
   id:
@@ -289,22 +452,36 @@ export interface FileRouteTypes {
     | '/signup'
     | '/welcome'
     | '/_authenticated/activity'
-    | '/_authenticated/me'
     | '/_authenticated/onboarding'
+    | '/_authenticated/search'
     | '/oauth/consent'
     | '/_authenticated/'
     | '/_authenticated/expense/new'
     | '/_authenticated/friends/add-by-qr'
     | '/_authenticated/friends/addFriend'
+    | '/_authenticated/me/apps'
+    | '/_authenticated/me/notifications'
+    | '/_authenticated/me/profile'
+    | '/_authenticated/me/region'
+    | '/_authenticated/me/voice'
     | '/_authenticated/tabs/new'
     | '/_authenticated/friends/'
+    | '/_authenticated/me/'
     | '/_authenticated/tabs/'
     | '/_authenticated/expense/recurring/$ruleId'
+    | '/_authenticated/tabs/$tabId/import'
+    | '/_authenticated/tabs/$tabId/invite'
     | '/_authenticated/tabs/$tabId/manage'
     | '/_authenticated/tabs/$tabId/members'
+    | '/_authenticated/tabs/$tabId/search'
+    | '/_authenticated/tabs/$tabId/spending'
     | '/_authenticated/tabs/$tabId/'
-    | '/_authenticated/tabs/$tabId/expenses/$expenseId'
-    | '/_authenticated/tabs/$tabId/settlements/$settlementId'
+    | '/_authenticated/tabs/$tabId/people/$participantId'
+    | '/_authenticated/tabs/$tabId/settle/record'
+    | '/_authenticated/tabs/$tabId/expenses/$expenseId/edit'
+    | '/_authenticated/tabs/$tabId/settlements/$settlementId/edit'
+    | '/_authenticated/tabs/$tabId/expenses/$expenseId/'
+    | '/_authenticated/tabs/$tabId/settlements/$settlementId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -375,18 +552,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/search': {
+      id: '/_authenticated/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthenticatedSearchRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/me': {
-      id: '/_authenticated/me'
-      path: '/me'
-      fullPath: '/me'
-      preLoaderRoute: typeof AuthenticatedMeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/activity': {
@@ -403,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTabsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/me/': {
+      id: '/_authenticated/me/'
+      path: '/me'
+      fullPath: '/me/'
+      preLoaderRoute: typeof AuthenticatedMeIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/friends/': {
       id: '/_authenticated/friends/'
       path: '/friends'
@@ -415,6 +599,41 @@ declare module '@tanstack/react-router' {
       path: '/tabs/new'
       fullPath: '/tabs/new'
       preLoaderRoute: typeof AuthenticatedTabsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/voice': {
+      id: '/_authenticated/me/voice'
+      path: '/me/voice'
+      fullPath: '/me/voice'
+      preLoaderRoute: typeof AuthenticatedMeVoiceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/region': {
+      id: '/_authenticated/me/region'
+      path: '/me/region'
+      fullPath: '/me/region'
+      preLoaderRoute: typeof AuthenticatedMeRegionRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/profile': {
+      id: '/_authenticated/me/profile'
+      path: '/me/profile'
+      fullPath: '/me/profile'
+      preLoaderRoute: typeof AuthenticatedMeProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/notifications': {
+      id: '/_authenticated/me/notifications'
+      path: '/me/notifications'
+      fullPath: '/me/notifications'
+      preLoaderRoute: typeof AuthenticatedMeNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/apps': {
+      id: '/_authenticated/me/apps'
+      path: '/me/apps'
+      fullPath: '/me/apps'
+      preLoaderRoute: typeof AuthenticatedMeAppsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/friends/addFriend': {
@@ -445,6 +664,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTabsTabIdIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tabs/$tabId/spending': {
+      id: '/_authenticated/tabs/$tabId/spending'
+      path: '/tabs/$tabId/spending'
+      fullPath: '/tabs/$tabId/spending'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSpendingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/search': {
+      id: '/_authenticated/tabs/$tabId/search'
+      path: '/tabs/$tabId/search'
+      fullPath: '/tabs/$tabId/search'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSearchRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/tabs/$tabId/members': {
       id: '/_authenticated/tabs/$tabId/members'
       path: '/tabs/$tabId/members'
@@ -459,6 +692,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTabsTabIdManageRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/tabs/$tabId/invite': {
+      id: '/_authenticated/tabs/$tabId/invite'
+      path: '/tabs/$tabId/invite'
+      fullPath: '/tabs/$tabId/invite'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdInviteRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/import': {
+      id: '/_authenticated/tabs/$tabId/import'
+      path: '/tabs/$tabId/import'
+      fullPath: '/tabs/$tabId/import'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdImportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/expense/recurring/$ruleId': {
       id: '/_authenticated/expense/recurring/$ruleId'
       path: '/expense/recurring/$ruleId'
@@ -466,18 +713,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExpenseRecurringRuleIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tabs/$tabId/settlements/$settlementId': {
-      id: '/_authenticated/tabs/$tabId/settlements/$settlementId'
-      path: '/tabs/$tabId/settlements/$settlementId'
-      fullPath: '/tabs/$tabId/settlements/$settlementId'
-      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdRouteImport
+    '/_authenticated/tabs/$tabId/settle/record': {
+      id: '/_authenticated/tabs/$tabId/settle/record'
+      path: '/tabs/$tabId/settle/record'
+      fullPath: '/tabs/$tabId/settle/record'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettleRecordRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/tabs/$tabId/expenses/$expenseId': {
-      id: '/_authenticated/tabs/$tabId/expenses/$expenseId'
+    '/_authenticated/tabs/$tabId/people/$participantId': {
+      id: '/_authenticated/tabs/$tabId/people/$participantId'
+      path: '/tabs/$tabId/people/$participantId'
+      fullPath: '/tabs/$tabId/people/$participantId'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdPeopleParticipantIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/settlements/$settlementId/': {
+      id: '/_authenticated/tabs/$tabId/settlements/$settlementId/'
+      path: '/tabs/$tabId/settlements/$settlementId'
+      fullPath: '/tabs/$tabId/settlements/$settlementId/'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/expenses/$expenseId/': {
+      id: '/_authenticated/tabs/$tabId/expenses/$expenseId/'
       path: '/tabs/$tabId/expenses/$expenseId'
-      fullPath: '/tabs/$tabId/expenses/$expenseId'
-      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdRouteImport
+      fullPath: '/tabs/$tabId/expenses/$expenseId/'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/settlements/$settlementId/edit': {
+      id: '/_authenticated/tabs/$tabId/settlements/$settlementId/edit'
+      path: '/tabs/$tabId/settlements/$settlementId/edit'
+      fullPath: '/tabs/$tabId/settlements/$settlementId/edit'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tabs/$tabId/expenses/$expenseId/edit': {
+      id: '/_authenticated/tabs/$tabId/expenses/$expenseId/edit'
+      path: '/tabs/$tabId/expenses/$expenseId/edit'
+      fullPath: '/tabs/$tabId/expenses/$expenseId/edit'
+      preLoaderRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
@@ -485,43 +760,75 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
-  AuthenticatedMeRoute: typeof AuthenticatedMeRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedExpenseNewRoute: typeof AuthenticatedExpenseNewRoute
   AuthenticatedFriendsAddByQrRoute: typeof AuthenticatedFriendsAddByQrRoute
   AuthenticatedFriendsAddFriendRoute: typeof AuthenticatedFriendsAddFriendRoute
+  AuthenticatedMeAppsRoute: typeof AuthenticatedMeAppsRoute
+  AuthenticatedMeNotificationsRoute: typeof AuthenticatedMeNotificationsRoute
+  AuthenticatedMeProfileRoute: typeof AuthenticatedMeProfileRoute
+  AuthenticatedMeRegionRoute: typeof AuthenticatedMeRegionRoute
+  AuthenticatedMeVoiceRoute: typeof AuthenticatedMeVoiceRoute
   AuthenticatedTabsNewRoute: typeof AuthenticatedTabsNewRoute
   AuthenticatedFriendsIndexRoute: typeof AuthenticatedFriendsIndexRoute
+  AuthenticatedMeIndexRoute: typeof AuthenticatedMeIndexRoute
   AuthenticatedTabsIndexRoute: typeof AuthenticatedTabsIndexRoute
   AuthenticatedExpenseRecurringRuleIdRoute: typeof AuthenticatedExpenseRecurringRuleIdRoute
+  AuthenticatedTabsTabIdImportRoute: typeof AuthenticatedTabsTabIdImportRoute
+  AuthenticatedTabsTabIdInviteRoute: typeof AuthenticatedTabsTabIdInviteRoute
   AuthenticatedTabsTabIdManageRoute: typeof AuthenticatedTabsTabIdManageRoute
   AuthenticatedTabsTabIdMembersRoute: typeof AuthenticatedTabsTabIdMembersRoute
+  AuthenticatedTabsTabIdSearchRoute: typeof AuthenticatedTabsTabIdSearchRoute
+  AuthenticatedTabsTabIdSpendingRoute: typeof AuthenticatedTabsTabIdSpendingRoute
   AuthenticatedTabsTabIdIndexRoute: typeof AuthenticatedTabsTabIdIndexRoute
-  AuthenticatedTabsTabIdExpensesExpenseIdRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdRoute
-  AuthenticatedTabsTabIdSettlementsSettlementIdRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdRoute
+  AuthenticatedTabsTabIdPeopleParticipantIdRoute: typeof AuthenticatedTabsTabIdPeopleParticipantIdRoute
+  AuthenticatedTabsTabIdSettleRecordRoute: typeof AuthenticatedTabsTabIdSettleRecordRoute
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdEditRoute
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute: typeof AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute: typeof AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
-  AuthenticatedMeRoute: AuthenticatedMeRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedExpenseNewRoute: AuthenticatedExpenseNewRoute,
   AuthenticatedFriendsAddByQrRoute: AuthenticatedFriendsAddByQrRoute,
   AuthenticatedFriendsAddFriendRoute: AuthenticatedFriendsAddFriendRoute,
+  AuthenticatedMeAppsRoute: AuthenticatedMeAppsRoute,
+  AuthenticatedMeNotificationsRoute: AuthenticatedMeNotificationsRoute,
+  AuthenticatedMeProfileRoute: AuthenticatedMeProfileRoute,
+  AuthenticatedMeRegionRoute: AuthenticatedMeRegionRoute,
+  AuthenticatedMeVoiceRoute: AuthenticatedMeVoiceRoute,
   AuthenticatedTabsNewRoute: AuthenticatedTabsNewRoute,
   AuthenticatedFriendsIndexRoute: AuthenticatedFriendsIndexRoute,
+  AuthenticatedMeIndexRoute: AuthenticatedMeIndexRoute,
   AuthenticatedTabsIndexRoute: AuthenticatedTabsIndexRoute,
   AuthenticatedExpenseRecurringRuleIdRoute:
     AuthenticatedExpenseRecurringRuleIdRoute,
+  AuthenticatedTabsTabIdImportRoute: AuthenticatedTabsTabIdImportRoute,
+  AuthenticatedTabsTabIdInviteRoute: AuthenticatedTabsTabIdInviteRoute,
   AuthenticatedTabsTabIdManageRoute: AuthenticatedTabsTabIdManageRoute,
   AuthenticatedTabsTabIdMembersRoute: AuthenticatedTabsTabIdMembersRoute,
+  AuthenticatedTabsTabIdSearchRoute: AuthenticatedTabsTabIdSearchRoute,
+  AuthenticatedTabsTabIdSpendingRoute: AuthenticatedTabsTabIdSpendingRoute,
   AuthenticatedTabsTabIdIndexRoute: AuthenticatedTabsTabIdIndexRoute,
-  AuthenticatedTabsTabIdExpensesExpenseIdRoute:
-    AuthenticatedTabsTabIdExpensesExpenseIdRoute,
-  AuthenticatedTabsTabIdSettlementsSettlementIdRoute:
-    AuthenticatedTabsTabIdSettlementsSettlementIdRoute,
+  AuthenticatedTabsTabIdPeopleParticipantIdRoute:
+    AuthenticatedTabsTabIdPeopleParticipantIdRoute,
+  AuthenticatedTabsTabIdSettleRecordRoute:
+    AuthenticatedTabsTabIdSettleRecordRoute,
+  AuthenticatedTabsTabIdExpensesExpenseIdEditRoute:
+    AuthenticatedTabsTabIdExpensesExpenseIdEditRoute,
+  AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute:
+    AuthenticatedTabsTabIdSettlementsSettlementIdEditRoute,
+  AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute:
+    AuthenticatedTabsTabIdExpensesExpenseIdIndexRoute,
+  AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute:
+    AuthenticatedTabsTabIdSettlementsSettlementIdIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

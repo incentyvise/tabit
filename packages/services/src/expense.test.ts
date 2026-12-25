@@ -1194,6 +1194,26 @@ describe("expenseService", () => {
       expect(sent.get("user3")).toMatchObject({ shareChanged: true, recipientOweAmount: "45" });
     });
 
+    test("update: a payer who left can stay, but nobody else who left can become one", async () => {
+      vi.mocked(tab.getWithMembers).mockResolvedValue(threeTab as never);
+      vi.mocked(tab.isMember).mockImplementation(async (_tab, id) => id === "user1");
+      const paidBy = (n: number) =>
+        storedExpense({ paidById: `user${n}`, paidByParticipantId: `pid-user${n}` }) as never;
+      const input = {
+        ...baseCreateInput,
+        amount: 90,
+        paidById: "user2",
+        participantIds: ["user1", "user2"],
+      };
+
+      vi.mocked(expense.getById).mockResolvedValue(paidBy(2));
+      expect((await expenseService.update("tab1", "exp1", input, "user1")).success).toBe(true);
+      vi.mocked(expense.getById).mockResolvedValue(paidBy(3));
+      expect(await expenseService.update("tab1", "exp1", input, "user1")).toMatchObject({
+        error: "Payer must be a tab participant",
+      });
+    });
+
     test("create: falls back to the actor's participant name", async () => {
       vi.mocked(expense.create).mockResolvedValue("exp1");
       vi.mocked(userData.getById).mockImplementation(

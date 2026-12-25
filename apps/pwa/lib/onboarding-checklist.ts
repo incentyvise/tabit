@@ -33,7 +33,7 @@ export function buildChecklist({
   const importing = intent === "splitwise" && firstTab;
 
   const items: ChecklistItem[] = [
-    { id: "profile", label: "Create your profile", done: true, href: "/me" },
+    { id: "profile", label: "Create your profile", done: true, href: "/me/profile" },
     {
       id: "tab",
       label: "Start a tab or add a friend",
@@ -46,7 +46,7 @@ export function buildChecklist({
       done:
         friends.length > 0 ||
         tabs.some((t) => t.memberUserIds?.some((id) => id !== userId)),
-      href: firstTab ? `/tabs/${firstTab.id}/members` : "/friends/addFriend",
+      href: firstTab ? `/tabs/${firstTab.id}/invite` : "/friends/addFriend",
     },
     {
       id: "expense",
@@ -55,7 +55,7 @@ export function buildChecklist({
         : "Add your first expense",
       done: all.some((t) => (t.expenseCount ?? 0) > 0),
       href: importing
-        ? `/tabs/${firstTab.id}/manage`
+        ? `/tabs/${firstTab.id}/import`
         : all.length === 1
           ? `/expense/new?tabId=${all[0]!.id}`
           : "/expense/new",

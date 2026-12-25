@@ -36,6 +36,20 @@ test("asks first when something is unfinished", () => {
   release();
 });
 
+test("a kept draft doesn't hold it up", () => {
+  const release = holdUpdates(true);
+  tap(`${location.origin}/tabs/1`);
+  expect(navigate).toHaveBeenCalledWith("/tabs/1");
+  release();
+});
+
+test("asks when a draft isn't the only thing unfinished", () => {
+  const releases = [holdUpdates(true), holdUpdates()];
+  tap(`${location.origin}/tabs/1`);
+  expect(navigate).not.toHaveBeenCalled();
+  for (const release of releases) release();
+});
+
 test("never leaves the app", () => {
   tap("https://evil.test/tabs");
   expect(navigate).not.toHaveBeenCalled();

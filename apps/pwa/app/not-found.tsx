@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Compass } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { Screen } from "@/components/screen";
 import { Link } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,19 +23,25 @@ export function NotFoundPage() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-8">
+      <div className="grid flex-1 place-items-center">
         <Spinner />
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8">
-      <h1 className="text-2xl font-bold">404</h1>
-      <p className="mt-2 text-muted-foreground">Page not found</p>
-      <Button asChild className="mt-4">
-        <Link to="/">Go home</Link>
-      </Button>
-    </main>
+    <Screen className="grid place-content-center">
+      <EmptyState
+        icon={Compass}
+        title="This page doesn’t exist"
+        action={
+          <Button asChild size="lg">
+            <Link to="/">Go to Tab</Link>
+          </Button>
+        }
+      >
+        The link may be old or mistyped.
+      </EmptyState>
+    </Screen>
   );
 }

@@ -1,12 +1,20 @@
-import { createElement, useCallback, useMemo, type ComponentProps } from "react";
+import {
+  createElement,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
 import {
   Link as TanStackLink,
   useNavigate as useTanStackNavigate,
   useParams as useTanStackParams,
   useLocation,
   useRouter,
+  useRouterState,
   type NavigateOptions,
 } from "@tanstack/react-router";
+import { openKeyboardFor } from "@/lib/open-keyboard";
 
 export { useLocation, useRouter };
 
@@ -33,6 +41,14 @@ export function safeInternalPath(
   }
 }
 
+/**
+ * An open sheet has its own history entry (components/sheet.tsx). Leaving from
+ * it replaces that entry, so going back lands on the page, not on a leftover.
+ */
+function hasOpenSheet(state: { sheets?: string[] }): boolean {
+  return (state.sheets?.length ?? 0) > 0;
+}
+
 /** Stable across renders (safe in effect dependency arrays). */
 export function useNavigate() {
   const navigate = useTanStackNavigate();
@@ -46,6 +62,8 @@ export function useNavigate() {
         router.history.go(to);
         return;
       }
+      const replace =
+        options?.replace ?? (hasOpenSheet(router.latestLocation.state) || undefined);
       if (typeof to === "string") {
         // `to` is a path only; a query/hash (e.g. a returnTo URL) needs `href`.
         // Only same-origin paths go through `href`, which would otherwise
@@ -53,14 +71,14 @@ export function useNavigate() {
         if (/[?#]/.test(to)) {
           return router.navigate({
             href: safeInternalPath(to, "/tabs"),
-            replace: options?.replace,
+            replace,
             state: options?.state,
             resetScroll: options?.resetScroll,
           } as NavigateOptions);
         }
         return navigate({
           to,
-          replace: options?.replace,
+          replace,
           state: options?.state,
           resetScroll: options?.resetScroll,
         } as NavigateOptions);
@@ -88,6 +106,26 @@ export function useGoBack() {
   );
 }
 
+/** Goes a step back and puts `href` in place of the page that was there. */
+export function useReplacePrevious() {
+  const router = useRouter();
+  const navigate = useNavigate();
+  return useCallback(
+    (href: string) => {
+      if (!router.history.canGoBack()) {
+        void navigate(href, { replace: true });
+        return;
+      }
+      const unsubscribe = router.history.subscribe(() => {
+        unsubscribe();
+        void navigate(href, { replace: true });
+      });
+      router.history.back();
+    },
+    [router, navigate],
+  );
+}
+
 export function useParams<
   T extends Record<string, string | undefined> = Record<string, string>,
 >(): T {
@@ -99,9 +137,17 @@ type AppLinkProps = Omit<ComponentProps<typeof TanStackLink>, "to"> & {
 };
 
 export function Link(props: AppLinkProps) {
+  const inSheet = useRouterState({ select: (s) => hasOpenSheet(s.location.state) });
   return createElement(TanStackLink, {
+    ...(inSheet ? { replace: true } : {}),
     ...(props as ComponentProps<typeof TanStackLink>),
     to: props.to as ComponentProps<typeof TanStackLink>["to"],
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      (props.onClick as ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined)?.(e);
+      // Not when it opens in a new browser tab.
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      openKeyboardFor(props.to);
+    },
   });
 }
 

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import {
   createFileRoute,
   Outlet,
@@ -6,7 +6,8 @@ import {
   useRouterState,
   useSearch,
 } from "@tanstack/react-router";
-import { authClient } from "@/lib/auth-client";
+import { QueryErrorCard } from "@/components/query-error";
+import { safeInternalPath } from "@/lib/navigation";
 import { needsProfileSetup } from "@/lib/profile";
 import { useIdentifyUser } from "@/lib/use-identify-user";
 import { useNotifications } from "@/lib/use-notifications";
@@ -17,13 +18,13 @@ import {
   useSetPushResubscriptionRequired,
 } from "@/app/(app)/context/push-resubscription-context";
 import { syncPush } from "@/lib/push";
-import { TopNavbar } from "@/app/(app)/components/top-navbar";
-import { BottomNavbar } from "@/app/(app)/components/bottom-navbar";
+import { BottomNavbar, hasBottomNav } from "@/app/(app)/components/bottom-navbar";
 import { LoadingScreen } from "@/app/(app)/components/loading-screen";
-import { OfflineBanner } from "@/app/(app)/components/offline-banner";
-import type { ConnectionState } from "@/src/lib/realtime-manager";
-import { useNavStore } from "@/lib/stores/nav-store";
+import { ConnectionBar } from "@/app/(app)/components/connection-bar";
+import { UnfinishedBar } from "@/app/(app)/components/unfinished-bar";
+import { useSessionCheck } from "@/lib/session-check";
 import { ensureCacheOwner, hasSignedInBefore } from "@/lib/session-cache";
+import { readSignIn } from "@/lib/sign-in-progress";
 import { requestPersistentStorage } from "@/src/lib/sw-update";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -43,13 +44,8 @@ function AuthenticatedLayout() {
 function AuthenticatedLayoutContent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const search = useSearch({ strict: false }) as Record<string, string | undefined>;
-  const { data: session, isPending } = authClient.useSession();
-  const setDisplayPathname = useNavStore((s) => s.setDisplayPathname);
+  const { session, isPending, unreachable, retry } = useSessionCheck();
   const router = useRouter();
-
-  useLayoutEffect(() => {
-    setDisplayPathname(pathname);
-  }, [pathname, setDisplayPathname]);
 
   const userId = session?.user?.id;
   const setNeedsResubscription = useSetPushResubscriptionRequired();
@@ -78,6 +74,15 @@ function AuthenticatedLayoutContent() {
     if (!session?.user) {
       if (signedOutRedirect.current) return;
       signedOutRedirect.current = true;
+      // The app was closed while they were getting the code from their email.
+      const signingIn = pathname === "/" ? readSignIn() : null;
+      if (signingIn) {
+        void router.navigate({
+          href: safeInternalPath(signingIn.page, "/login"),
+          replace: true,
+        });
+        return;
+      }
       // Opened the app itself, and never signed in here: introduce it first.
       if (pathname === "/" && !hasSignedInBefore()) {
         void router.navigate({
@@ -113,6 +118,14 @@ function AuthenticatedLayoutContent() {
     }
   }, [session, isPending, pathname, search, router]);
 
+  if (unreachable) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <QueryErrorCard title="We can’t reach Tab" onRetry={retry} />
+      </div>
+    );
+  }
+
   if (isPending) {
     return <LoadingScreen />;
   }
@@ -121,38 +134,14 @@ function AuthenticatedLayoutContent() {
     return null;
   }
 
-  const isOnboarding = pathname === "/onboarding";
-
   return (
-    <AuthenticatedShell
-      isOnboarding={isOnboarding}
-      connectionState={connectionState}
-    />
-  );
-}
-
-function AuthenticatedShell({
-  isOnboarding,
-  connectionState,
-}: {
-  isOnboarding: boolean;
-  connectionState: ConnectionState;
-}) {
-  return (
-    <div className="app-shell fixed inset-0 flex flex-col">
-      {!isOnboarding && <TopNavbar />}
-      {!isOnboarding && <OfflineBanner />}
-      <main
-        data-scroll-restoration-id="app-main"
-        className={
-          isOnboarding
-            ? "app-scroll-hide min-h-0 flex-1 overflow-y-auto overscroll-y-none"
-            : "app-main app-scroll-hide min-h-0 flex-1 overflow-y-auto overscroll-y-none"
-        }
-      >
+    <div className="app-shell mx-auto flex max-w-xl flex-col">
+      {pathname !== "/onboarding" && <ConnectionBar state={connectionState} />}
+      <UnfinishedBar userId={session.user.id} pathname={pathname} />
+      <main className="flex min-h-0 flex-1 flex-col">
         <Outlet />
       </main>
-      {!isOnboarding && <BottomNavbar connectionState={connectionState} />}
+      {hasBottomNav(pathname) && <BottomNavbar />}
     </div>
   );
 }
