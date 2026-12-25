@@ -49,7 +49,7 @@ Some fields exist so that adding the feature later is not a breaking change. `ca
 Every successful `GET` carries a weak `ETag`. Send it back as `If-None-Match` and an unchanged response costs one `304` with no body, and it still counts toward your [rate limit](/docs/api/rate-limits).
 
 ```bash
-curl -i https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe \
+curl -i https://app.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe \
   -H "Authorization: Bearer $TAB_TOKEN" \
   -H 'If-None-Match: W/"3f9a1c0b7d2e4a6f"'
 # HTTP/2 304

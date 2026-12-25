@@ -20,7 +20,7 @@ import { orpcClient } from "@/src/lib/orpc-client";
  */
 export function ConnectedAppsPage() {
   const queryClient = useQueryClient();
-  const address = `${getApiUrl().replace(/\/$/, "")}/mcp`;
+  const address = `${getApiUrl()}/api/mcp`;
   const { data: apps, isError, refetch, isFetching } = useQuery(connectedAppsQuery());
   const [copied, setCopied] = useState(false);
   const [leaving, setLeaving] = useState<{ clientId: string; label: string } | null>(null);

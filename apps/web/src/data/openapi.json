@@ -12,7 +12,7 @@
   },
   "servers": [
     {
-      "url": "https://api.tabit.in/api/v1"
+      "url": "https://app.tabit.in/api/v1"
     }
   ],
   "tags": [
@@ -3892,9 +3892,9 @@
         "description": "OAuth 2.1 authorization code with PKCE. Register a client with dynamic client registration (`/api/auth/oauth2/register`). Request `offline_access` for a refresh token. The MCP scopes `tab:read` and `tab:write` do not apply to this API.",
         "flows": {
           "authorizationCode": {
-            "authorizationUrl": "https://api.tabit.in/api/auth/oauth2/authorize",
-            "tokenUrl": "https://api.tabit.in/api/auth/oauth2/token",
-            "refreshUrl": "https://api.tabit.in/api/auth/oauth2/token",
+            "authorizationUrl": "https://app.tabit.in/api/auth/oauth2/authorize",
+            "tokenUrl": "https://app.tabit.in/api/auth/oauth2/token",
+            "refreshUrl": "https://app.tabit.in/api/auth/oauth2/token",
             "scopes": {
               "tabs:read": "Tabs",
               "expenses:read": "Expenses",

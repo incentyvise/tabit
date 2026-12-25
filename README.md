@@ -6,7 +6,7 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Hosted: tabit.in](https://img.shields.io/badge/hosted-tabit.in-2ea44f.svg)](https://tabit.in)
-[![MCP server](https://img.shields.io/badge/MCP-api.tabit.in%2Fmcp-8a2be2.svg)](https://tabit.in/mcp)
+[![MCP server](https://img.shields.io/badge/MCP-app.tabit.in%2Fapi%2Fmcp-8a2be2.svg)](https://tabit.in/mcp)
 
 [Open the app](https://app.tabit.in) · [Website](https://tabit.in) · [Compare alternatives](https://tabit.in/splitwise-alternative) · [Guides](https://tabit.in/guides) · [Self-host](#self-hosting-with-docker-compose) · [Support the project](https://tabit.in/support)
 
@@ -124,10 +124,10 @@ Blank cells: the app's own pages don't say. Checked against each app's help page
 
 ## Use Tab from AI apps (MCP)
 
-Tab ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<API URL>/mcp` (hosted: `https://api.tabit.in/mcp`). Add it as a custom connector and sign in with your Tab account when asked:
+Tab ships a remote [Model Context Protocol](https://modelcontextprotocol.io) server at `<your Tab URL>/api/mcp` (hosted: `https://app.tabit.in/api/mcp`). Add it as a custom connector and sign in with your Tab account when asked:
 
 - **Claude (claude.ai / Desktop):** Settings → Connectors → Add custom connector → paste the URL.
-- **Claude Code:** `claude mcp add --transport http tab https://api.tabit.in/mcp`, then run `/mcp` to sign in.
+- **Claude Code:** `claude mcp add --transport http tab https://app.tabit.in/api/mcp`, then run `/mcp` to sign in.
 - **ChatGPT, Cursor, VS Code and others:** add a remote MCP server with the same URL.
 
 Then ask in plain language: "add 60 for dinner in Lisbon trip, split with Sam and Priya", "how much did we spend on groceries in March?", "who should pay whom to settle the flat?".
@@ -138,13 +138,13 @@ Under the hood: Better Auth's `@better-auth/mcp` plugin makes the API an OAuth 2
 
 ## Self-hosting with Docker Compose
 
-Tab runs as three containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api** (which also runs the background jobs), **pwa** and **admin**. You bring PostgreSQL; nothing else.
+Tab runs as one container built from [cloud-docker-compose.yml](cloud-docker-compose.yml): the **api** serves the app at `/`, the admin console at `/admin` and the API under `/api`, and runs the background jobs. You bring PostgreSQL; nothing else.
 
 ### Requirements
 
 - A Linux server with Docker and Docker Compose (BuildKit, on by default since Docker 23). 2 GB of RAM is comfortable for building the images
 - PostgreSQL 14+ (managed, like Neon or Supabase, or your own). Use a direct connection, not a transaction-mode pooler: queues and realtime rely on `LISTEN`/`NOTIFY`
-- A domain with subdomains for the app and API (for example `app.` and `api.example.com`), plus `admin.` if you want the admin console
+- A domain for the app, for example `app.example.com`
 - A [Sequenzy](https://sequenzy.com) API key to email sign-in codes. Without one, codes are printed to the API logs, which is fine for testing
 
 ### 1. Clone and configure
@@ -163,12 +163,12 @@ Edit `.env`. The compose file reads it for both runtime variables and build argu
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string (direct, not through a transaction-mode pooler) |
 | `BETTER_AUTH_SECRET` | Random secret, at least 32 characters (`openssl rand -base64 32`) |
-| `BETTER_AUTH_COOKIE_DOMAIN` | Parent domain shared by the app and API, e.g. `.example.com` |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | Your PWA URL, e.g. `https://app.example.com` |
-| `CORS_ORIGIN` | Your PWA URL (allowed origin for the API) |
-| `VITE_API_URL` | Public API URL, e.g. `https://api.example.com` |
-| `PWA_URL` | Public PWA URL, also used for invite and push notification links |
-| `ADMIN_URL` | Public admin URL |
+| `BETTER_AUTH_COOKIE_DOMAIN` | Leave empty: the app and API share one origin |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Your app URL, e.g. `https://app.example.com` |
+| `CORS_ORIGIN` | Your app URL |
+| `PUBLIC_URL` | Your app URL. The OAuth issuer and the MCP address (`/api/mcp`) are built from it |
+| `LEGACY_API_URL` | Set it to empty (`LEGACY_API_URL=`). The hosted instance uses it for its old `api.` address |
+| `PWA_URL` | Your app URL, also used for invite and push notification links |
 | `SEQUENZY_API_KEY` | Sends sign-in codes by email |
 | `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
 
@@ -187,9 +187,9 @@ Optional:
 | `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
 | `TIMEZONE_IP_LOOKUP` | `0` skips the IP-based timezone suggestion (proxy headers like `CF-Timezone` are still used) |
 
-**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` values are baked in when the image is built. Change them and you need to rebuild. The api reads its environment at runtime. Compose fills `VITE_PWA_URL` and `VITE_ADMIN_URL` from `PWA_URL` and `ADMIN_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
+**Build-time values:** the PWA and admin are static bundles in the image, so their `VITE_*` values are baked in when it's built. Change them and you need to rebuild. The api reads its environment at runtime. Compose fills `VITE_PWA_URL` from `PWA_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
 
-**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
+**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the container and its build load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
 
 ### 3. Build and start
 
@@ -201,7 +201,7 @@ The api container runs database migrations before it starts listening. The api e
 
 ### 4. Put a reverse proxy in front
 
-The services listen only on the internal `tabit` network. Route your domains to them with any reverse proxy that handles TLS and streams responses (realtime uses server-sent events). With [Caddy](https://caddyserver.com), save this as `caddy.yml` next to the compose file:
+The api listens only on the internal `tabit` network. Route your domain to it with any reverse proxy that handles TLS and streams responses (realtime uses server-sent events). With [Caddy](https://caddyserver.com), save this as `caddy.yml` next to the compose file:
 
 ```yaml
 services:
@@ -221,13 +221,7 @@ and this as `Caddyfile`:
 
 ```caddyfile
 app.example.com {
-  reverse_proxy pwa:3003
-}
-api.example.com {
   reverse_proxy api:3001
-}
-admin.example.com {
-  reverse_proxy admin:3004
 }
 ```
 
@@ -237,13 +231,13 @@ Then start both together:
 docker compose -f cloud-docker-compose.yml -f caddy.yml up -d --build
 ```
 
-Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc` (including the realtime event stream), Better Auth at `/api/auth` and MCP at `/mcp`. On Nginx, turn off `proxy_buffering` for the API so events aren't held back.
+Caddy gets TLS certificates automatically. The API serves oRPC at `/api/rpc` (including the realtime event stream), Better Auth at `/api/auth`, MCP at `/api/mcp` and the REST API at `/api/v1`. On Nginx, turn off `proxy_buffering` so events aren't held back.
 
-To try it locally without a proxy, add `ports: ["3003:3003"]` (and the same for the api) to the services and set the URLs to `http://localhost:<port>`.
+To try it locally without a proxy, add `ports: ["3001:3001"]` to the api service and set the URLs to `http://localhost:3001`.
 
 ### 5. Sign in
 
-Open your app URL, enter your email and use the code from the email (or the API logs). Emails listed in `ADMIN_EMAILS` can also sign in to the admin console.
+Open your app URL, enter your email and use the code from the email (or the API logs). Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin`.
 
 ### Updating
 
@@ -256,7 +250,7 @@ Migrations run automatically when the api starts. The `pwa-assets` volume keeps 
 
 ### Production checklist
 
-- TLS on every subdomain, and `BETTER_AUTH_COOKIE_DOMAIN` set to the shared parent domain
+- TLS on your domain
 - Automated PostgreSQL backups (everything lives there: expense history, queues in the `bullmq` schema and rate limits)
 - VAPID keys set, so people get push notifications
 - Optional: `OTEL_*` for logs and traces
@@ -267,9 +261,7 @@ Migrations run automatically when the api starts. The `pwa-assets` volume keeps 
 ```mermaid
 graph LR
     User[Browser or installed PWA] --> Proxy[Reverse proxy, TLS]
-    Proxy --> PWA[pwa :3003]
-    Proxy --> API[api :3001]
-    Proxy --> Admin[admin :3004]
+    Proxy --> API[api :3001<br/>app, /admin, /api, background jobs]
     API --> DB[(PostgreSQL)]
 ```
 
@@ -289,7 +281,7 @@ pnpm dev              # start api and pwa
 | --- | --- | --- |
 | PWA | http://localhost:3003 | `pnpm dev` |
 | API | http://localhost:3001 | `pnpm dev` |
-| Admin console | http://localhost:3004 | `pnpm dev:admin` |
+| Admin console | http://localhost:3004/admin/ | `pnpm dev:admin` |
 
 Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HTTPS on the local PWA (needed to test install and push on some devices), run `pnpm generate-https-certs` (requires [mkcert](https://github.com/FiloSottile/mkcert)).
 

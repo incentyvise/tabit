@@ -44,9 +44,9 @@ describe("OpenAPI reading", () => {
 
   it("builds runnable curl samples", () => {
     expect(curl(op("getTab"))).toBe(
-      `curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe" \\\n  -H "Authorization: Bearer $TAB_TOKEN"`,
+      `curl "https://app.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe" \\\n  -H "Authorization: Bearer $TAB_TOKEN"`,
     );
-    expect(curl(op("batchGetExpenses"))).toContain(`-X POST "https://api.tabit.in/api/v1/expenses:batchGet"`);
+    expect(curl(op("batchGetExpenses"))).toContain(`-X POST "https://app.tabit.in/api/v1/expenses:batchGet"`);
     expect(curl(op("batchGetExpenses"))).toContain(`-d '{"ids":`);
     expect(curl(op("getTabLedger"))).toContain("?from=2026-12-01&limit=50");
     for (const o of operations) expect(curl(o), o.id).not.toMatch(/\{\w+\}/);

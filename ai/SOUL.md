@@ -55,7 +55,7 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 - `apps/web` — Astro static website (port 3000), hosted on Cloudflare Workers; built by `pnpm build:web`, not `pnpm build`. See `apps/web/README.md`
 - `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, realtime over the oRPC `realtime.subscribe` SSE stream from the api
-- `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/rpc/*`, `GET /health`
+- `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/api/rpc/*`, MCP at `/api/mcp`, REST at `/api/v1`, `GET /health`; serves the PWA at `/` and the admin at `/admin` (`src/static.ts`)
 - `packages/db` — Drizzle ORM schema, client, migrations (PostgreSQL)
 - `packages/models` — Shared Zod schemas and TypeScript types
 - `packages/rpc` — oRPC `appRouter` (procedures call `services`)
@@ -68,11 +68,11 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 ### Key Architectural Patterns
 
-**PWA dev proxy**: Vite proxies `/api/auth` and `/rpc` to `api:3001`. Client uses `VITE_API_URL` (production: `https://api.tabit.in`) for oRPC, auth and the realtime stream. The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
+**Same origin**: the API serves the PWA, so the client calls `/api/rpc` and `/api/auth` on its own origin (production: `https://app.tabit.in`), including the realtime stream. In dev, Vite proxies `/api`, `/.well-known`, `/mcp`, `/rpc` and `/export` to `api:3001`. `/rpc`, `/mcp`, `/export` and `api.tabit.in` are legacy aliases until the cutoff in `docs/single-origin-plan.md`. The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
 
 **Auth**: Better Auth at `/api/auth/*` on the API. Sessions are 1 year. PWA uses `better-auth/react` via `apps/pwa/lib/auth-client.ts` with `credentials: 'include'`.
 
-**API**: No REST `/v1`. All app mutations and reads go through oRPC (`packages/rpc`) mounted at `/rpc/*` on `apps/api`.
+**API**: No REST `/v1`. All app mutations and reads go through oRPC (`packages/rpc`) mounted at `/api/rpc/*` on `apps/api`.
 
 **Database**: Drizzle ORM with PostgreSQL. Schema in `packages/db` (`schema/auth.ts`, `schema/app.ts`). Query logic in `packages/data`; business rules in `packages/services`.
 
@@ -102,7 +102,7 @@ Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fa
 
 - `DATABASE_URL` — PostgreSQL
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_COOKIE_DOMAIN`, `BETTER_AUTH_TRUSTED_ORIGINS`
-- `VITE_API_URL` — API origin for PWA + auth `baseURL` (e.g. `https://api.tabit.in`)
+- `PUBLIC_URL` — the app's public origin (`https://app.tabit.in`): auth `baseURL`, OAuth issuer, MCP resource. `LEGACY_API_URL` — the old API origin (`https://api.tabit.in`), accepted until the cutoff
 - `CORS_ORIGIN`, `PWA_URL`, `WEB_URL`
 - `VAPID_*` / `VITE_VAPID_PUBLIC_KEY` — Web push
 - `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` — Rybbit analytics in the PWA (build time, off unless both are set). Never send raw URLs, ids, expense descriptions, amounts, tab names or other people's details: go through `apps/pwa/lib/analytics.ts`
@@ -110,7 +110,7 @@ Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fa
 
 **OpenTelemetry**: Tracing is always enabled unless `OTEL_SDK_DISABLED=true`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` (+ `OTEL_EXPORTER_OTLP_HEADERS` for SigNoz) to export traces and logs to a backend; without an endpoint, spans still run locally and `traceId` appears in console logs. `LOG_LEVEL` controls console/OTLP verbosity (`debug` | `info` | `warn` | `error`, default `info`). Slow RPCs log at `warn` when duration ≥ 1s (`SLOW_RPC_MS` in `packages/otel`).
 
-**Logging policy**: Use **spans + span events** for request timing and internal phases. Use **INFO** for business/audit events (e.g. `Expense created`, `Settlement recorded`). Use **DEBUG** for routine operational detail (RPC start/complete, cache hits, notification delivery). Use **WARN/ERROR** for validation failures, slow paths, and errors. Do not duplicate HTTP + RPC completion logs for `/rpc/*` happy paths.
+**Logging policy**: Use **spans + span events** for request timing and internal phases. Use **INFO** for business/audit events (e.g. `Expense created`, `Settlement recorded`). Use **DEBUG** for routine operational detail (RPC start/complete, cache hits, notification delivery). Use **WARN/ERROR** for validation failures, slow paths, and errors. Do not duplicate HTTP + RPC completion logs for `/api/rpc/*` happy paths.
 
 Variables: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`, `OTEL_SDK_DISABLED`, `LOG_LEVEL`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`.
 

@@ -48,15 +48,15 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 - **Settings (`/me`):** name, username, default currency, timezone, voice input language + auto-start, push enable/test, connected apps, data export, friend QR, clear saved data.
 - **Onboarding:** `/welcome`, invite previews, guided first tab, install and notification steps per device, getting-started checklist.
 - **AI apps:** MCP server with OAuth; manage access under **Connected apps** on `/me` (see the root README).
-- **Ops:** admin console (`admin.tabit.in`) with funnel, users, tabs, queue, AI usage, system health.
+- **Ops:** admin console (`app.tabit.in/admin`) with funnel, users, tabs, queue, AI usage, system health.
 
 ## Monorepo at a glance
 
 ```
 apps/pwa       Vite + React + TanStack Router PWA (app.tabit.in)      port 3003
-apps/api       Hono: /api/auth + /rpc + /mcp, queue consumers, push, cron  port 3001
+apps/api       Hono: /api/auth + /api/rpc + /api/mcp + the PWA and admin, queue consumers, push, cron  port 3001
 apps/web       Astro static website + blog (tabit.in)
-apps/admin     Admin console (admin.tabit.in)
+apps/admin     Admin console (app.tabit.in/admin)
 packages/      db → data → services → rpc, mcp; models, auth, queue, shared, otel
 ```
 

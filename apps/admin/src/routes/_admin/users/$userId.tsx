@@ -40,6 +40,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { adminBase } from "@/lib/config";
 
 export const Route = createFileRoute("/_admin/users/$userId")({
   component: UserDetailPage,
@@ -90,7 +91,7 @@ function UserDetailPage() {
                 confirmLabel="Impersonate"
                 onConfirm={async () => {
                   await authCall(authClient.admin.impersonateUser({ userId }), "Impersonating");
-                  window.location.href = "/";
+                  window.location.href = adminBase;
                 }}
               >
                 <UserRoundCog /> Impersonate

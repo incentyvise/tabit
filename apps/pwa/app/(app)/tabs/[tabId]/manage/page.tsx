@@ -40,7 +40,7 @@ export function TabManagePage() {
   async function exportCsv() {
     setExporting(true);
     const error = await downloadExport(
-      `/export/tabs/${encodeURIComponent(tabId)}`,
+      `/api/export/tabs/${encodeURIComponent(tabId)}`,
       "tabit-tab.csv",
     );
     setExporting(false);

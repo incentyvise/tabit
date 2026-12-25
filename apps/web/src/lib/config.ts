@@ -2,7 +2,7 @@ export const site = {
   name: "Tab",
   url: "https://tabit.in",
   appUrl: "https://app.tabit.in",
-  mcpUrl: "https://api.tabit.in/mcp",
+  mcpUrl: "https://app.tabit.in/api/mcp",
   githubUrl: "https://github.com/incentyvise/tabit",
   description:
     "Tab is a free, open source expense splitting app and Splitwise alternative. Split bills with roommates, trips, couples, and friends with no expense limits, no ads, and no paid tier.",

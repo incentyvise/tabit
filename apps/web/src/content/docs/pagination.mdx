@@ -15,7 +15,7 @@ List endpoints take two query parameters and return one field.
 | `nextCursor` | In the response. `null` means this was the last page. |
 
 ```bash
-curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=100" \
+curl "https://app.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=100" \
   -H "Authorization: Bearer $TAB_TOKEN"
 ```
 
@@ -23,7 +23,7 @@ curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=100" \
 async function* ledgerPages(tabId: string) {
   let cursor: string | null = null;
   do {
-    const url = new URL(`https://api.tabit.in/api/v1/tabs/${tabId}/ledger`);
+    const url = new URL(`https://app.tabit.in/api/v1/tabs/${tabId}/ledger`);
     url.searchParams.set("limit", "200");
     if (cursor) url.searchParams.set("cursor", cursor);
     const page = await (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).json();

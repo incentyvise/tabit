@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/lib/orpc";
-import { pwaUrl } from "@/lib/config";
+import { adminBase, pwaUrl } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -229,7 +229,7 @@ function NotAuthorized({ email, message }: { email: string; message: string }) {
           variant="outline"
           onClick={async () => {
             await authClient.signOut();
-            window.location.href = "/login";
+            window.location.href = `${adminBase}login`;
           }}
         >
           <LogOut /> Sign out

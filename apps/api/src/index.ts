@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { RPCHandler } from "@orpc/server/fetch";
 import { CORSPlugin } from "@orpc/server/plugins";
-import { auth } from "auth";
+import { auth, getApiBaseUrl } from "auth";
 import { appRouter, startRealtime, type RpcContext } from "rpc";
 import { resolveCorsOrigins } from "shared";
 import { SLOW_RPC_MS } from "otel";
@@ -14,6 +14,8 @@ import { mountExport } from "./export.js";
 import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
 import { startBackground } from "./background/index.js";
+import { isLegacyHost } from "./lib/access-token.js";
+import { mountStatic } from "./static.js";
 import { getBackgroundStatus } from "queue";
 
 const app = new Hono();
@@ -35,6 +37,7 @@ const OAUTH_PUBLIC_PATHS = new Set([
   "/api/auth/jwks",
 ]);
 const isMcpPublicPath = (path: string) =>
+  path === "/api/mcp" ||
   path === "/mcp" ||
   path.startsWith(`${API_V1_PREFIX}/`) ||
   path.startsWith("/.well-known/") ||
@@ -61,7 +64,7 @@ app.use("*", (c, next) => (isMcpPublicPath(c.req.path) ? next() : appCors(c, nex
 // Nothing here belongs in search results.
 app.use("*", async (c, next) => {
   await next();
-  c.header("X-Robots-Tag", "noindex");
+  c.header("X-Robots-Tag", "noindex, nofollow");
 });
 
 app.use("*", async (c, next) => {
@@ -79,11 +82,14 @@ app.use("*", async (c, next) => {
   const duration = Date.now() - start;
   const status = c.res.status;
   // The REST API logs its own requests, with request ids.
-  const isRpc = c.req.path.startsWith("/rpc/") || c.req.path.startsWith(`${API_V1_PREFIX}/`);
+  const isRpc =
+    c.req.path.startsWith("/api/rpc/") ||
+    c.req.path.startsWith("/rpc/") ||
+    c.req.path.startsWith(`${API_V1_PREFIX}/`);
   const isSlow = duration >= SLOW_RPC_MS;
   const level = status >= 500 ? "error" : status >= 400 ? "warn" : "info";
 
-  // RPC middleware owns logging for /rpc/* (including slow + errors), the v1 app for /api/v1/*.
+  // RPC middleware owns logging for /api/rpc/* (including slow + errors), the v1 app for /api/v1/*.
   if (isRpc) return;
 
   if (status >= 400 || isSlow) {
@@ -116,6 +122,15 @@ registerWebhookFanoutListener();
 const realtime = startRealtime();
 mountExport(app);
 
+// Sign-in for MCP clients that cached the old authorization endpoint
+// (api.tabit.in): send the browser to the app's origin, where the session
+// cookie and the login and consent screens live.
+app.get("/api/auth/oauth2/authorize", async (c, next) => {
+  if (!isLegacyHost(c.req.raw)) return next();
+  const url = new URL(c.req.url);
+  return c.redirect(`${getApiBaseUrl()}${url.pathname}${url.search}`, 302);
+});
+
 app.on(["GET", "POST"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 
 const rpcHandler = new RPCHandler(appRouter, {
@@ -135,30 +150,39 @@ type BodyParserMethod = (typeof BODY_PARSER_METHODS extends Set<infer T>
   : never) &
   string;
 
-app.use("/rpc/*", async (c, next) => {
-  const request = new Proxy(c.req.raw, {
-    get(target, prop) {
-      if (BODY_PARSER_METHODS.has(prop as BodyParserMethod)) {
-        return () =>
-          c.req[prop as "json" | "text" | "arrayBuffer" | "blob" | "formData"]();
-      }
-      return Reflect.get(target, prop, target);
-    },
+/**
+ * oRPC for the PWA and admin at /api/rpc. `/rpc` stays as an alias for PWAs on
+ * an older build (they call https://api.tabit.in/rpc) until the cutoff.
+ */
+for (const prefix of ["/api/rpc", "/rpc"] as const) {
+  app.use(`${prefix}/*`, async (c, next) => {
+    const request = new Proxy(c.req.raw, {
+      get(target, prop) {
+        if (BODY_PARSER_METHODS.has(prop as BodyParserMethod)) {
+          return () =>
+            c.req[prop as "json" | "text" | "arrayBuffer" | "blob" | "formData"]();
+        }
+        return Reflect.get(target, prop, target);
+      },
+    });
+
+    const context: RpcContext = { headers: c.req.raw.headers };
+
+    const { matched, response } = await rpcHandler.handle(request, {
+      prefix,
+      context,
+    });
+
+    if (matched) {
+      return c.newResponse(response.body, response);
+    }
+
+    await next();
   });
+}
 
-  const context: RpcContext = { headers: c.req.raw.headers };
-
-  const { matched, response } = await rpcHandler.handle(request, {
-    prefix: "/rpc",
-    context,
-  });
-
-  if (matched) {
-    return c.newResponse(response.body, response);
-  }
-
-  await next();
-});
+// The PWA at / and the admin at /admin, after every API route.
+mountStatic(app);
 
 app.onError((err, c) => {
   log("error", "Unhandled error", { error: String(err), path: c.req.path });

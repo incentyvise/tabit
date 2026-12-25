@@ -42,12 +42,12 @@ const about = `# Tab
 
 ## MCP server (use Tab from AI apps)
 
-- Address: https://api.tabit.in/mcp (remote server, OAuth sign-in with a Tab account, free)
+- Address: https://app.tabit.in/api/mcp (remote server, OAuth sign-in with a Tab account, free)
 - Works with MCP clients such as Claude, Claude Code, ChatGPT, Cursor, and VS Code. Some AI apps limit custom connectors by plan.
 - Can add, edit, and delete expenses (up to 50 added at once), total spending by month, person, or category, show who should pay whom, record payments, manage tabs and recurring expenses, and send payment reminders.
 - Flags likely duplicate expenses before adding them.
 - Changes are labelled with the app's name and notify the people involved. Access can be removed from the profile page at any time.
-- Claude Code: claude mcp add --transport http tab https://api.tabit.in/mcp
+- Claude Code: claude mcp add --transport http tab https://app.tabit.in/api/mcp
 
 ## Tab vs Splitwise
 

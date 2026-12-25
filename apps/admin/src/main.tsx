@@ -8,6 +8,7 @@ import { routeTree } from "./routeTree.gen";
 
 const router = createRouter({
   routeTree,
+  basepath: "/admin",
   context: { queryClient },
   defaultPreload: "intent",
   // Content scrolls inside <main>, not the document.

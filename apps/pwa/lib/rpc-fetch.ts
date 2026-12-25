@@ -5,16 +5,8 @@
  * inputs/outputs are supported (no Date/BigInt/Map meta decoding).
  */
 
-function getApiBase(): string {
-  const base = import.meta.env.VITE_API_URL ?? "";
-  if (!base) return "";
-  return base.replace(/\/$/, "");
-}
-
-function getRpcUrl(): string {
-  const base = getApiBase();
-  return base ? `${base}/rpc` : "/rpc";
-}
+/** oRPC on the app's own origin. */
+const RPC_URL = "/api/rpc";
 
 export class RpcHttpError extends Error {
   readonly status: number;
@@ -26,7 +18,7 @@ export class RpcHttpError extends Error {
 }
 
 export async function rpcCall<T>(procedure: string[], input?: unknown): Promise<T> {
-  const url = `${getRpcUrl()}/${procedure.map(encodeURIComponent).join("/")}`;
+  const url = `${RPC_URL}/${procedure.map(encodeURIComponent).join("/")}`;
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -45,8 +37,4 @@ export async function rpcCall<T>(procedure: string[], input?: unknown): Promise<
   return (body && typeof body === "object" && "json" in body
     ? body.json
     : body) as T;
-}
-
-export function getApiUrlForSw(): string {
-  return getApiBase() || "";
 }

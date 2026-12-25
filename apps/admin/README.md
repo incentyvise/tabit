@@ -1,7 +1,7 @@
 # Tab Admin
 
 Internal admin console for Tab. Vite + React 19 + TanStack Router/Query SPA on port **3004**
-(`admin.tabit.in` in prod). Talks to the existing API (`/rpc/admin.*` and Better Auth `/api/auth/admin/*`).
+(`app.tabit.in/admin` in prod, served by the API). Talks to the API on the same origin (`/api/rpc/admin.*` and Better Auth `/api/auth/admin/*`).
 
 ## Access model
 
@@ -51,9 +51,8 @@ Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonat
 | Var | Where | Notes |
 | --- | --- | --- |
 | `ADMIN_EMAILS` | api | Required. Comma-separated allowlist |
-| `ADMIN_URL` (`VITE_ADMIN_URL` in the admin build) | api, admin build | e.g. `https://admin.tabit.in`; added to CORS + trusted origins |
-| `VITE_API_URL` | admin build | API base; dev uses the Vite proxy when unset |
-| `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating |
+| `ADMIN_URL` | api | The admin dev server's origin (`http://localhost:3004`), added to CORS + trusted origins. Not needed in production |
+| `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating. Defaults to the admin's own origin |
 
 ## Dev
 

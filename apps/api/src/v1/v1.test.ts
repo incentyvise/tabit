@@ -55,6 +55,13 @@ vi.mock("auth", async () => {
     auth: {},
     getApiBaseUrl: () => "https://api.tab.test",
     getMcpResource: () => "https://api.tab.test/mcp",
+    getLegacyApiUrl: () => null,
+    getLegacyMcpResource: () => null,
+    issuerFor: (origin: string) => `${origin}/api/auth`,
+    resourceMetadataUrl: (resource: string) => {
+      const url = new URL(resource);
+      return `${url.origin}/.well-known/oauth-protected-resource${url.pathname}`;
+    },
     hasScope: shared.hasScope,
     API_TABS_READ_SCOPE: shared.API_TABS_READ_SCOPE,
     API_EXPENSES_READ_SCOPE: shared.API_EXPENSES_READ_SCOPE,

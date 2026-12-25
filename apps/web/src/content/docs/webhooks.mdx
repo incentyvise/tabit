@@ -15,7 +15,7 @@ There is **one subscription per person and app**. It is removed when the person 
 Needs the `webhooks:manage` scope.
 
 ```bash
-curl -X PUT https://api.tabit.in/api/v1/webhooks/subscription \
+curl -X PUT https://app.tabit.in/api/v1/webhooks/subscription \
   -H "Authorization: Bearer $TAB_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "url": "https://example.com/hooks/tab", "events": ["expense.created", "expense.updated", "expense.deleted"] }'

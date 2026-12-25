@@ -14,7 +14,7 @@ The Tab API gives an app read access to a person's tabs, balances, expenses and 
 - **Read-only.** v1 cannot create or change expenses. Nothing here can move money.
 
 <Callout title="Base URL">
-`https://api.tabit.in/api/v1`. On a self-hosted Tab, it is `/api/v1` on your API's address.
+`https://app.tabit.in/api/v1`. On a self-hosted Tab, it is `/api/v1` on your Tab's address. The old address, `https://api.tabit.in/api/v1`, keeps working until 1 February 2027.
 </Callout>
 
 ## Make a first request
@@ -22,7 +22,7 @@ The Tab API gives an app read access to a person's tabs, balances, expenses and 
 Once you have an access token ([how to get one](/docs/api/authentication)):
 
 ```bash
-curl https://api.tabit.in/api/v1/me \
+curl https://app.tabit.in/api/v1/me \
   -H "Authorization: Bearer $TAB_TOKEN"
 ```
 
@@ -38,8 +38,8 @@ curl https://api.tabit.in/api/v1/me \
 List the tabs, then read one tab's ledger:
 
 ```bash
-curl "https://api.tabit.in/api/v1/tabs?includeDirect=true" -H "Authorization: Bearer $TAB_TOKEN"
-curl "https://api.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=50" -H "Authorization: Bearer $TAB_TOKEN"
+curl "https://app.tabit.in/api/v1/tabs?includeDirect=true" -H "Authorization: Bearer $TAB_TOKEN"
+curl "https://app.tabit.in/api/v1/tabs/tab_5Hj7cB2nQe/ledger?limit=50" -H "Authorization: Bearer $TAB_TOKEN"
 ```
 
 ## What you can read
