@@ -80,7 +80,6 @@ export function FriendPanel({
           className="mx-auto -mt-7 ring-4 ring-white/18 [@media(max-height:640px)]:hidden"
         />
         <h1 className="mt-2.5 text-balance font-display text-[26px] font-semibold leading-tight">
-          {together.approximate && "About: "}
           {headline}
         </h1>
         <p className="mt-0.5 text-[#e6e8ff]">
@@ -197,7 +196,6 @@ function useTogether(
     // Without a rate the total would be wrong; this tab alone never is.
     total: !ready ? net : converted ? total : net,
     currency: ready && converted ? currency : tabCurrency,
-    approximate: ready && converted && totals.approximate,
     shared: (sharedTabs ?? []).map((t) => ({
       ...t,
       between: debts.find((d) => d.tabId === t.id)?.amount ?? 0,

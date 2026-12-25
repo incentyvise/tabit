@@ -57,36 +57,3 @@ export const rememberedQuery = {
   get: () => lastQuery,
   set: (query: string) => void (lastQuery = query),
 };
-
-export const SEARCH_INPUT_ID = "global-search";
-
-/**
- * iOS only opens the keyboard for a field focused during the tap itself, and
- * the search page isn't there yet. So a stand-in takes the focus, and hands it
- * over once the real field is on screen (`takeOverFocus`).
- */
-export function openSearchKeyboard(): void {
-  const field = document.getElementById(SEARCH_INPUT_ID);
-  if (field) {
-    field.focus();
-    return;
-  }
-  const standIn = document.createElement("input");
-  standIn.type = "search";
-  standIn.setAttribute("aria-hidden", "true");
-  standIn.dataset.searchStandIn = "";
-  // 16px or more, or iOS zooms in.
-  standIn.style.cssText =
-    "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;pointer-events:none";
-  document.body.append(standIn);
-  standIn.focus({ preventScroll: true });
-  window.setTimeout(() => standIn.remove(), 2000);
-}
-
-/** Focuses the real field if the page was opened with the search button. */
-export function takeOverFocus(field: HTMLInputElement): void {
-  const standIn = document.querySelector("[data-search-stand-in]");
-  if (!standIn) return;
-  field.focus({ preventScroll: true });
-  standIn.remove();
-}

@@ -327,7 +327,7 @@ function NobodyElse({ tabId }: { tabId: string }) {
             <Link to={`/tabs/${tabId}/invite`}>Invite people</Link>
           </Button>
           <Button asChild size="lg" variant="quiet">
-            <Link to={`/tabs/${tabId}/members`}>Add by name</Link>
+            <Link to={`/tabs/${tabId}/members?add=1`}>Add by name</Link>
           </Button>
         </>
       }

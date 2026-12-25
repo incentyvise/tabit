@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api-client";
+import { openKeyboard, SERVER_MS, takeOverFocus, useTypingField } from "@/lib/open-keyboard";
 import { friendsQuery, tabQuery } from "@/lib/queries";
 import { useUserSearch, type FoundUser } from "@/lib/use-user-search";
 
@@ -101,6 +102,7 @@ export function TabStep({
 }) {
   const copy = TAB_COPY[intent] ?? TAB_COPY.trip!;
   const [name, setName] = useState("");
+  const nameRef = useTypingField();
   const [currency, setCurrency] = useState(defaultCurrency);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,9 +113,11 @@ export function TabStep({
     const trimmed = name.trim();
     if (!trimmed) {
       setError("Give it a name first.");
-      document.getElementById("tab-name")?.focus();
+      nameRef.current?.focus();
       return;
     }
+    // People are typed next.
+    openKeyboard(SERVER_MS);
     setCreating(true);
     setError(null);
     const result = await api.tabs.create(trimmed, currency);
@@ -121,6 +125,7 @@ export function TabStep({
       onCreated({ id: result.tabId, name: trimmed });
       return;
     }
+    if (nameRef.current) takeOverFocus(nameRef.current);
     setCreating(false);
     setError(result.success ? "Couldn’t create the tab. Try again." : result.error);
   }
@@ -157,6 +162,7 @@ export function TabStep({
       >
         <Label htmlFor="tab-name">Tab name</Label>
         <Input
+          ref={nameRef}
           id="tab-name"
           value={name}
           onChange={(e) => {
@@ -167,7 +173,7 @@ export function TabStep({
           autoComplete="off"
           enterKeyHint="go"
           maxLength={100}
-          disabled={creating}
+          readOnly={creating}
           aria-invalid={!!error}
         />
         <FlowError>{error}</FlowError>
@@ -215,6 +221,7 @@ export function PeopleStep({
 }) {
   const { data: liveTab } = useQuery(tabQuery(tab.id));
   const [query, setQuery] = useState("");
+  const inputRef = useTypingField();
   const [invited, setInvited] = useState<FoundUser[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,6 +235,7 @@ export function PeopleStep({
 
   async function addByName() {
     if (busy) return;
+    inputRef.current?.focus();
     if (!typedName) {
       setError("Type a username or a name first.");
       return;
@@ -295,6 +303,7 @@ export function PeopleStep({
         }}
       >
         <Input
+          ref={inputRef}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

@@ -2,6 +2,7 @@ import { usernameSchema } from "models";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTypingField } from "@/lib/open-keyboard";
 import type { UsernameState } from "@/lib/use-username-check";
 import { cn } from "@/lib/utils";
 
@@ -18,10 +19,12 @@ type FieldProps = {
 };
 
 export function NameField({ value, onChange, error, disabled }: FieldProps) {
+  const inputRef = useTypingField();
   return (
     <div>
       <Label htmlFor="name">Name</Label>
       <Input
+        ref={inputRef}
         id="name"
         value={value}
         onChange={(e) => onChange(e.target.value)}

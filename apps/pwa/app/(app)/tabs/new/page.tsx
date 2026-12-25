@@ -22,6 +22,7 @@ import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
 import { parseInviteLink } from "@/lib/invite-link";
 import { invitePreviewQuery, isInviteOffline } from "@/lib/invite-preview";
 import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
+import { openKeyboard, useTypingField } from "@/lib/open-keyboard";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
 
 type Mode = "group" | "friend" | "link";
@@ -44,7 +45,10 @@ export function NewPage() {
         label="What to start"
         className="mb-4 mt-2"
         value={mode}
-        onChange={setMode}
+        onChange={(next) => {
+          if (next !== "link") openKeyboard();
+          setMode(next);
+        }}
         options={[
           { value: "group", label: "A group" },
           { value: "friend", label: "One friend" },
@@ -53,7 +57,7 @@ export function NewPage() {
       />
       {/* Hidden, not removed: what's typed stays when looking at another one. */}
       <div hidden={mode !== "group"}>
-        <NewTabForm />
+        <NewTabForm shown={mode === "group"} />
       </div>
       {mode === "friend" && (
         <>
@@ -64,7 +68,7 @@ export function NewPage() {
             onSend={(username) => api.friends.sendRequest(username)}
           />
           <Button asChild variant="quiet" size="lg" className="mt-3 w-full">
-            <Link to="/friends/addFriend">Use a link or QR code instead</Link>
+            <Link to="/friends/addFriend?share=1">Use a link or QR code instead</Link>
           </Button>
         </>
       )}
@@ -75,7 +79,8 @@ export function NewPage() {
   );
 }
 
-function NewTabForm() {
+function NewTabForm({ shown }: { shown: boolean }) {
+  const nameRef = useTypingField(shown);
   const navigate = useNavigate();
   const defaultCurrency = useDefaultCurrency();
   const currencySheet = useSheet("currency");
@@ -116,6 +121,7 @@ function NewTabForm() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (!form.state.values.name.trim()) nameRef.current?.focus();
         void form.handleSubmit();
       }}
     >
@@ -124,6 +130,7 @@ function NewTabForm() {
           <>
             <Label htmlFor="tab-name">Tab name</Label>
             <Input
+              ref={nameRef}
               id="tab-name"
               placeholder="Ski trip"
               autoComplete="off"

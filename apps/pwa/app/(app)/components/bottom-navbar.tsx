@@ -1,10 +1,11 @@
+import type { MouseEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Plus, ReceiptText, Search, User, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "@/lib/navigation";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
 import { pendingFriendRequestsQuery, pendingTabInviteRequestsQuery } from "@/lib/queries";
 import { ADD_EXPENSE_FROM } from "@/lib/expense-added";
-import { openSearchKeyboard, rememberedQuery } from "@/lib/global-search";
+import { rememberedQuery } from "@/lib/global-search";
 import { cn } from "@/lib/utils";
 
 /** The bar belongs to these pages only; every other page has its own footer. */
@@ -19,10 +20,14 @@ export function BottomNavbar() {
   const waiting = (friendRequests?.length ?? 0) + (tabInvites?.length ?? 0);
   const needsPush = useNeedsPushResubscription();
 
-  function onSearch() {
-    // A new search, unless it's already open.
-    if (!pathname.startsWith("/search")) rememberedQuery.set("");
-    openSearchKeyboard();
+  function onSearch(e: MouseEvent) {
+    if (!pathname.startsWith("/search")) {
+      rememberedQuery.set("");
+      return;
+    }
+    // Already there: back to the text.
+    e.preventDefault();
+    document.getElementById("global-search")?.focus();
   }
 
   const item = (href: string, label: string, Icon: LucideIcon, badge?: number | true) => (

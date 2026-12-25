@@ -17,6 +17,7 @@ import {
   type DeviceStep,
 } from "@/lib/device-setup";
 import { clearPendingInvite, getPendingInvite } from "@/lib/pending-invite";
+import { openKeyboard } from "@/lib/open-keyboard";
 import { getPlatform } from "@/lib/platform";
 import { needsProfileSetup } from "@/lib/profile";
 import { useHoldUpdates } from "@/lib/update-guard";
@@ -179,7 +180,11 @@ function OnboardingFlow({ user }: { user: SessionUser }) {
     finishStep("intent", picked !== "exploring");
     void api.preferences.update({ onboarding: { v: 1, intent: picked } });
     if (picked === "exploring") void startDeviceSetup(destination);
-    else setStep(picked === "friend" ? "friend" : "tab");
+    else if (picked === "friend") setStep("friend");
+    else {
+      openKeyboard();
+      setStep("tab");
+    }
   }
 
   switch (step) {

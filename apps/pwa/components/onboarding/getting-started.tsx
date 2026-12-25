@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight } from "lucide-react";
-import { useNavigate } from "@/lib/navigation";
+import { Link, useNavigate } from "@/lib/navigation";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import {
@@ -115,19 +115,14 @@ export function GettingStarted({
                 <span className="sr-only">(done)</span>
               </div>
             ) : (
-              <a
-                href={item.href}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey) return;
-                  e.preventDefault();
-                  navigate(item.href);
-                }}
+              <Link
+                to={item.href}
                 className="flex min-h-[45px] items-center gap-3 rounded-lg active:bg-white/6 focus-visible:outline-2 focus-visible:outline-link"
               >
                 <Mark />
                 <span className="flex-1">{item.label}</span>
                 <ChevronRight size={18} className="text-muted-foreground" />
-              </a>
+              </Link>
             )}
           </li>
         ))}

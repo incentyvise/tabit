@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { AddExpenseForm, type ExpenseStart } from "@/app/(app)/tabs/[tabId]/add-expense-form";
@@ -21,6 +21,7 @@ import {
   cancelFallbackHref,
   landsWhereStarted,
 } from "@/lib/expense-added";
+import { lastExpenseMode, rememberExpenseMode, type ExpenseMode } from "@/lib/expense-mode";
 import type { SavedExpenseForm } from "@/lib/expense-form";
 import { keepDraft, readDraft } from "@/lib/form-drafts";
 import {
@@ -31,24 +32,11 @@ import {
   useReplacePrevious,
   useSearchParams,
 } from "@/lib/navigation";
+import { cancelKeyboard, openKeyboard } from "@/lib/open-keyboard";
 import { friendsQuery, preferencesQuery, tabsQuery } from "@/lib/queries";
 import { AddedScreen } from "./added-screen";
 import { TabPickerList, TabPickerSheet } from "./tab-picker";
 import { WriteExpense } from "./write-expense";
-
-const PREFERENCE_KEY = "add_expense_preference";
-
-type Mode = "write" | "form";
-
-/** Stored as "ai" and "manual", also by older versions and on the server. */
-function lastMode(): Mode | null {
-  try {
-    const stored = localStorage.getItem(PREFERENCE_KEY);
-    return stored === "ai" ? "write" : stored === "manual" ? "form" : null;
-  } catch {
-    return null;
-  }
-}
 
 /** `?tabId=` picks the tab, `?mode=write|form` how to start. */
 export function LogExpensePage() {
@@ -82,9 +70,9 @@ function AddExpense({ userId }: { userId: string }) {
   const activeTabId = tabId ?? (only ? (tabs[0] ?? friends[0])!.id : null);
   const view = useTab(activeTabId ?? "");
 
-  const [chosenMode, setChosenMode] = useState<Mode | null>(() => {
+  const [chosenMode, setChosenMode] = useState<ExpenseMode | null>(() => {
     const wanted = searchParams.get("mode");
-    return wanted === "write" || wanted === "form" ? wanted : lastMode();
+    return wanted === "write" || wanted === "form" ? wanted : lastExpenseMode();
   });
   // Names in a text are matched to people you split with; there are none yet.
   const splitsWithNobody =
@@ -92,9 +80,15 @@ function AddExpense({ userId }: { userId: string }) {
     friends?.length === 0 &&
     !tabs.some((t) => t.memberUserIds?.some((id) => id !== userId));
   const preferred = preferences?.addExpensePreference;
-  const mode: Mode =
+  const mode: ExpenseMode =
     chosenMode ??
     (preferred ? (preferred === "manual" ? "form" : "write") : splitsWithNobody ? "form" : "write");
+
+  // The button that led here couldn't know yet.
+  const nothingToType = mode === "form" || (tabs?.length === 0 && friends?.length === 0);
+  useLayoutEffect(() => {
+    if (nothingToType) cancelKeyboard();
+  }, [nothingToType]);
 
   const picker = useSheet("tab");
   const [added, setAdded] = useState<AddedExpense[] | null>(null);
@@ -122,16 +116,12 @@ function AddExpense({ userId }: { userId: string }) {
     setChosenMode((chosen) => chosen ?? mode);
   }
 
-  function changeMode(next: Mode) {
+  function changeMode(next: ExpenseMode) {
     if (next === mode) return;
     if (mode === "form") carryOver();
     setChosenMode(next);
     const stored = next === "write" ? "ai" : "manual";
-    try {
-      localStorage.setItem(PREFERENCE_KEY, stored);
-    } catch {
-      // remembered until the page closes
-    }
+    rememberExpenseMode(stored);
     void api.preferences.update({ addExpensePreference: stored });
   }
 
@@ -143,6 +133,7 @@ function AddExpense({ userId }: { userId: string }) {
 
   function newTab() {
     keepDraft(mode === "form" ? formKey : textKey);
+    openKeyboard();
     void navigate("/tabs/new");
   }
 
@@ -179,7 +170,7 @@ function AddExpense({ userId }: { userId: string }) {
 
   const header = (
     <ScreenHeader left={<BackButton href={closeHref} close />}>
-      <Segmented<Mode>
+      <Segmented<ExpenseMode>
         label="How to add it"
         className="min-w-0 flex-1"
         value={mode}
@@ -313,7 +304,7 @@ function AddExpense({ userId }: { userId: string }) {
                   <Link to={`/tabs/${activeTabId}/invite`}>Invite people</Link>
                 </Button>
                 <Button asChild size="lg" variant="quiet">
-                  <Link to={`/tabs/${activeTabId}/members`}>Add by name</Link>
+                  <Link to={`/tabs/${activeTabId}/members?add=1`}>Add by name</Link>
                 </Button>
               </>
             }

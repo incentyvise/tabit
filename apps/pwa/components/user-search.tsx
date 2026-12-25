@@ -5,6 +5,7 @@ import { Face } from "@/components/face";
 import { Row } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTypingField } from "@/lib/open-keyboard";
 import { useUserSearch, type FoundUser } from "@/lib/use-user-search";
 
 /** Finds people by username and sends them a request. */
@@ -24,6 +25,7 @@ export function UserSearch({
   excludeIds?: string[];
 }) {
   const [query, setQuery] = useState("");
+  const inputRef = useTypingField();
   const [sending, setSending] = useState<string | null>(null);
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const q = query.trim().replace(/^@/, "");
@@ -47,6 +49,7 @@ export function UserSearch({
   return (
     <div>
       <Input
+        ref={inputRef}
         type="search"
         aria-label="Search by username"
         placeholder="Username, at least 3 letters"

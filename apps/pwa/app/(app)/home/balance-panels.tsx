@@ -120,7 +120,7 @@ function Side({
   owing?: boolean;
   onMore: () => void;
 }) {
-  const { currency, approximate } = totals;
+  const { currency } = totals;
   const { faces, rest } = splitFaces(people);
   const biggest = people[0]!.amount;
   const restTotal = rest.reduce((sum, p) => sum + p.amount, 0);
@@ -133,7 +133,6 @@ function Side({
       <div className="min-w-[120px] shrink-0 self-center pr-2">
         <p className={owing ? "text-negative-label" : "text-[#e6e8ff]"}>
           {label}
-          {approximate && ", about"}
         </p>
         <h2 className={cn("font-display font-semibold leading-tight", totalSize(text))}>
           {text}

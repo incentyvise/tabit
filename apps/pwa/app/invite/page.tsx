@@ -18,6 +18,7 @@ import { invitePreviewQuery, isInviteOffline } from "@/lib/invite-preview";
 import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
 import { clearPendingInvite, getPendingInvite, setPendingInvite } from "@/lib/pending-invite";
 import { getPlatform } from "@/lib/platform";
+import { openKeyboard } from "@/lib/open-keyboard";
 import { needsProfileSetup } from "@/lib/profile";
 import { appConfig } from "@/src/config";
 
@@ -76,6 +77,8 @@ export function InvitePage() {
     }
     setPendingInvite({ ...invite, title: preview.data.title });
     trackEvent("onboarding_step_completed", { step: "invite", entry: "invite" });
+    // A name or an email comes next.
+    openKeyboard();
     navigate(
       session?.user
         ? "/onboarding"
@@ -134,7 +137,7 @@ export function InvitePage() {
         footer={
           <ScreenFooter>
             <Button asChild size="lg">
-              <Link to="/friends/addFriend">Share my link</Link>
+              <Link to="/friends/addFriend?share=1">Share my link</Link>
             </Button>
             <Button asChild size="lg" variant="quiet">
               <Link to="/tabs">Go to Tabs</Link>

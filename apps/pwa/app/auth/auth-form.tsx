@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHoldUpdates } from "@/lib/update-guard";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
@@ -13,7 +13,9 @@ import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { OFFLINE_MESSAGE } from "@/lib/network-error";
 import { followOAuthRedirect, getSignedOAuthQuery } from "@/lib/oauth-flow";
+import { openKeyboard, SERVER_MS, takeOverFocus } from "@/lib/open-keyboard";
 import { getPendingInvite } from "@/lib/pending-invite";
+import { needsProfileSetup } from "@/lib/profile";
 import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
 import { clearSignIn, readSignIn, saveSignIn } from "@/lib/sign-in-progress";
 import { cn } from "@/lib/utils";
@@ -123,6 +125,7 @@ export function AuthForm() {
     return null;
   }
 
+  const emailRef = useRef<HTMLInputElement>(null);
   const emailForm = useForm({
     // Otherwise a failed attempt blocks trying again until a field changes.
     canSubmitWhenInvalid: true,
@@ -136,6 +139,7 @@ export function AuthForm() {
       const error = to === email && resendIn > 0 ? null : await sendCode(to);
       if (error) {
         emailForm.setErrorMap({ onSubmit: { form: error, fields: {} } });
+        if (emailRef.current) takeOverFocus(emailRef.current);
         return;
       }
       trackEvent("onboarding_step_completed", { step: "email", entry });
@@ -190,6 +194,8 @@ export function AuthForm() {
         }
         return;
       }
+      // New people type their name next.
+      if (destination.startsWith("/onboarding") && needsProfileSetup(data?.user ?? null)) openKeyboard();
       navigate(destination, { replace: true });
     },
   });
@@ -208,6 +214,7 @@ export function AuthForm() {
   }, [session, isPending, navigate, destination, oauthFlow]);
 
   async function handleResend() {
+    document.getElementById("otp")?.focus();
     setResendError(null);
     otpForm.reset();
     setResending(true);
@@ -349,6 +356,9 @@ export function AuthForm() {
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          // The code is typed next, once it's sent.
+          if (emailSchema.safeParse(emailForm.state.values).success) openKeyboard(SERVER_MS);
+          else emailRef.current?.focus();
           void emailForm.handleSubmit();
         }}
       >
@@ -356,6 +366,7 @@ export function AuthForm() {
           {(field) => (
             <>
               <Input
+                ref={emailRef}
                 id="email"
                 type="email"
                 inputMode="email"

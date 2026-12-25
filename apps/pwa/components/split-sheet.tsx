@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrency } from "shared";
 import { Segmented } from "@/components/choice";
 import { Face, type Person } from "@/components/face";
@@ -81,6 +81,17 @@ function SplitPage({
       ? Object.fromEntries(config.splits.map((s) => [s.userId, String(s.amount)]))
       : {},
   );
+
+  // Choosing Percent or Exact leads straight to the first number.
+  const listRef = useRef<HTMLUListElement>(null);
+  const justChosen = useRef(false);
+  useLayoutEffect(() => {
+    if (!justChosen.current) return;
+    justChosen.current = false;
+    if (type === "percent" || (type === "custom" && total !== null)) {
+      listRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    }
+  }, [type, total]);
 
   const active = useMemo(() => people.filter((p) => ids.has(p.participantId)), [people, ids]);
   const equalPercents = defaultPercents(active.length);
@@ -165,8 +176,16 @@ function SplitPage({
         </>
       }
     >
-      <Segmented label="How to split" value={type} onChange={setType} options={TYPES} />
-      <ul className="mt-2">
+      <Segmented
+        label="How to split"
+        value={type}
+        onChange={(next) => {
+          justChosen.current = next !== type;
+          setType(next);
+        }}
+        options={TYPES}
+      />
+      <ul ref={listRef} className="mt-2">
         {people.map((p) => {
           const id = splitId(p);
           const isIn = ids.has(p.participantId);

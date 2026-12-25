@@ -8,6 +8,7 @@ import { QueryErrorCard, QueryErrorInline } from "@/components/query-error";
 import { BackButton, Screen } from "@/components/screen";
 import { Input } from "@/components/ui/input";
 import { useParams } from "@/lib/navigation";
+import { useTypingField } from "@/lib/open-keyboard";
 import { cn } from "@/lib/utils";
 import { TabFeed } from "../tab-feed";
 import { useTab } from "../use-tab";
@@ -26,6 +27,7 @@ export function TabSearchPage() {
   const view = useTab(tabId);
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [text, setText] = useState("");
+  const inputRef = useTypingField();
   const [search, setSearch] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(text.trim()), 300);
@@ -50,6 +52,7 @@ export function TabSearchPage() {
           <header className="flex min-h-[54px] items-center gap-1 pl-1.5 pr-4">
             <BackButton href={`/tabs/${tabId}`} />
             <Input
+              ref={inputRef}
               type="search"
               enterKeyHint="search"
               autoCorrect="off"

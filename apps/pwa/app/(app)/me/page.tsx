@@ -101,7 +101,7 @@ export function MePage() {
             {user?.username ? `@${user.username}` : "No username yet"}
           </p>
           <Button asChild variant="white" className="mt-3.5 w-full">
-            <Link to="/friends/addFriend">
+            <Link to="/friends/addFriend?share=1">
               <QrCode />
               My friend code
             </Link>

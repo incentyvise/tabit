@@ -54,7 +54,7 @@ export const SHORTCUTS: Shortcut[] = [
     subtitle: "Your QR code and link to share",
     icon: QrCode,
     keywords: "qr invite link share",
-    to: "/friends/addFriend",
+    to: "/friends/addFriend?share=1",
   },
   {
     title: "Open an invite link",

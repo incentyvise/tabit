@@ -1,4 +1,10 @@
-import { createElement, useCallback, useMemo, type ComponentProps } from "react";
+import {
+  createElement,
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
 import {
   Link as TanStackLink,
   useNavigate as useTanStackNavigate,
@@ -8,6 +14,7 @@ import {
   useRouterState,
   type NavigateOptions,
 } from "@tanstack/react-router";
+import { openKeyboardFor } from "@/lib/open-keyboard";
 
 export { useLocation, useRouter };
 
@@ -135,6 +142,12 @@ export function Link(props: AppLinkProps) {
     ...(inSheet ? { replace: true } : {}),
     ...(props as ComponentProps<typeof TanStackLink>),
     to: props.to as ComponentProps<typeof TanStackLink>["to"],
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      (props.onClick as ((e: MouseEvent<HTMLAnchorElement>) => void) | undefined)?.(e);
+      // Not when it opens in a new browser tab.
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      openKeyboardFor(props.to);
+    },
   });
 }
 

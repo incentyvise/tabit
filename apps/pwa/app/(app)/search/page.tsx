@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Repeat2, Search, SearchX, X } from "lucide-react";
 import type { RecurringSchedule } from "models";
@@ -18,13 +18,12 @@ import type { ActivityItem } from "@/lib/domain-types";
 import { formatAmount } from "@/lib/format-amount";
 import {
   rememberedQuery,
-  SEARCH_INPUT_ID,
   searchItems,
   searchTabs,
-  takeOverFocus,
   toWords,
 } from "@/lib/global-search";
 import { sortHomeItems, type HomeItem } from "@/lib/home-balances";
+import { useTypingField } from "@/lib/open-keyboard";
 import { searchDirectoryQuery, searchEntriesQuery } from "@/lib/queries";
 import { scheduleLabel } from "@/lib/repeat";
 import { useExportData } from "@/lib/use-export-data";
@@ -38,17 +37,13 @@ const SECTION_SIZE = 5;
 export function SearchPage() {
   const [text, setText] = useState(rememberedQuery.get);
   const [settled, setSettled] = useState(() => text.trim());
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useTypingField();
 
   useEffect(() => {
     rememberedQuery.set(text);
     const timer = window.setTimeout(() => setSettled(text.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [text]);
-
-  useLayoutEffect(() => {
-    if (inputRef.current) takeOverFocus(inputRef.current);
-  }, []);
 
   const searching = toWords(text).length > 0;
 
@@ -70,7 +65,7 @@ export function SearchPage() {
             />
             <Input
               ref={inputRef}
-              id={SEARCH_INPUT_ID}
+              id="global-search"
               type="search"
               enterKeyHint="search"
               autoCorrect="off"

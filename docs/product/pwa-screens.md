@@ -25,7 +25,8 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 - Everything except `/welcome`, `/login`, `/signup`, `/invite`, `/oauth/*` sits under `/_authenticated` (`src/routes/_authenticated.tsx`):
   - Signed out → `/login?callbackURL=<path+query>`. Exception: opening `/` on a device that has never signed in → `/welcome`.
   - `needsProfileSetup(user)` (`lib/profile.ts`: empty name **or** username) → `/onboarding?returnTo=…`.
-  - Session loading → `LoadingScreen` (centered 128px app icon).
+  - Session loading → `LoadingScreen` (centered app icon, its logo as big as on the splash screen).
+  - Server can't be reached while opening, on a device that has signed in before → stays on `LoadingScreen` and keeps asking (`lib/session-check.ts`); after 3 failures, "We can't reach Tab" with Try again. Only an answer without a user, or a 401, sends them to `/login`.
   - Starts the realtime stream (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; `syncPush` re-registers this device for push if permission was given; requests persistent storage.
 - `/` → `/tabs`. `/friends` → `/activity?requests` (Activity, with waiting requests at the top). Unknown routes → `app/not-found.tsx` (checks for a newer build first, else "404 / Page not found / Go home").
 - Route loaders prefetch without blocking (`src/lib/route-loaders.ts`); links preload on intent. View Transitions cross-fade (off under reduced motion). Scroll restored on back/forward.
@@ -46,6 +47,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 | Activity | red count (max "9+") | friend requests + tab invites waiting for a reply |
 | You | red dot | push needs re-enabling (automatic repair failed) |
 
+- **Keyboard** (`lib/open-keyboard.ts`): a button that leads to typing opens the keyboard too. iPhones only allow that during the tap itself, so a stand-in field takes the focus and hands it to the real one. Links do it by themselves for the pages in `startsWithTyping`; buttons that change a step call `openKeyboard()`, and the field uses `useTypingField()`. Not for lists you can pick from (currency, time zone, tab), pasting a link, or the form's own number keys.
 - **Sheets** (`components/sheet.tsx`): menus, pickers and short tasks open from the bottom. Each has a history entry, so the back gesture closes the sheet and not the page.
 - **Confirmations** (`ConfirmDialog`) for anything that can't be undone.
 - Colours: blue panels carry identity, green is owed to you, amber is what you owe, red is only for errors and deleting. Direction is always in words too ("owes you", "you owe").

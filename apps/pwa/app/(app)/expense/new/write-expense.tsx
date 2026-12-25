@@ -11,6 +11,7 @@ import { Screen, ScreenFooter } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { readDraft, useFormDraft } from "@/lib/form-drafts";
+import { cancelKeyboard, openKeyboard, SERVER_MS, takeOverFocus } from "@/lib/open-keyboard";
 import { useHoldUpdates } from "@/lib/update-guard";
 import { useOnlineStatus } from "@/lib/use-online-status";
 import { useSpeechRecognition } from "@/lib/use-speech-recognition";
@@ -70,6 +71,7 @@ export function WriteExpense({
   const [added, setAdded] = useState<AddedExpense[]>([]);
   /** Going back drops an answer that is still on its way. */
   const latest = useRef(0);
+  const textRef = useRef<HTMLTextAreaElement>(null);
 
   const voiceBase = useRef(text);
   const openedWithText = useRef(text !== "");
@@ -117,11 +119,15 @@ export function WriteExpense({
     if (id !== latest.current) return;
     setLoading(false);
     if (!response.success) {
+      if (textRef.current) takeOverFocus(textRef.current);
+      else cancelKeyboard();
       setError(response.error);
       return;
     }
     vibrate(50);
     const { result } = response;
+    // An open question is typed, and takes the keyboard itself.
+    if (result.kind !== "question" || result.question.options.length > 0) cancelKeyboard();
     if (result.kind === "question") {
       setAsked({
         reading,
@@ -208,7 +214,12 @@ export function WriteExpense({
   }
 
   const canRead = !!text.trim() && !loading && online;
-  const submit = () => canRead && void read({ text: text.trim(), tabId: tabId ?? undefined, replaces: null });
+  const submit = () => {
+    if (!canRead) return;
+    // Keep it for a question to type an answer to, but don't open it after talking.
+    if (document.documentElement.hasAttribute("data-keyboard")) openKeyboard(SERVER_MS);
+    void read({ text: text.trim(), tabId: tabId ?? undefined, replaces: null });
+  };
 
   return (
     <Screen
@@ -236,10 +247,11 @@ export function WriteExpense({
       <div className="px-4">{tabRow}</div>
       <div className="flex min-h-32 flex-1 px-5 pt-3.5">
         <textarea
+          ref={textRef}
           aria-label="Describe the expense"
           autoFocus
           maxLength={AI_TEXT_MAX}
-          disabled={loading}
+          readOnly={loading}
           placeholder={
             isListening ? "Listening…" : "Dinner 86.40, Maya paid, all of us"
           }
@@ -255,7 +267,7 @@ export function WriteExpense({
               submit();
             }
           }}
-          className="w-full flex-1 resize-none border-l-[3px] border-primary bg-transparent pl-3.5 text-xl leading-[1.4] placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+          className="w-full flex-1 resize-none border-l-[3px] border-primary bg-transparent pl-3.5 text-xl leading-[1.4] placeholder:text-muted-foreground focus:outline-none read-only:opacity-60"
         />
       </div>
       {error && (

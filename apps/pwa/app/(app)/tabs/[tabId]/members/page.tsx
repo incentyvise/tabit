@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api-client";
 import { Link, useParams } from "@/lib/navigation";
+import { useTypingField } from "@/lib/open-keyboard";
 import { TabScreen } from "../tab-screen";
 import { useTab, type TabPerson } from "../use-tab";
 
@@ -133,9 +134,12 @@ export function TabMembersPage() {
 function AddByName({ tabId }: { tabId: string }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useTypingField();
   const [adding, setAdding] = useState(false);
 
   async function add() {
+    // Fix the name, or type the next one.
+    inputRef.current?.focus();
     const displayName = name.trim();
     if (!displayName) {
       setError("Enter a name.");
@@ -163,6 +167,7 @@ function AddByName({ tabId }: { tabId: string }) {
     >
       <div className="flex gap-2">
         <Input
+          ref={inputRef}
           aria-label="Name of someone without an account"
           placeholder="Add someone by name"
           autoComplete="off"
