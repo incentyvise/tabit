@@ -157,26 +157,61 @@ export function buildTabExpensesChartData(
   return { data, payers };
 }
 
-export type TabExpensesDonutPoint = {
-  payerKey: string;
+export type PersonSpending = {
+  key: string;
+  /** User id, or participant id for someone without an account. */
+  id: string;
   label: string;
-  amount: number;
-  fill: string;
+  paid: number;
+  share: number;
+  /** Their color in the chart; missing for someone who paid nothing. */
+  color?: string;
 };
 
-export function buildTabExpensesDonutData(
-  chartData: TabExpensesChartPoint[],
+/** What everyone paid and what their part was, whoever paid most first. */
+export function buildSpendingByPerson(
+  expenses: Array<
+    ChartExpense & {
+      splits: Array<{ userId: string | null; participantId?: string | null; amount: number }>;
+    }
+  >,
+  currentUserId: string,
+  getMemberUser: (userId: string) => MemberUser,
+  participants: TabParticipant[] | undefined,
   payers: TabExpensesChartPayer[],
-): TabExpensesDonutPoint[] {
-  return payers
-    .map((payer) => ({
-      payerKey: payer.key,
-      label: payer.label,
-      amount: chartData.reduce(
-        (sum, point) => sum + (Number(point[payer.key]) || 0),
-        0,
-      ),
-      fill: `var(--color-${payer.key})`,
-    }))
-    .filter((point) => point.amount > 0);
+  range: TabExpensesChartRange,
+  now = new Date(),
+): PersonSpending[] {
+  const people = new Map<string, PersonSpending>();
+  const personFor = (e: ChartExpense) => {
+    const key = getExpensePayerKey(e);
+    let person = people.get(key);
+    if (!person) {
+      person = {
+        key,
+        id: e.paidById ?? e.paidByParticipantId ?? key,
+        label: getExpensePayerLabel(e, currentUserId, getMemberUser, participants),
+        paid: 0,
+        share: 0,
+        color: payers.find((p) => p.key === key)?.color,
+      };
+      people.set(key, person);
+    }
+    return person;
+  };
+  for (const e of expenses) {
+    if (e.deletedAt || !isExpenseInRange(e.expenseDate, range, now)) continue;
+    personFor(e).paid += e.amount;
+    for (const s of e.splits) {
+      personFor({
+        ...e,
+        paidById: s.userId,
+        paidByParticipantId: s.participantId ?? null,
+        paidBy: undefined,
+      }).share += s.amount;
+    }
+  }
+  return [...people.values()]
+    .filter((p) => p.paid > 0 || p.share > 0)
+    .sort((a, b) => b.paid - a.paid || b.share - a.share);
 }

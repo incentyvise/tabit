@@ -144,7 +144,11 @@ export function formatBucketLabel(
 ): string {
   if (granularity === "month") {
     const [year, month] = bucketKey.split("-");
-    return format(new Date(Number(year), Number(month) - 1, 1), "MMM");
+    // All time can span years, where "Jan" alone could be any of them.
+    return format(
+      new Date(Number(year), Number(month) - 1, 1),
+      range === "all-time" ? "MMM ’yy" : "MMM",
+    );
   }
 
   const date = new Date(`${bucketKey}T12:00:00`);
