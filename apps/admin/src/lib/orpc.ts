@@ -3,10 +3,9 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
 import { createRouterUtils } from "@orpc/tanstack-query";
 import type { AppRouter } from "rpc";
-import { apiBaseUrl } from "./config";
 
 const link = new RPCLink({
-  url: `${apiBaseUrl || window.location.origin}/rpc`,
+  url: `${window.location.origin}/api/rpc`,
   fetch: (request, init) => globalThis.fetch(request, { ...init, credentials: "include" }),
 });
 

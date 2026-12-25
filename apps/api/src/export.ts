@@ -27,11 +27,17 @@ async function limited(c: Context, key: string, limit: number): Promise<Response
 }
 
 /**
- * Data export downloads. Plain GET routes rather than RPC so the browser gets
- * a file (ZIP or CSV) with a proper name. Cookie-authenticated like /rpc.
+ * Data export downloads at /api/export. Plain GET routes rather than RPC so
+ * the browser gets a file (ZIP or CSV) with a proper name. Cookie-authenticated
+ * like /api/rpc. `/export` stays as an alias for PWAs on an older build until
+ * the api.tabit.in cutoff (docs/single-origin-plan.md).
  */
 export function mountExport(app: Hono) {
-  app.get("/export", async (c) => {
+  for (const prefix of ["/api/export", "/export"]) mountExportAt(app, prefix);
+}
+
+function mountExportAt(app: Hono, prefix: string) {
+  app.get(prefix, async (c) => {
     const userId = await sessionUserId(c);
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
     const blocked = await limited(c, `export:${userId}`, FULL_EXPORTS_PER_HOUR);
@@ -52,7 +58,7 @@ export function mountExport(app: Hono) {
     });
   });
 
-  app.get("/export/tabs/:tabId", async (c) => {
+  app.get(`${prefix}/tabs/:tabId`, async (c) => {
     const userId = await sessionUserId(c);
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
     const blocked = await limited(c, `export-tab:${userId}`, TAB_EXPORTS_PER_HOUR);

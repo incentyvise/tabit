@@ -24,6 +24,7 @@ import {
 } from "db";
 import {
   getApiBaseUrl,
+  getLegacyMcpResource,
   getMcpResource,
   getPwaUrl,
   OAUTH_SCOPES,
@@ -227,6 +228,12 @@ export const auth = betterAuth({
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       resource: getMcpResource(),
+      // Keeps tokens for the old endpoint (https://api.tabit.in/mcp) refreshable,
+      // and lets clients that connect to it during the transition get tokens for it.
+      ...(getLegacyMcpResource() && {
+        resources: [getLegacyMcpResource()!],
+        clientRegistrationDefaultResources: [getLegacyMcpResource()!],
+      }),
       loginPage: `${getPwaUrl()}/login`,
       consentPage: `${getPwaUrl()}/oauth/consent`,
       scopes: MCP_SCOPES,

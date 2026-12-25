@@ -44,7 +44,7 @@ export const faqs = [
   {
     question: "Can I use Tab with Claude, ChatGPT, or Cursor?",
     answer:
-      "Yes. Tab has its own MCP server, the standard way to connect an AI app to another service. Add https://api.tabit.in/mcp as a custom connector and sign in. You can then add expenses, check balances, total your spending, record payments, and send reminders by asking. It's free, like the rest of Tab, though your AI app may limit connectors on some plans.",
+      "Yes. Tab has its own MCP server, the standard way to connect an AI app to another service. Add https://app.tabit.in/api/mcp as a custom connector and sign in. You can then add expenses, check balances, total your spending, record payments, and send reminders by asking. It's free, like the rest of Tab, though your AI app may limit connectors on some plans.",
   },
   {
     question: "What can a connected AI app see and change?",

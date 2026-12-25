@@ -14,8 +14,8 @@ import { hasUnsavedWork, trackUserInput } from "@/lib/update-guard";
  *
  * Invariants:
  * - When a new worker takes over a page from an older build, the page reloads
- *   at its next such moment. Until then its old chunks still load: nginx keeps
- *   them for a while (docker/retain-assets.sh).
+ *   at its next such moment. Until then its old chunks still load: the API
+ *   keeps them for a while (retainAssets in apps/api/src/static.ts).
  * - Updates are found quickly even in iOS home-screen apps, which are resumed
  *   (not relaunched) and whose timers freeze in the background.
  * - A stale page that fails to load a code chunk heals itself with at most one

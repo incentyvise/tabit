@@ -20,17 +20,17 @@ Everything below is discoverable, so a good OAuth library needs only the API's a
 
 | Document | URL |
 | --- | --- |
-| Authorization server metadata | `https://api.tabit.in/.well-known/oauth-authorization-server/api/auth` |
-| Protected resource metadata | `https://api.tabit.in/.well-known/oauth-protected-resource/mcp` |
+| Authorization server metadata | `https://app.tabit.in/.well-known/oauth-authorization-server/api/auth` |
+| Protected resource metadata | `https://app.tabit.in/.well-known/oauth-protected-resource/api/mcp` |
 
-The protected resource's `resource` value is `https://api.tabit.in/mcp`. Tokens are issued for that resource, and the REST API accepts them. (It is the MCP server's identifier; the REST API shares the same OAuth setup.)
+The protected resource's `resource` value is `https://app.tabit.in/api/mcp`. Apps set up before December 2026 used `https://api.tabit.in`, which keeps working until 1 February 2027. Tokens are issued for that resource, and the REST API accepts them. (It is the MCP server's identifier; the REST API shares the same OAuth setup.)
 
 ## 1. Register your app
 
 There is no developer console. Your app registers itself with [dynamic client registration](https://datatracker.ietf.org/doc/html/rfc7591), once:
 
 ```bash
-curl https://api.tabit.in/api/auth/oauth2/register \
+curl https://app.tabit.in/api/auth/oauth2/register \
   -H "Content-Type: application/json" \
   -d '{
     "client_name": "My Budget App",
@@ -55,7 +55,7 @@ const verifier = randomBytes(32).toString("base64url");
 const challenge = createHash("sha256").update(verifier).digest("base64url");
 const state = randomBytes(16).toString("base64url");
 
-const url = new URL("https://api.tabit.in/api/auth/oauth2/authorize");
+const url = new URL("https://app.tabit.in/api/auth/oauth2/authorize");
 url.search = new URLSearchParams({
   response_type: "code",
   client_id: CLIENT_ID,
@@ -64,7 +64,7 @@ url.search = new URLSearchParams({
   state,
   code_challenge: challenge,
   code_challenge_method: "S256",
-  resource: "https://api.tabit.in/mcp",
+  resource: "https://app.tabit.in/api/mcp",
 }).toString();
 // Keep `verifier` and `state` (server-side session or secure storage), then redirect to `url`.
 ```
@@ -78,13 +78,13 @@ The person sees every scope you list. An app that asks for `tabs:read` alone is 
 ## 3. Exchange the code
 
 ```bash
-curl https://api.tabit.in/api/auth/oauth2/token \
+curl https://app.tabit.in/api/auth/oauth2/token \
   -d grant_type=authorization_code \
   -d code="$CODE" \
   -d redirect_uri="https://budget.example.com/callback" \
   -d client_id="$CLIENT_ID" \
   -d code_verifier="$VERIFIER" \
-  -d resource="https://api.tabit.in/mcp"
+  -d resource="https://app.tabit.in/api/mcp"
 ```
 
 ```json
@@ -104,7 +104,7 @@ A refresh token comes back only when you asked for `offline_access`.
 Access tokens are short-lived (read `expires_in`, in seconds). Use the refresh token before, or right after, the access token expires:
 
 ```bash
-curl https://api.tabit.in/api/auth/oauth2/token \
+curl https://app.tabit.in/api/auth/oauth2/token \
   -d grant_type=refresh_token \
   -d refresh_token="$REFRESH_TOKEN" \
   -d client_id="$CLIENT_ID"
@@ -138,4 +138,4 @@ A `401` means the token is missing, expired, malformed, or **revoked**. Consent 
 
 ## Self-hosting
 
-If you host Tab yourself, replace `https://api.tabit.in` with your API's address. The REST API is served together with the MCP server: setting `MCP_ENABLED=false` turns off both.
+If you host Tab yourself, replace `https://app.tabit.in` with your Tab's address. The REST API is served together with the MCP server: setting `MCP_ENABLED=false` turns off both.

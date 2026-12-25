@@ -16,8 +16,6 @@ const https =
     : undefined;
 
 const isProd = process.env.NODE_ENV === "production";
-const useDevProxy = !process.env.VITE_API_URL;
-
 
 function getAllowedHosts(): string[] {
   const hosts = ["localhost"];
@@ -118,22 +116,13 @@ export default defineConfig({
   },
   server: {
     https: isProd ? undefined : https,
-    proxy: useDevProxy
-      ? {
-          "/rpc": {
-            target: "http://localhost:3001",
-            changeOrigin: true,
-          },
-          "/api/auth": {
-            target: "http://localhost:3001",
-            changeOrigin: true,
-          },
-          "/export": {
-            target: "http://localhost:3001",
-            changeOrigin: true,
-          },
-        }
-      : undefined,
+    // The API serves the app in production; in dev, Vite forwards its routes.
+    proxy: {
+      "^/(api|\\.well-known|mcp|rpc|export)(/|$)": {
+        target: "http://localhost:3001",
+        changeOrigin: true,
+      },
+    },
   },
   optimizeDeps: {
     exclude: ["shared", "models", "services", "rpc"],

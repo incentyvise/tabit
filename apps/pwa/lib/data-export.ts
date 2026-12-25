@@ -18,7 +18,7 @@ export function fileNameFromDisposition(header: string | null, fallback: string)
 }
 
 /**
- * Download an export file from the API (`/export` or `/export/tabs/:id`).
+ * Download an export file from the API (`/api/export` or `/api/export/tabs/:id`).
  * Returns an error message, or null when the file was handed to the browser.
  */
 export async function downloadExport(path: string, fallbackName: string): Promise<string | null> {
@@ -33,9 +33,8 @@ export async function downloadExport(path: string, fallbackName: string): Promis
 async function fetchAndSave(path: string, fallbackName: string): Promise<string | null> {
   let res: Response;
   try {
-    // Same base as the RPC client: empty in dev, where Vite proxies to the API.
-    const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
-    res = await fetch(`${base}${path}`, { credentials: "include" });
+    // Same origin as the app (Vite proxies it in dev).
+    res = await fetch(path, { credentials: "include" });
   } catch (err) {
     return isNetworkError(err) ? OFFLINE_MESSAGE : "Couldn't download your data. Try again.";
   }
@@ -44,7 +43,7 @@ async function fetchAndSave(path: string, fallbackName: string): Promise<string 
     return body?.error ?? "Couldn't download your data. Try again.";
   }
 
-  trackEvent("data_exported", { scope: path === "/export" ? "account" : "tab" });
+  trackEvent("data_exported", { scope: path === "/api/export" ? "account" : "tab" });
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

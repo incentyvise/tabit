@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1.12
 
-# One Dockerfile for all three images. cloud-docker-compose.yml picks each one by `target`.
+# One image, the `api` target: the API serves the PWA at / and the admin at /admin.
 #
 # - The api builder runs one `pnpm install` and compiles the internal packages. Its
 #   production node_modules come from a stage that only depends on the lockfile, so a
 #   code-only deploy reuses that layer.
 # - pwa and admin share another builder. Vite bundles the internal packages from source
-#   (their "source" export condition), so the frontends never compile them.
+#   (their "source" export condition), so the frontends never compile them. Their dist
+#   folders are copied into the api image.
 #
-# BuildKit runs a stage that several targets share only once per build.
+# BuildKit runs the frontend and server stages in parallel.
 
 FROM node:26.15.1-alpine AS base
 ENV PNPM_HOME="/pnpm" \
@@ -53,23 +54,6 @@ COPY --from=prepare /app/out/server/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --store-dir /pnpm/store
 
-FROM node:26.15.1-alpine AS api
-RUN apk add --no-cache tini
-COPY --from=doppler /bin/doppler /usr/local/bin/doppler
-# Fail at build time, not at container start, if the binary is missing or built for another platform.
-RUN doppler --version
-WORKDIR /app
-ENV NODE_ENV=production
-# node_modules (root and per-package symlinks) and package.json files, from the deps-only stage
-COPY --from=server-prod-deps /app ./
-# Source and compiled dist, without node_modules
-COPY --from=server-builder /runtime/packages ./packages
-COPY --from=server-builder /runtime/apps/api ./apps/api
-COPY --chmod=755 apps/api/entrypoint.sh /entrypoint.sh
-USER node
-EXPOSE 3001
-ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]
-
 # ---------------------------------------------------------------------------
 # pwa + admin (static Vite bundles; VITE_* values are baked in at build time)
 # ---------------------------------------------------------------------------
@@ -88,63 +72,64 @@ COPY --from=prepare /app/out/web/full/ .
 # Build ARGs are visible to RUN as env vars (so Vite sees them) without being persisted in an image.
 # Doppler values win when a token is set; these are the fallbacks for builds without Doppler.
 #
-# Build secrets don't change the cache key, so two ARGs do it for Doppler:
-# DOPPLER_ENABLED (set by compose when a token is configured) rebuilds when Doppler is turned on or off,
-# and bumping DOPPLER_CONFIG_VERSION rebuilds after a token or Doppler value change.
+# Build secrets don't change the cache key, so two ARGs per app do it for Doppler:
+# DOPPLER_*_ENABLED (set by compose when a token is configured) rebuilds when Doppler is turned
+# on or off, and bumping DOPPLER_CONFIG_VERSION rebuilds after a token or Doppler value change.
 # DOPPLER_TOKEN is the old build-arg form of the token, declared only so it can be rejected.
 
 FROM web-builder AS pwa-build
 ARG VITE_PWA_URL=
-ARG VITE_API_URL=
 ARG VITE_DONATE_URL=
 ARG VITE_VAPID_PUBLIC_KEY=
 ARG VITE_RYBBIT_SCRIPT_URL=
 ARG VITE_RYBBIT_SITE_ID=
 ARG TURBO_TEAM
-ARG DOPPLER_ENABLED=
+ARG DOPPLER_PWA_ENABLED=
 ARG DOPPLER_CONFIG_VERSION=
 ARG DOPPLER_TOKEN
 RUN if printenv DOPPLER_TOKEN >/dev/null; then \
-      echo "DOPPLER_TOKEN is now a build secret. Use --secret id=doppler_token,env=DOPPLER_TOKEN, not --build-arg." >&2; \
+      echo "DOPPLER_TOKEN is now a build secret. Use --secret id=doppler_token_pwa,env=DOPPLER_TOKEN_PWA, not --build-arg." >&2; \
       exit 1; \
     fi
-RUN --mount=type=secret,id=doppler_token,env=DOPPLER_TOKEN \
+RUN --mount=type=secret,id=doppler_token_pwa,env=DOPPLER_TOKEN \
     --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
-    build-frontend pwa
+    DOPPLER_ENABLED="$DOPPLER_PWA_ENABLED" build-frontend pwa
 
 FROM web-builder AS admin-build
-ARG VITE_API_URL=
-ARG VITE_PWA_URL=
-ARG VITE_ADMIN_URL=
 ARG TURBO_TEAM
-ARG DOPPLER_ENABLED=
+ARG DOPPLER_ADMIN_ENABLED=
 ARG DOPPLER_CONFIG_VERSION=
 ARG DOPPLER_TOKEN
 RUN if printenv DOPPLER_TOKEN >/dev/null; then \
-      echo "DOPPLER_TOKEN is now a build secret. Use --secret id=doppler_token,env=DOPPLER_TOKEN, not --build-arg." >&2; \
+      echo "DOPPLER_TOKEN is now a build secret. Use --secret id=doppler_token_admin,env=DOPPLER_TOKEN_ADMIN, not --build-arg." >&2; \
       exit 1; \
     fi
-RUN --mount=type=secret,id=doppler_token,env=DOPPLER_TOKEN \
+RUN --mount=type=secret,id=doppler_token_admin,env=DOPPLER_TOKEN \
     --mount=type=secret,id=turbo_token,env=TURBO_TOKEN \
-    build-frontend admin
+    DOPPLER_ENABLED="$DOPPLER_ADMIN_ENABLED" build-frontend admin
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS admin
-COPY apps/admin/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=admin-build /app/apps/admin/dist /usr/share/nginx/html
-EXPOSE 3004
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -q --spider http://127.0.0.1:3004/healthz || exit 1
+# ---------------------------------------------------------------------------
+# The image: API, realtime, queue consumers, crons, and both frontends
+# ---------------------------------------------------------------------------
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS pwa
-COPY apps/pwa/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=pwa-build /app/apps/pwa/dist /usr/share/nginx/html
-# Archive of previous builds' hashed assets (mount a volume here to keep them
-# across deploys). Owned by the unprivileged nginx user so the entrypoint
-# script can write it.
-USER root
-RUN mkdir -p /var/cache/tab-assets/assets && chown -R 101:101 /var/cache/tab-assets
-COPY --chmod=755 apps/pwa/docker/retain-assets.sh /docker-entrypoint.d/40-retain-assets.sh
-USER 101
-EXPOSE 3003
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -q --spider http://127.0.0.1:3003/healthz || exit 1
+FROM node:26.15.1-alpine AS api
+RUN apk add --no-cache tini
+COPY --from=doppler /bin/doppler /usr/local/bin/doppler
+# Fail at build time, not at container start, if the binary is missing or built for another platform.
+RUN doppler --version
+WORKDIR /app
+ENV NODE_ENV=production
+# node_modules (root and per-package symlinks) and package.json files, from the deps-only stage
+COPY --from=server-prod-deps /app ./
+# Source and compiled dist, without node_modules
+COPY --from=server-builder /runtime/packages ./packages
+COPY --from=server-builder /runtime/apps/api ./apps/api
+# Served by apps/api/src/static.ts, which looks for them next to apps/api.
+COPY --from=pwa-build /app/apps/pwa/dist ./apps/pwa/dist
+COPY --from=admin-build /app/apps/admin/dist ./apps/admin/dist
+# Hashed PWA chunks from earlier deploys (RETAINED_ASSETS_DIR; mount a volume here).
+RUN mkdir -p /var/cache/tab-assets/assets && chown -R node:node /var/cache/tab-assets
+COPY --chmod=755 apps/api/entrypoint.sh /entrypoint.sh
+USER node
+EXPOSE 3001
+ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]

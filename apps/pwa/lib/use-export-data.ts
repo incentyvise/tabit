@@ -9,7 +9,7 @@ export function useExportData() {
     exporting,
     exportData: async () => {
       setExporting(true);
-      const error = await downloadExport("/export", "tabit-export.zip");
+      const error = await downloadExport("/api/export", "tabit-export.zip");
       setExporting(false);
       if (error) toast.error(error);
       else toast.success("Your data is downloading");

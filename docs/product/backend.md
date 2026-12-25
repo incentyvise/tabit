@@ -6,17 +6,17 @@ How Tab works behind the PWA, read from source (November 2026). For screens see 
 
 | Unit | Path | Role |
 | --- | --- | --- |
-| api | `apps/api/src/index.ts` | Hono on 3001. Only `/health`, `/api/auth/*` (Better Auth) and `/rpc/*` (oRPC `appRouter`, including the `realtime.subscribe` event stream). CORS, request logging. Holds one Postgres `LISTEN tab_realtime` connection. |
+| api | `apps/api/src/index.ts` | Hono on 3001. `/health`, `/api/auth/*` (Better Auth), `/api/rpc/*` (oRPC `appRouter`, including the `realtime.subscribe` event stream), `/api/mcp`, `/api/v1` and `/api/export`, then the PWA at `/` and the admin at `/admin` (`src/static.ts`). CORS, request logging. Holds one Postgres `LISTEN tab_realtime` connection. |
 | api background | `apps/api/src/background/index.ts`, `push-delivery.ts` | In the api process: BullMQ consumers (notifications, webhooks), realtime publish (`pg_notify`), web push, node-cron. Each cron takes a Postgres advisory lock so overlapping processes never run it twice. |
 | pwa | `apps/pwa` | The app (`app.tabit.in`). |
 | web | `apps/web` | Astro static site: marketing, blog, support (`tabit.in`). |
-| admin | `apps/admin` | Admin console (`admin.tabit.in`). |
+| admin | `apps/admin` | Admin console (`app.tabit.in/admin`). |
 
 Layering: `packages/db` (Drizzle schema) → `packages/data` (queries) → `packages/services` (business rules, returns `ok()`/`err(msg, status)` from `services/src/types.ts`) → `packages/rpc` (oRPC procedures; `unwrap()` maps status to `ORPCError`). `packages/models` holds zod schemas and notification payloads. IDs (`packages/shared/src/id.ts`): cuid2 for users/auth, 8-char `createId` for app rows and tab-invite tokens, 5-char `createShortId` for friend QR tokens.
 
 ```mermaid
 graph LR
-  PWA -->|/rpc, /api/auth| API
+  PWA -->|/api/rpc, /api/auth| API
   API -->|SSE realtime.subscribe| PWA
   API --> Services --> Data --> DB[(Postgres)]
   Services -->|BullMQ, schema bullmq| DB

@@ -15,22 +15,9 @@ const https =
     : undefined;
 
 const isProd = process.env.NODE_ENV === "production";
-const useDevProxy = !process.env.VITE_API_URL;
-
-function getAllowedHosts(): string[] {
-  const hosts = ["localhost"];
-  const adminUrl = process.env.VITE_ADMIN_URL;
-  if (adminUrl) {
-    try {
-      hosts.push(new URL(adminUrl).hostname);
-    } catch {
-      // ignore invalid URL
-    }
-  }
-  return hosts;
-}
-
 export default defineConfig({
+  // The API serves the admin at app.tabit.in/admin.
+  base: "/admin/",
   plugins: [
     TanStackRouterVite({
       target: "react",
@@ -49,16 +36,10 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
-  preview: {
-    allowedHosts: getAllowedHosts(),
-  },
   server: {
     https: isProd ? undefined : https,
-    proxy: useDevProxy
-      ? {
-          "/rpc": { target: "http://localhost:3001", changeOrigin: true },
-          "/api/auth": { target: "http://localhost:3001", changeOrigin: true },
-        }
-      : undefined,
+    proxy: {
+      "/api": { target: "http://localhost:3001", changeOrigin: true },
+    },
   },
 });

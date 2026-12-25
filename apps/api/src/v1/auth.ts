@@ -1,6 +1,11 @@
 import { createMiddleware } from "hono/factory";
-import { requireMcpAuth } from "@better-auth/mcp";
-import { auth, getApiBaseUrl, getMcpResource, hasScope } from "auth";
+import { getLegacyMcpResource, getMcpResource, hasScope } from "auth";
+import {
+  acceptedIssuers,
+  createTokenVerifier,
+  metadataUrlForRequest,
+  resourceForRequest,
+} from "../lib/access-token.js";
 import { oauthApp, user as userData } from "data";
 import { consumeRateLimit } from "queue";
 import { ApiError, codeForStatus, errorBody } from "./errors.js";
@@ -25,13 +30,15 @@ type Outcome = { principal: Principal; rate?: { remaining?: number; resetSec?: n
  * route by `requireScope`, because they differ between endpoints.
  */
 export function createAuthMiddleware() {
-  const resource = getMcpResource();
-  const resourceMetadata = `${getApiBaseUrl()}/.well-known/oauth-protected-resource/mcp`;
+  // Tokens for the old resource (https://api.tabit.in/mcp) keep working during
+  // the move to app.tabit.in, on either host.
+  const legacyResource = getLegacyMcpResource();
+  const resources = legacyResource ? [getMcpResource(), legacyResource] : [getMcpResource()];
   const outcomes = new WeakMap<Request, Outcome>();
 
-  const verify = requireMcpAuth(
-    auth,
+  const verify = createTokenVerifier(
     async (request, claims) => {
+      const resourceMetadata = metadataUrlForRequest(request);
       const userId = typeof claims.sub === "string" ? claims.sub : null;
       const clientId = typeof claims.azp === "string" ? claims.azp : null;
       if (!userId || !clientId) {
@@ -78,7 +85,12 @@ export function createAuthMiddleware() {
       return new Response(null, { status: 204 });
     },
     // No `requiredScopes` here: they differ per route and are checked by `requireScope`.
-    { resource, challengeScopes: ["tabs:read", "expenses:read", "webhooks:manage"] },
+    {
+      resources,
+      issuers: acceptedIssuers(),
+      challengeResource: resourceForRequest,
+      challengeScopes: ["tabs:read", "expenses:read", "webhooks:manage"],
+    },
   );
 
   return createMiddleware<V1Env>(async (c, next) => {
@@ -117,7 +129,7 @@ export function requireScope(scope: string) {
       throw new ApiError("insufficient_scope", `This endpoint needs the \`${scope}\` scope.`, {
         details: { requiredScopes: [scope] },
         headers: {
-          "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${getApiBaseUrl()}/.well-known/oauth-protected-resource/mcp"`,
+          "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${scope}", resource_metadata="${metadataUrlForRequest(c.req.raw)}"`,
         },
       });
     }

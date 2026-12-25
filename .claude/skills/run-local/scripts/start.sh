@@ -22,6 +22,8 @@ BETTER_AUTH_COOKIE_DOMAIN=
 BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:$PWA_PORT
 CORS_ORIGIN=http://localhost:$PWA_PORT
 PWA_URL=http://localhost:$PWA_PORT
+# The browser reaches the API through the PWA dev proxy, so that is its public origin.
+PUBLIC_URL=http://localhost:$PWA_PORT
 WEB_URL=http://localhost:3000
 TIMEZONE_IP_LOOKUP=0
 OTEL_SDK_DISABLED=true
@@ -33,7 +35,7 @@ ENV
 # Output is redirected here too, or a pipe on this script would never close.
 (cd "$ROOT/apps/api" && set -a && . "$STATE/api.env" && set +a \
   && nohup npx tsx src/index.ts >"$STATE/api.log" 2>&1 & echo $! >"$STATE/api.pid") >/dev/null 2>&1
-# VITE_API_URL unset: the PWA proxies /rpc and /api/auth to the API.
+# The PWA dev server proxies /api, /.well-known, /mcp, /rpc and /export to the API.
 (cd "$ROOT/apps/pwa" && nohup npx vite --port "$PWA_PORT" --strictPort >"$STATE/pwa.log" 2>&1 & echo $! >"$STATE/pwa.pid") >/dev/null 2>&1
 
 for i in $(seq 60); do

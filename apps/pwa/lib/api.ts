@@ -6,9 +6,9 @@ import { authClient } from "@/lib/auth-client";
 import { isNetworkError, OFFLINE_MESSAGE } from "@/lib/network-error";
 import { orpcClient } from "@/src/lib/orpc-client";
 
+/** The API's public origin: the app's own, since the API serves it. */
 export function getApiUrl(): string {
-  const base = import.meta.env.VITE_API_URL;
-  return base ?? "http://localhost:3001";
+  return typeof window !== "undefined" ? window.location.origin : "http://localhost:3003";
 }
 
 function errorMessage(err: unknown): string {

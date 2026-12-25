@@ -23,7 +23,7 @@ faqs:
   - question: "Can I make it read-only?"
     answer: "Read and write are separate permissions, and Tab only gives an app what it asked for and you approved. Most apps ask for both. Connected apps on your profile shows which each one has."
   - question: "Does it work on a self-hosted Tab?"
-    answer: "Yes. It's on by default, at /mcp on your API's address."
+    answer: "Yes. It's on by default, at /api/mcp on your Tab's address."
 related:
   - splitwise-alternative
   - open-source-splitwise-alternative
@@ -33,6 +33,8 @@ related:
 ## The address
 
 <CopyAddress />
+
+Connected before? The old address, `https://api.tabit.in/mcp`, keeps working until 1 February 2027. To move over, remove the connector and add it again with the address above.
 
 You'll be sent to Tab to sign in and approve the app. There's no API key to copy.
 
@@ -45,7 +47,7 @@ Open **Customize**, then **Connectors**, and add a custom connector with the add
 ### Claude Code
 
 ```bash
-claude mcp add --transport http tab https://api.tabit.in/mcp
+claude mcp add --transport http tab https://app.tabit.in/api/mcp
 ```
 
 Then run `/mcp` inside Claude Code to sign in.
@@ -61,7 +63,7 @@ Add this to `~/.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "tab": { "url": "https://api.tabit.in/mcp" }
+    "tab": { "url": "https://app.tabit.in/api/mcp" }
   }
 }
 ```
@@ -73,7 +75,7 @@ Add this to `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "tab": { "type": "http", "url": "https://api.tabit.in/mcp" }
+    "tab": { "type": "http", "url": "https://app.tabit.in/api/mcp" }
   }
 }
 ```

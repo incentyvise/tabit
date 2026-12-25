@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 import { getApiBaseUrl } from "auth";
 import { user as userData } from "data";
 import { log } from "../lib/logger.js";
+import { metadataUrlForRequest } from "../lib/access-token.js";
 import { createAuthMiddleware, requireScope } from "./auth.js";
 import { ApiError, codeForStatus, errorBody } from "./errors.js";
 import { resolveRequestId, sendJson, type V1Env } from "./http.js";
@@ -152,7 +153,7 @@ export function createV1App(routes: RouteDef<any, any, any>[] = allRoutes): Hono
       if (err.status === 401 && !err.opts.headers?.["WWW-Authenticate"]) {
         c.header(
           "WWW-Authenticate",
-          `Bearer resource_metadata="${getApiBaseUrl()}/.well-known/oauth-protected-resource/mcp"`,
+          `Bearer resource_metadata="${metadataUrlForRequest(c.req.raw)}"`,
         );
       }
       return c.json(errorBody(err.code, err.message, requestId, err.opts.details), err.status as 400);

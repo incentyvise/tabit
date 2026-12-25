@@ -1,6 +1,6 @@
 # Plan: one app on app.tabit.in
 
-Status: PR 1 in review. PR 2 and the cutoff are not started.
+Status: PR 1 merged and deployed (#39). PR 2 in review. The cutoff is not started; it is set for 1 February 2027 in the website docs.
 
 ## Goal
 
@@ -125,8 +125,8 @@ Clients follow the protected-resource document to `app.tabit.in`, so the issuer 
 
 Files:
 - **`apps/api/src/static.ts`** mounts both SPAs after every `/api`, `/.well-known`, `/health`, `/mcp`, `/rpc` and `/export` route.
-- **The PWA's `dist`** goes to `apps/api/public/pwa` in the image.
-- **The admin's `dist`** goes to `apps/api/public/admin`, built with Vite `base: "/admin/"` and a TanStack Router `basepath` of `/admin`.
+- **The PWA's `dist`** stays at `apps/pwa/dist` in the image (`PWA_DIST_DIR` overrides it).
+- **The admin's `dist`** stays at `apps/admin/dist` (`ADMIN_DIST_DIR`), built with Vite `base: "/admin/"` and a TanStack Router `basepath` of `/admin`.
 
 Rules ported from `apps/pwa/nginx.conf` and `apps/admin/nginx.conf`:
 
@@ -143,7 +143,7 @@ Every static response gets `X-Robots-Tag: noindex, nofollow`, `X-Content-Type-Op
 
 Compression is done by Cloudflare. As a fallback, Hono's `compress()` applies to text responses, but not to SSE (`/api/rpc` streaming) or to downloads that are already compressed (`/api/export`).
 
-**Retired assets.** `apps/pwa/docker/retain-assets.sh` becomes a step at API startup, or in the container entrypoint. It copies the current `public/pwa/assets` into `/var/cache/tab-assets/assets` and deletes files older than `RETAIN_ASSETS_DAYS` (14 days). The `pwa-assets` volume moves to the API service. The admin doesn't need this.
+**Retired assets.** `apps/pwa/docker/retain-assets.sh` becomes `retainAssets()` at API startup, on when `RETAINED_ASSETS_DIR` is set. It copies the current `apps/pwa/dist/assets` into `/var/cache/tab-assets/assets` and deletes files older than `RETAIN_ASSETS_DAYS` (14 days). The `pwa-assets` volume moves to the API service. The admin doesn't need this.
 
 **Service worker.** The `NavigationRoute` denylist in `apps/pwa/src/sw.ts` already covers `/api/` and `/rpc`. Add `/admin`, `/.well-known/`, `/health`, `/mcp` and `/export`, so the PWA's service worker never serves the PWA shell for them. Check that precaching doesn't pick up admin files. They're built separately, so it shouldn't.
 
@@ -187,9 +187,9 @@ Compression is done by Cloudflare. As a fallback, Hono's `compress()` applies to
 
 ### Docker and compose
 
-- **Dockerfile:** one `app` target. The builder runs `turbo build --filter=api --filter=pwa --filter=admin`. The PWA and admin `VITE_*` build args and Doppler build secrets move onto it. It copies both `dist` folders into `apps/api/public/` and drops the nginx targets.
-- **Compose:** one `app` service, with the `pwa-assets` volume and both domains. Delete the `pwa` and `admin` services.
-- **Dokploy:** point the domains `app.tabit.in` and `api.tabit.in` at the `app` service on port 3001. Add a redirect for `admin.tabit.in`. Remove the old `pwa` and `admin` containers, because compose won't remove them.
+- **Dockerfile:** one `api` target. The pwa and admin build stages stay, with their own Doppler build secrets (`doppler_token_pwa`, `doppler_token_admin`), and the `api` image copies both `dist` folders in. The nginx targets are gone.
+- **Compose:** the `api` service keeps its name (so Dokploy's `api.tabit.in` domain keeps pointing at it) and gains the PWA and admin build args, the `pwa-assets` volume, `PUBLIC_URL`, `LEGACY_API_URL` and `RETAINED_ASSETS_DIR`. The `pwa` and `admin` services are deleted.
+- **Dokploy:** point the domains `app.tabit.in` and `api.tabit.in` at the `api` service on port 3001. Add a redirect for `admin.tabit.in`. Remove the old `pwa` and `admin` containers, because compose won't remove them.
 - **Doppler:** the `pwa` and `admin` configs become build secrets of the one image. One option is to merge them into a single `app` config. The simplest is to keep the three configs and pass all three tokens as build secrets.
 
 ### Tests
@@ -220,9 +220,11 @@ Then run `pnpm check`, `pnpm lint`, `pnpm test` (one package at a time), `pnpm b
 
 ### Deploying PR 2
 
-1. Add `api.tabit.in` as a second domain on the new `app` service before switching traffic, so there's no gap.
-2. Deploy. Then stop and remove the old `pwa` and `admin` containers.
-3. Put the `admin.tabit.in` redirect in place.
+1. Add `PUBLIC_URL=https://app.tabit.in` and `LEGACY_API_URL=https://api.tabit.in` to Doppler `api/prd`. The old code ignores both.
+2. Deploy. The `api` service (domain `api.tabit.in`) now also serves the app. Compose leaves the old `pwa` and `admin` containers running, so `app.tabit.in` keeps working meanwhile.
+3. In Dokploy, move the `app.tabit.in` domain from the `pwa` service to the `api` service, port 3001, path `/`.
+4. Stop and remove the old `pwa` and `admin` containers.
+5. Put the `admin.tabit.in` → `app.tabit.in/admin` redirect in place.
 4. Watch the logs for legacy hits (see below) and OAuth errors (`invalid_target`, `invalid_grant`) for a day.
 
 ### Known risks

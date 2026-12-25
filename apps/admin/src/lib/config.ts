@@ -1,8 +1,5 @@
-function trimSlash(url: string): string {
-  return url.replace(/\/$/, "");
-}
+/** The admin is served by the API at /admin, so the app is on the same origin. */
+export const pwaUrl = window.location.origin;
 
-/** API origin (oRPC + Better Auth). Empty in dev → same-origin via the Vite proxy. */
-export const apiBaseUrl = trimSlash(import.meta.env.VITE_API_URL ?? "");
-
-export const pwaUrl = trimSlash(import.meta.env.VITE_PWA_URL ?? "https://app.tabit.in");
+/** The admin's own base path ("/admin/"), from Vite's `base`. */
+export const adminBase = import.meta.env.BASE_URL;

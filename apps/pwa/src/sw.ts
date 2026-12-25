@@ -48,7 +48,16 @@ precacheAndRoute(self.__WB_MANIFEST);
 // App-shell navigation. Server endpoints that may share the origin (dev proxy,
 // health checks) must reach the network instead of getting index.html.
 const allowlist = import.meta.env.DEV ? [/^\/$/] : undefined;
-const denylist = [/^\/rpc(\/|$)/, /^\/api\//, /^\/healthz$/];
+const denylist = [
+  /^\/api\//,
+  /^\/admin(\/|$)/,
+  /^\/\.well-known\//,
+  /^\/health$/,
+  /^\/healthz$/,
+  /^\/mcp(\/|$)/,
+  /^\/rpc(\/|$)/,
+  /^\/export(\/|$)/,
+];
 const handler = createHandlerBoundToURL("/index.html");
 registerRoute(new NavigationRoute(handler, { allowlist, denylist }));
 

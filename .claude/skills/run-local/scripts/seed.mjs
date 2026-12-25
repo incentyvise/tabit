@@ -60,7 +60,7 @@ for (const [key, name] of Object.entries(PEOPLE)) {
     where identifier = 'sign-in-otp-${email}' order by "createdAt" desc limit 1`);
   const { res, json } = await post("/api/auth/sign-in/email-otp", { email, otp });
   const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
-  const rpc = async (path, input = {}) => (await post(`/rpc/${path}`, { json: input }, cookie)).json.json;
+  const rpc = async (path, input = {}) => (await post(`/api/rpc/${path}`, { json: input }, cookie)).json.json;
   U[key] = { key, id: json.user.id, rpc };
   if (!json.user.username) {
     await rpc("username/update", { username: `${key}_demo` });
