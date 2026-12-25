@@ -28,15 +28,15 @@ const updated = new Date("2026-12-21");
 >
   <div class="max-w-3xl">
     <dl class="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">
-      <dt class="text-muted">Base URL</dt>
-      <dd><code class="font-mono text-text">{apiBase}</code></dd>
-      <dt class="text-muted">Version</dt>
-      <dd>{document.info.version} <span class="text-muted">(path-versioned: <code class="font-mono">/v1</code>)</span></dd>
-      <dt class="text-muted">Format</dt>
+      <dt class="text-muted-foreground">Base URL</dt>
+      <dd><code class="font-mono text-foreground">{apiBase}</code></dd>
+      <dt class="text-muted-foreground">Version</dt>
+      <dd>{document.info.version} <span class="text-muted-foreground">(path-versioned: <code class="font-mono">/v1</code>)</span></dd>
+      <dt class="text-muted-foreground">Format</dt>
       <dd>JSON over HTTPS, OpenAPI {document.openapi}</dd>
-      <dt class="text-muted">Authorization</dt>
-      <dd><code class="font-mono text-text">Authorization: Bearer &lt;token&gt;</code>, see <a class="link" href="/docs/api/authentication">Authentication</a></dd>
-      <dt class="text-muted">Machine-readable</dt>
+      <dt class="text-muted-foreground">Authorization</dt>
+      <dd><code class="font-mono text-foreground">Authorization: Bearer &lt;token&gt;</code>, see <a class="link" href="/docs/api/authentication">Authentication</a></dd>
+      <dt class="text-muted-foreground">Machine-readable</dt>
       <dd>
         <a class="link" href="/docs/api/openapi.json">openapi.json</a>, or live at
         <a class="link" href={`${apiBase}/openapi.json`}><code class="font-mono">{apiBase}/openapi.json</code></a>
@@ -46,7 +46,7 @@ const updated = new Date("2026-12-21");
 
   {tags.filter((t) => t.operations.length > 0).map((tag) => (
     <section class="mt-16 first-of-type:mt-12" aria-labelledby={`tag-${tag.name.toLowerCase()}`}>
-      <h2 id={`tag-${tag.name.toLowerCase()}`} class="display scroll-mt-24 text-4xl">{tag.name}</h2>
+      <h2 id={`tag-${tag.name.toLowerCase()}`} class="display scroll-mt-24 text-3xl">{tag.name}</h2>
       <p class="mt-2 max-w-2xl text-soft">{tag.description}</p>
       <div class="mt-6">
         {tag.operations.map((op) => <Operation op={op} />)}
@@ -55,13 +55,13 @@ const updated = new Date("2026-12-21");
   ))}
 
   <section class="mt-16" aria-labelledby="tag-events">
-    <h2 id="tag-events" class="display scroll-mt-24 text-4xl">Webhook event</h2>
+    <h2 id="tag-events" class="display scroll-mt-24 text-3xl">Webhook event</h2>
     <div class="mt-2 max-w-3xl">
       <div class="doc-prose text-soft" set:html={blocks(webhookEvent.description)} />
     </div>
     <div class="mt-6 grid gap-8 2xl:grid-cols-[minmax(0,1fr)_27rem] 2xl:gap-12">
       <div class="min-w-0">
-        <p class="text-sm text-muted">Sent as <code class="font-mono">POST</code> to your subscription URL. See <a class="link" href="/docs/api/webhooks">Webhooks</a> for signing and retries.</p>
+        <p class="text-sm text-muted-foreground">Sent as <code class="font-mono">POST</code> to your subscription URL. See <a class="link" href="/docs/api/webhooks">Webhooks</a> for signing and retries.</p>
         <FieldTable rows={webhookEvent.rows} />
       </div>
       <Json code={webhookEvent.example} title="Example event" />

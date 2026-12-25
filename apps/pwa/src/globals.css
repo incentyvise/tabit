@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "design/tokens.css";
+@import "design/theme.css";
 
 @plugin "tailwindcss-animate";
 
@@ -6,73 +8,6 @@
 @custom-variant dark (&:is(.dark *));
 /* A phone browser with its bars showing, or a small phone. */
 @custom-variant short (@media (max-height: 780px));
-
-@theme inline {
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Gabarito Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
-  --spacing-18: 4.5rem;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-positive: var(--positive);
-  --color-warning: var(--warning);
-  --color-negative: var(--negative);
-  --color-panel: var(--panel);
-  --color-soft: var(--soft);
-  --color-quiet: var(--quiet);
-  --color-quiet-foreground: var(--quiet-foreground);
-  --color-sheet: var(--sheet);
-  --color-field: var(--field);
-  --color-link: var(--link);
-  --color-positive-text: var(--positive-text);
-  --color-positive-strong: var(--positive-strong);
-  --color-positive-panel: var(--positive-panel);
-  --color-positive-label: var(--positive-label);
-  --color-negative-text: var(--negative-text);
-  --color-negative-panel: var(--negative-panel);
-  --color-negative-label: var(--negative-label);
-  --color-danger-strong: var(--danger-strong);
-  --color-danger-panel: var(--danger-panel);
-  --color-danger-text: var(--danger-text);
-  --color-border: var(--border);
-  --color-border-subtle: var(--border-subtle);
-  --color-input: var(--input);
-  --color-input-bg: var(--input-bg);
-  --color-ring-offset: var(--ring-offset);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
 
 /* Hide number input spinners */
 .input-no-spinner::-webkit-inner-spin-button,
@@ -221,67 +156,6 @@ html[data-keyboard] .app-bottom-nav {
   select {
     font-size: max(1rem, 1em);
   }
-}
-
-:root {
-  color-scheme: dark;
-  --radius: 0.5rem;
-  /* Linear dark mode palette */
-  --background: #08090a;
-  --foreground: #ffffff;
-  --card: #1a1c1f;
-  --card-foreground: #ffffff;
-  --popover: #1a1c1f;
-  --popover-foreground: #ffffff;
-  --primary: #5e6ad2;
-  --primary-foreground: #ffffff;
-  --secondary: #1e2233;
-  --secondary-foreground: #b4bcd0;
-  --muted: #1a1c1f;
-  --muted-foreground: #9297a1;
-  --accent: #1a1c1f;
-  --accent-foreground: #b4bcd0;
-  --destructive: #eb5757;
-  --positive: #3a9a6a;
-  --negative: #e67e22;
-  --warning: #d97706;
-  /* Panels, labels and quiet surfaces around the palette above. */
-  --panel: #4c57b8;
-  --soft: #b4bcd0;
-  --quiet: #262b40;
-  --quiet-foreground: #d4daf0;
-  --sheet: #141619;
-  --field: #0e1012;
-  --link: #aeb6ff;
-  --positive-text: #4cb782;
-  --positive-strong: #2f8259;
-  --positive-panel: #17362a;
-  --positive-label: #a9e3c6;
-  --negative-text: #f0924a;
-  --negative-panel: #3a2617;
-  --negative-label: #ffcfa8;
-  --danger-strong: #c23d3d;
-  --danger-panel: #3b1d1f;
-  --danger-text: #ff8a8a;
-  --border: #282a2f;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --input: #282a2f;
-  --input-bg: rgba(255, 255, 255, 0.05);
-  --ring: #5e6ad2;
-  --chart-1: #5e6ad2;
-  --chart-2: #4ea7fc;
-  --chart-3: #4cb782;
-  --chart-4: #eb5757;
-  --chart-5: #f2c94c;
-  --sidebar: #1a1c1f;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #5e6ad2;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1a1c1f;
-  --sidebar-accent-foreground: #b4bcd0;
-  --sidebar-border: #282a2f;
-  --sidebar-ring: #5e6ad2;
-  --ring-offset: #08090a;
 }
 
 body {

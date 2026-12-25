@@ -76,7 +76,7 @@ export function ExpenseBubble({
             <span
               className={cn(
                 "block truncate text-sm",
-                mine ? "text-[#e6e8ff]" : "text-muted-foreground",
+                mine ? "text-primary-label" : "text-muted-foreground",
               )}
             >
               {deleted && "Deleted · "}

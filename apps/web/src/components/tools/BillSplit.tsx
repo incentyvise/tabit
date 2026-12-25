@@ -95,10 +95,10 @@ export default function BillSplit({ signup }: { signup: string }) {
 
               <div>
                 <Heading>What did you have?</Heading>
-                <p class="mb-4 text-sm text-muted">Tap a name to leave someone out of an item.</p>
+                <p class="mb-4 text-sm text-muted-foreground">Tap a name to leave someone out of an item.</p>
                 <ul class="space-y-5">
                   {items.map(({ id, what, amount, except }, index) => (
-                    <li key={id} class="space-y-3 border-b border-line pb-5">
+                    <li key={id} class="space-y-3 border-b border-border pb-5">
                       <div class="flex gap-2">
                         <div class="grid flex-1 grid-cols-[1fr_6.5rem] gap-2">
                           <TextField

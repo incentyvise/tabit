@@ -1,60 +1,72 @@
 ---
-import {
-  balanceText,
-  FREE_PLAN_DAILY_LIMIT,
-  heroExpenses,
-  yourBalance,
-} from "@/lib/hero-tab";
+import { buttonBase, buttonSize, buttonVariant } from "design/button";
+import Face from "@/components/Face.astro";
+import HeroBubble from "@/components/HeroBubble.astro";
+import { balanceText, FREE_PLAN_DAILY_LIMIT, heroExpenses, yourBalance } from "@/lib/hero-tab";
+import { examplePeople } from "@/lib/people";
+
+const balance = balanceText(yourBalance(heroExpenses));
+const others = examplePeople.filter((person) => person !== "You");
+const spots = ["left-[10px] top-0", "bottom-0 left-0", "bottom-0 right-0"];
 ---
 
-<hero-tab class="block">
-  <figure class="rounded-2xl bg-panel" aria-label="Example tab with seven expenses in one day">
-    <div class="flex items-baseline justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
-      <p class="text-lg font-semibold text-text">Saturday in Lisbon</p>
-      <p class="text-sm text-muted tabular-nums" data-count>{heroExpenses.length} expenses</p>
+<hero-tab class="mx-auto block w-full max-w-md lg:mr-0">
+  <figure
+    class="rounded-[2.5rem] border border-border bg-background p-3 sm:p-4"
+    aria-label="Example tab in Tab It with seven expenses in one day"
+  >
+    <div class="flex items-center gap-3 px-2 pt-1 pb-3">
+      <span class="relative block size-[46px] shrink-0" aria-hidden="true">
+        {others.map((person, index) => (
+          <Face person={person} size={27} class={`absolute ring-2 ring-background ${spots[index]}`} />
+        ))}
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-lg leading-snug font-semibold text-foreground">Saturday in Lisbon</p>
+        <p class="truncate text-sm text-muted-foreground">
+          {examplePeople.join(", ")}. <span data-count>{heroExpenses.length} expenses</span>
+        </p>
+      </div>
     </div>
 
-    <ol class="max-h-[27.5rem] overflow-y-auto" data-list tabindex="0" aria-label="Expenses">
-      {heroExpenses.map(({ label, amount, paidBy }, index) => (
+    <div
+      class="group rounded-3xl bg-positive-panel px-5 py-3 data-owing:bg-negative-panel"
+      data-balance
+      role="status"
+    >
+      <p class="text-sm text-positive-label group-data-owing:text-negative-label" data-balance-label>{balance.label}</p>
+      <p class="display text-3xl text-white" data-balance-amount>{balance.amount}</p>
+    </div>
+
+    <ol
+      class="mt-3 flex max-h-[25rem] flex-col gap-2 overflow-y-auto rounded-[20px] [scrollbar-width:none]"
+      data-list
+      tabindex="0"
+      aria-label="Expenses"
+    >
+      {heroExpenses.map((expense, index) => (
         <>
           {index === FREE_PLAN_DAILY_LIMIT && (
-            <li class="limit my-1 flex items-center bg-brand px-5 py-2.5 text-sm font-semibold text-white sm:px-6">
+            <li class="limit my-1 rounded-full bg-negative-panel px-4 py-2.5 text-center text-sm font-semibold text-negative-label">
               Splitwise's free plan stops here for the day
             </li>
           )}
-          <li class="flex h-12 items-center gap-4 px-5 sm:px-6">
-            <span class="w-5 shrink-0 text-sm text-muted tabular-nums">{index + 1}</span>
-            <span class="min-w-0 flex-1 truncate font-medium text-text">{label}</span>
-            <span class="shrink-0 text-sm text-muted">{paidBy} paid</span>
-            <span class="w-12 shrink-0 text-right font-medium text-text tabular-nums">€{amount}</span>
-          </li>
+          <HeroBubble person={expense.paidBy} expense={expense} />
         </>
       ))}
     </ol>
 
-    <div class="flex min-h-20 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4 sm:px-6">
-      <p class="text-lg font-semibold text-positive tabular-nums" data-balance role="status">
-        {balanceText(yourBalance(heroExpenses))}
+    <div class="mt-3 flex gap-2 border-t border-border pt-3" hidden data-composer>
+      <p class="flex h-12 min-w-0 flex-1 items-center truncate rounded-full bg-card px-5 text-muted-foreground" aria-hidden="true">
+        Add an expense
       </p>
-      <button
-        type="button"
-        hidden
-        data-add
-        class="min-h-11 cursor-pointer rounded-lg border border-line px-4 text-sm font-semibold text-text transition-colors hover:border-muted"
-      >
+      <button type="button" data-add class:list={[buttonBase, buttonVariant.quiet, buttonSize.default, "cursor-pointer"]}>
         Add another
       </button>
     </div>
   </figure>
 
-  <template>
-    <li class="added flex h-12 items-center gap-4 px-5 sm:px-6">
-      <span class="w-5 shrink-0 text-sm text-muted tabular-nums" data-n></span>
-      <span class="min-w-0 flex-1 truncate font-medium text-text" data-label></span>
-      <span class="shrink-0 text-sm text-muted" data-paid></span>
-      <span class="w-12 shrink-0 text-right font-medium text-text tabular-nums" data-amount></span>
-    </li>
-  </template>
+  {examplePeople.map((person) => <template data-person={person}><HeroBubble person={person} /></template>)}
 </hero-tab>
 
 <style>
@@ -64,58 +76,56 @@ import {
       animation: draw 700ms 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 
-    .added {
-      animation: land 450ms ease-out;
+    :global([data-added]) {
+      animation: land 300ms cubic-bezier(0.22, 1, 0.36, 1);
     }
   }
 
   @keyframes draw {
     from {
-      clip-path: inset(0 100% 0 0);
+      clip-path: inset(0 100% 0 0 round 99px);
     }
     to {
-      clip-path: inset(0);
+      clip-path: inset(0 round 99px);
     }
   }
 
   @keyframes land {
     from {
-      background: var(--color-brand);
+      opacity: 0;
+      transform: translateY(12px);
     }
   }
 </style>
 
 <script>
-  import { balanceText, heroExpenses, moreExpenses, yourBalance } from "@/lib/hero-tab";
+  import { balanceText, heroExpenses, moreExpenses, signed, yourBalance, yourPart } from "@/lib/hero-tab";
 
   class HeroTab extends HTMLElement {
     connectedCallback() {
       const get = <T extends HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
       const list = get("[data-list]");
-      const button = get<HTMLButtonElement>("[data-add]");
-      const template = get<HTMLTemplateElement>("template");
       const expenses = [...heroExpenses];
 
-      button.hidden = false;
-      button.addEventListener("click", () => {
-        const next = moreExpenses[(expenses.length - heroExpenses.length) % moreExpenses.length];
+      get("[data-composer]").hidden = false;
+      get("[data-add]").addEventListener("click", () => {
+        const next = moreExpenses[(expenses.length - heroExpenses.length) % moreExpenses.length]!;
         expenses.push(next);
 
-        const row = template.content.cloneNode(true) as DocumentFragment;
-        const fill = (name: string, text: string) =>
-          (row.querySelector(`[data-${name}]`)!.textContent = text);
-        fill("n", String(expenses.length));
-        fill("label", next.label);
-        fill("paid", `${next.paidBy} paid`);
-        fill("amount", `€${next.amount}`);
-        list.append(row);
+        const template = get<HTMLTemplateElement>(`template[data-person="${next.paidBy}"]`);
+        const bubble = (template.content.cloneNode(true) as DocumentFragment).querySelector("li")!;
+        bubble.dataset.added = "";
+        bubble.querySelector("[data-label]")!.textContent = next.label;
+        bubble.querySelector("[data-amount]")!.textContent = `€${next.amount}`;
+        bubble.querySelector("[data-part]")!.textContent = signed(yourPart(next));
+        list.append(bubble);
         list.scrollTop = list.scrollHeight;
 
         const balance = yourBalance(expenses);
-        const balanceEl = get("[data-balance]");
-        balanceEl.textContent = balanceText(balance);
-        balanceEl.classList.toggle("text-positive", balance >= 0);
-        balanceEl.classList.toggle("text-negative", balance < 0);
+        const { label, amount } = balanceText(balance);
+        get("[data-balance]").toggleAttribute("data-owing", balance < 0);
+        get("[data-balance-label]").textContent = label;
+        get("[data-balance-amount]").textContent = amount;
         get("[data-count]").textContent = `${expenses.length} expenses`;
       });
     }

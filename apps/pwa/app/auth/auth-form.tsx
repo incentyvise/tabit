@@ -412,7 +412,7 @@ function CodeInput({
             key={i}
             className={cn(
               "grid h-[62px] min-w-0 flex-1 place-items-center rounded-2xl border font-display text-[28px] font-semibold",
-              value[i] ? "border-transparent bg-card" : "border-[#3a3e47]",
+              value[i] ? "border-transparent bg-card" : "border-field-border",
               i === Math.min(value.length, 5) && "group-focus-within:border-link",
             )}
           >

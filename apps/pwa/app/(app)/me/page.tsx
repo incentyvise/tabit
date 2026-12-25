@@ -97,7 +97,7 @@ export function MePage() {
           <h1 className="mt-2.5 truncate font-display text-[26px] font-semibold leading-tight">
             {user?.name || "No name yet"}
           </h1>
-          <p className="truncate text-[#e6e8ff]">
+          <p className="truncate text-primary-label">
             {user?.username ? `@${user.username}` : "No username yet"}
           </p>
           <Button asChild variant="white" className="mt-3.5 w-full">

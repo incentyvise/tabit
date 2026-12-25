@@ -37,34 +37,34 @@ const controls = [
 ];
 ---
 
-<section id="ai-apps" class="border-b border-line bg-panel">
+<section id="ai-apps">
   <div class="wrap py-20 sm:py-28">
     <div class="grid gap-12 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16">
       <div class="min-w-0">
-        <h2 class="display text-4xl sm:text-6xl">Run your tabs from Claude or ChatGPT</h2>
+        <h2 class="display text-4xl sm:text-5xl">Run your tabs from Claude or ChatGPT</h2>
         <p class="mt-5 max-w-xl text-lg leading-relaxed">
           Connect Tab It to the AI app you already use, then ask. It can add a whole trip's expenses at
           once, total up your spending, work out who pays whom, and record the payment. It's free, like
           everything else.
         </p>
 
-        <p class="mt-9 font-semibold text-text">Add this address as a custom connector</p>
+        <p class="mt-9 font-semibold text-foreground">Add this address as a custom connector</p>
         <CopyAddress />
 
         <dl class="mt-6 max-w-xl space-y-4 leading-relaxed">
           <div>
-            <dt class="font-semibold text-text">Claude</dt>
+            <dt class="font-semibold text-foreground">Claude</dt>
             <dd>Open Customize, then Connectors, and add a custom connector.</dd>
           </div>
           <div>
-            <dt class="font-semibold text-text">ChatGPT, Cursor, VS Code and others</dt>
+            <dt class="font-semibold text-foreground">ChatGPT, Cursor, VS Code and others</dt>
             <dd>Add a custom or remote MCP server in settings. Some plans limit what it can change.</dd>
           </div>
         </dl>
         <p class="mt-7"><a class="link font-semibold" href="/mcp">Setup steps and example prompts</a></p>
       </div>
 
-      <figure class="claude overflow-hidden rounded-2xl" aria-label="Example conversation in Claude, connected to Tab It">
+      <figure class="claude overflow-hidden rounded-[2rem]" aria-label="Example conversation in Claude, connected to Tab It">
         <ol class="space-y-7 px-4 pt-5 pb-7 sm:px-6 sm:pt-6">
           {chat.map(({ ask, tool, reply }) => (
             <li>
@@ -81,7 +81,7 @@ const controls = [
             </li>
           ))}
         </ol>
-        <div class="composer mx-3 mb-3 rounded-2xl p-3 sm:mx-4 sm:mb-4" aria-hidden="true">
+        <div class="composer mx-3 mb-3 rounded-3xl p-3 sm:mx-4 sm:mb-4" aria-hidden="true">
           <p class="quiet px-1">Reply to Claude...</p>
           <div class="mt-4 flex items-center justify-between">
             <Plus class="quiet size-5" />
@@ -91,10 +91,10 @@ const controls = [
       </figure>
     </div>
 
-    <dl class="mt-16 grid gap-x-10 gap-y-8 border-t border-line pt-10 md:grid-cols-3">
+    <dl class="mt-14 grid gap-3 md:grid-cols-3">
       {controls.map(({ title, description }) => (
-        <div>
-          <dt class="font-semibold text-text">{title}</dt>
+        <div class="rounded-4xl bg-card p-6">
+          <dt class="font-semibold text-foreground">{title}</dt>
           <dd class="mt-1 leading-relaxed">{description}</dd>
         </div>
       ))}

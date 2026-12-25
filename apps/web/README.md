@@ -19,6 +19,8 @@ pnpm start:web    # serves dist in Cloudflare's local runtime, with the real hea
 - `src/pages/sitemap.xml.ts`: guides, tools and posts are added by themselves. Add other pages here, and update their `lastmod` when the content changes.
 - `src/pages/og`: draws a share image for each guide, calculator and post from its heading. The homepage and support page use `public/opengraph.png`.
 - `src/pages/llms.txt.ts`: summary for AI assistants. Guides, tools and posts are added by themselves.
+- `src/styles/global.css`: long-form text and layout. Colours, fonts, corner radius, buttons, faces and the logo come from [`packages/design`](../../packages/design/README.md), shared with the app.
+- `src/assets/app`: screenshots of the app. Retake them when those screens change.
 - `public/downloads`: the roommate agreement. The Word file and the PDF have the same text, so change both.
 - `public/_headers`: response headers.
 
@@ -31,7 +33,7 @@ Cloudflare Workers Builds deploys `main` and gives other branches a preview URL.
 | Root directory | `apps/web` |
 | Build command | `pnpm build` |
 | Deploy command | `pnpm exec wrangler deploy` |
-| Build watch paths | `apps/web/*`, `packages/shared/src/*`, `pnpm-lock.yaml` |
+| Build watch paths | `apps/web/*`, `packages/shared/src/*`, `packages/design/*`, `pnpm-lock.yaml` |
 | Build variables | `PUBLIC_RYBBIT_SCRIPT_URL`, `PUBLIC_RYBBIT_SITE_ID` (both optional) |
 
 Node comes from `.node-version` and pnpm from `packageManager` in `package.json`. `tabit.in` is attached to the Worker as a custom domain in the dashboard. `www.tabit.in` needs its own proxied DNS record and a Redirect Rule, because `_redirects` can't match on hostname.

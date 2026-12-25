@@ -43,19 +43,19 @@ const starts = [
 
     <div class="mt-8 grid gap-10 sm:mt-12 lg:grid-cols-[1fr_28rem] lg:gap-16">
       <header>
-        <h1 class="display text-6xl sm:text-8xl">Guides</h1>
+        <h1 class="display text-5xl sm:text-7xl">Guides</h1>
         <p class="mt-6 max-w-md text-lg leading-relaxed">
           Straight answers about Splitwise, the other bill splitting apps, and sharing rent fairly. I make one of
           those apps, so every claim about the others links to its source.
         </p>
       </header>
 
-      <nav aria-labelledby="start" class="overflow-hidden rounded-2xl bg-brand text-white">
+      <nav aria-labelledby="start" class="overflow-hidden rounded-[2rem] bg-primary text-white">
         <h2 id="start" class="px-5 pt-5 pb-4 text-lg font-semibold text-white sm:px-6">What brings you here?</h2>
         <ul>
           {starts.map(({ path, reason, help }) => (
             <li class="border-t border-white/25">
-              <a href={path} class="block px-5 py-3.5 -outline-offset-4 outline-white transition-colors hover:bg-brand-deep sm:px-6">
+              <a href={path} class="block px-5 py-3.5 -outline-offset-4 outline-white transition-colors hover:bg-panel sm:px-6">
                 <span class="block font-semibold">{reason}</span>
                 <span class="mt-0.5 block text-[0.9375rem]">{help}</span>
               </a>
@@ -67,7 +67,7 @@ const starts = [
 
     {sections.map(({ key, title, items }) => (
       <section aria-labelledby={key} class="mt-16 grid gap-6 sm:mt-24 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
-        <h2 id={key} class="display text-4xl lg:sticky lg:top-24 lg:self-start">{title}</h2>
+        <h2 id={key} class="display text-3xl lg:sticky lg:top-24 lg:self-start">{title}</h2>
         <GuideRows items={items} />
       </section>
     ))}

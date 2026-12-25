@@ -46,25 +46,25 @@ You get a CSV file with the date, description, category, cost, currency, and a c
 1. In Tab It, create a group tab, or open one you have. Set its currency to the one you settle up in.
 2. Open **Manage tab** and find **Import from Splitwise**.
 3. Upload the CSV.
-4. Say who is who. Tab It matches names it recognises, and everyone else is set to **Add as placeholder**.
+4. Say who is who. Tab It matches names it recognises, and everyone else is set to **New name**.
 
-![The import screen in Tab It. Alex Rivera is matched to You, and Mei Tanaka and Sam Okafor are set to Add as placeholder.](../../../assets/app/import-people.png)
+![The import screen in Tab It. Alex Rivera is matched to You, and Mei Tanaka and Sam Okafor are set to New name.](../../../assets/app/import-people.png)
 
-A placeholder is a named stand-in. They count in splits and balances like anyone else. When the real person joins, the tab's owner merges the two and the history moves to their account.
+A new name is a placeholder for someone who hasn't joined. They count in splits and balances like anyone else. When the real person joins, the tab's owner merges the two and the history moves to their account.
 
 Don't set someone to **Skip** to tidy the list. Any expense that includes a skipped person is left out, because removing one person would change what everyone else owes.
 
 ## 3. Check the preview, then import
 
-The preview lists every expense, with filters for duplicates and errors, and shows each person's balance. Compare those balances with Splitwise. If they match, import.
+The preview lists every expense, with filters for duplicates and rows it can't add, and shows each person's balance. Compare those balances with Splitwise. If they match, import.
 
-![Import preview in Tab It listing eight trip expenses, all marked OK, with each person's balance underneath.](../../../assets/app/import-preview.png)
+![Import preview in Tab It listing eight trip expenses, all marked New, with what each person ends up owing or owed underneath.](../../../assets/app/import-preview.png)
 
 This example is a made-up trip in Splitwise's file format, with eight expenses and three people. The balances match the file to the cent.
 
 ## Reading the spreadsheet
 
-This helps if a row shows an error. The number under each name is the change to that person's balance, not their share. Say Alex pays $90 for dinner with Mei and Sam:
+This helps if a row can't be added. The number under each name is the change to that person's balance, not their share. Say Alex pays $90 for dinner with Mei and Sam:
 
 - **Alex: 60.** Paid 90, used 30, so is owed 60.
 - **Mei: -30.** Owes 30.
@@ -74,7 +74,7 @@ Tab It turns that back into a $90 expense paid by Alex, with $30 each. The numbe
 
 ## What doesn't come across
 
-- **Expenses with more than one payer.** If two people paid for something together, the row is listed as an error. Add it by hand as two expenses.
+- **Expenses with more than one payer.** If two people paid for something together, the row is listed under **Can't add**. Add it by hand as two expenses.
 - **Payments.** They're imported as expenses from one person to another. The balances are right, but they appear in the expense list, not as settlements.
 - **Categories, comments and receipt photos.** Tab It doesn't have categories, and the spreadsheet doesn't include the others.
 

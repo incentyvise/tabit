@@ -40,7 +40,7 @@ export function History({
                 <span
                   className={cn(
                     "block text-sm",
-                    mine ? "text-[#e6e8ff]" : "text-muted-foreground",
+                    mine ? "text-primary-label" : "text-muted-foreground",
                   )}
                 >
                   {!mine && `${e.by.name}, `}

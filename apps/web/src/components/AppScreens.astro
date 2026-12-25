@@ -8,17 +8,17 @@ const screens = [
   {
     image: addExpense,
     title: "Add what you paid",
-    alt: "Log Expense screen in Tab It: you paid €42 for pizza night, split equally with Mei and Sam",
+    alt: "Adding an expense in Tab It: you paid €48 for pastéis de nata on the Lisbon trip, split equally between five people",
   },
   {
     image: tab,
     title: "See who owes what",
-    alt: "A shared flat's tab in Tab It, showing that you owe Sam €14.10, a chart of spending by month, and recent expenses",
+    alt: "The Lisbon trip tab in Tab It: you’re owed €402.93, with expenses as messages, yours on the right and everyone else’s on the left",
   },
   {
     image: settleUp,
     title: "Settle up",
-    alt: "Settle up screen in Tab It, recording a payment of €14.10 from you to Sam",
+    alt: "Settling up in Tab It: recording that Priya paid you €186.75",
   },
 ];
 ---
@@ -36,9 +36,9 @@ const screens = [
           alt={alt}
           widths={[390, 585, 780]}
           sizes="(min-width: 1024px) 22rem, (min-width: 640px) 30vw, 17rem"
-          class="h-auto w-full rounded-2xl border border-line"
+          class="h-auto w-full rounded-[2rem] border border-border"
         />
-        <figcaption class="mt-4 text-lg font-semibold text-text">{title}</figcaption>
+        <figcaption class="mt-4 text-lg font-semibold text-foreground">{title}</figcaption>
       </figure>
     </li>
   ))}

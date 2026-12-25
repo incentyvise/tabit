@@ -3,7 +3,7 @@ import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 
-const fontFiles = "./node_modules";
+const fontFiles = "../../packages/design/node_modules/@fontsource-variable";
 
 export default defineConfig({
   site: "https://tabit.in",
@@ -16,36 +16,20 @@ export default defineConfig({
   compressHTML: true,
   integrations: [mdx(), preact()],
   vite: { plugins: [tailwindcss()] },
-  fonts: [
-    {
-      provider: fontProviders.local(),
-      name: "Inter",
-      cssVariable: "--font-inter",
-      fallbacks: ["system-ui", "sans-serif"],
-      options: {
-        variants: [
-          {
-            weight: "100 900",
-            style: "normal",
-            src: [`${fontFiles}/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`],
-          },
-        ],
-      },
+  // The app's fonts, from packages/design.
+  fonts: ["Figtree", "Gabarito"].map((name) => ({
+    provider: fontProviders.local(),
+    name,
+    cssVariable: `--font-${name.toLowerCase()}`,
+    fallbacks: ["system-ui", "sans-serif"],
+    options: {
+      variants: [
+        {
+          weight: name === "Figtree" ? "300 900" : "400 900",
+          style: "normal",
+          src: [`${fontFiles}/${name.toLowerCase()}/files/${name.toLowerCase()}-latin-wght-normal.woff2`],
+        },
+      ],
     },
-    {
-      provider: fontProviders.local(),
-      name: "Asap Condensed",
-      cssVariable: "--font-asap-condensed",
-      fallbacks: ["system-ui", "sans-serif"],
-      options: {
-        variants: [
-          {
-            weight: "800",
-            style: "normal",
-            src: [`${fontFiles}/@fontsource/asap-condensed/files/asap-condensed-latin-800-normal.woff2`],
-          },
-        ],
-      },
-    },
-  ],
+  })),
 });

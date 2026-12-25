@@ -1,34 +1,22 @@
 @import "tailwindcss";
+@import "design/tokens.css";
+@import "design/theme.css";
 
-@theme {
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-asap-condensed);
-
-  --color-ink: #08090a;
-  --color-panel: #121317;
-  --color-raised: #1a1c22;
-  --color-line: #282a32;
-  --color-text: #ffffff;
-  --color-soft: #c3c7d1;
-  --color-muted: #9297a3;
-  --color-brand: #5e6ad2;
-  --color-brand-deep: #4f5ac0;
-  --color-brand-text: #98a1f4;
-  --color-dot: #5070ff;
-  --color-positive: #4cb782;
-  --color-negative: #f0934a;
+/* Astro serves the fonts, so they get its names instead of the ones in theme.css. */
+@theme inline {
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-gabarito);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background: var(--color-ink);
+    background: var(--background);
     scroll-padding-top: 5rem;
   }
 
   body {
-    background: var(--color-ink);
-    color: var(--color-soft);
+    background: var(--background);
+    color: var(--soft);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
@@ -36,12 +24,12 @@
   h1,
   h2,
   h3 {
-    color: var(--color-text);
+    color: var(--foreground);
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-text);
+    outline: 2px solid var(--link);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -53,13 +41,25 @@
   }
 }
 
-/* Headline type: heavy and condensed, like the logo. */
+/* Headlines and big amounts, as in the app. */
 @utility display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  word-spacing: 0.06em;
-  line-height: 0.98;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+
+/* A section on its own rounded surface, like the panels in the app. Set the colour with bg-*. */
+@utility panel {
+  margin-inline: auto;
+  width: calc(100% - 1rem);
+  max-width: 80rem;
+  border-radius: 2rem;
+
+  @media (width >= 64rem) {
+    width: calc(100% - 3rem);
+    border-radius: 2.5rem;
+  }
 }
 
 @utility wrap {
@@ -74,14 +74,14 @@
 }
 
 @utility link {
-  color: var(--color-text);
+  color: var(--foreground);
   text-decoration: underline;
-  text-decoration-color: var(--color-brand);
+  text-decoration-color: var(--primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 
   &:hover {
-    text-decoration-color: var(--color-brand-text);
+    text-decoration-color: var(--link);
   }
 }
 
@@ -98,11 +98,10 @@
     margin-top: 3.5rem;
     scroll-margin-top: 1.5rem;
     font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 2.25rem;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    word-spacing: 0.06em;
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
   }
 
   & > h3 {
@@ -112,15 +111,15 @@
   }
 
   & :is(p, li, blockquote, td) a {
-    color: var(--color-text);
+    color: var(--foreground);
     text-decoration: underline;
-    text-decoration-color: var(--color-brand);
+    text-decoration-color: var(--primary);
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
 
   & strong {
-    color: var(--color-text);
+    color: var(--foreground);
     font-weight: 600;
   }
 
@@ -142,15 +141,17 @@
     width: 100%;
     max-width: 34rem;
     height: auto;
-    border: 1px solid var(--color-line);
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
   }
 
   & blockquote {
     margin-block: 2.5rem;
-    border-left: 4px solid var(--color-dot);
-    padding-left: 1.5rem;
-    color: var(--color-text);
+    border-radius: 1.5rem;
+    border-bottom-left-radius: 0.375rem;
+    background: var(--card);
+    padding: 1.25rem 1.5rem;
+    color: var(--foreground);
     font-size: 1.375rem;
     font-weight: 500;
     line-height: 1.5;
@@ -164,28 +165,28 @@
   }
 
   & > table :is(th, td) {
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--border);
     padding: 0.75rem 0.75rem 0.75rem 0;
     text-align: left;
     vertical-align: top;
   }
 
   & > table :is(th, td:first-child) {
-    color: var(--color-text);
+    color: var(--foreground);
     font-weight: 600;
   }
 
   & :not(pre) > code {
     border-radius: 4px;
-    background: var(--color-raised);
+    background: var(--secondary);
     padding: 0.125rem 0.375rem;
     font-size: 0.9em;
   }
 
   & pre {
     overflow-x: auto;
-    border-radius: 8px;
-    background: var(--color-panel);
+    border-radius: 1rem;
+    background: var(--card);
     padding: 1rem;
     font-size: 0.9rem;
   }
@@ -195,24 +196,24 @@
 .doc-text code,
 .doc-prose code {
   border-radius: 4px;
-  background: var(--color-raised);
+  background: var(--secondary);
   padding: 0.0625rem 0.3125rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.875em;
-  color: var(--color-text);
+  color: var(--foreground);
 }
 
 .doc-text strong,
 .doc-prose strong {
-  color: var(--color-text);
+  color: var(--foreground);
   font-weight: 600;
 }
 
 .doc-text a,
 .doc-prose a {
-  color: var(--color-text);
+  color: var(--foreground);
   text-decoration: underline;
-  text-decoration-color: var(--color-brand);
+  text-decoration-color: var(--primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -231,12 +232,12 @@
   }
 }
 
-/* Code blocks, from Markdown and from <Code>: the site's panel colour, not the theme's. */
+/* Code blocks, from Markdown and from <Code>: the card colour, not the theme's. */
 .docs pre.astro-code {
   overflow-x: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  background-color: var(--color-panel) !important;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--card) !important;
   padding: 1rem 1.125rem;
   font-size: 0.8125rem;
   line-height: 1.65;
@@ -256,18 +257,18 @@
   top: 0.5rem;
   right: 0.5rem;
   min-height: 1.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  background: var(--color-raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--quiet);
   padding: 0 0.625rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-soft);
+  color: var(--quiet-foreground);
   opacity: 0;
   transition: opacity 0.15s;
 
   &:hover {
-    color: var(--color-text);
+    color: var(--foreground);
   }
 }
 

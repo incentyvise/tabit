@@ -16,37 +16,37 @@ const links = [
 ];
 ---
 
-<header class="sticky top-0 z-20 border-b border-line bg-ink">
+<header class="sticky top-0 z-20 bg-background">
   <div class="wrap flex h-16 items-center gap-6">
-    <a href="/" class="inline-flex min-h-11 shrink-0 items-center text-text" aria-label="Tab It home">
+    <a href="/" class="inline-flex min-h-11 shrink-0 items-center text-foreground" aria-label="Tab It home">
       <Wordmark class="h-6 w-auto" />
     </a>
 
     <nav aria-label="Main" class="hidden lg:block">
       <ul class="flex gap-6 text-sm font-medium text-soft">
         {links.map(({ label, href }) => (
-          <li><a href={href} class="inline-flex min-h-10 items-center hover:text-text">{label}</a></li>
+          <li><a href={href} class="inline-flex min-h-10 items-center hover:text-foreground">{label}</a></li>
         ))}
       </ul>
     </nav>
 
     <div class="ml-auto flex items-center gap-2">
-      <a href={site.appUrl} class="hidden min-h-11 items-center px-3 text-sm font-medium text-soft hover:text-text sm:inline-flex">
+      <a href={site.appUrl} class="hidden min-h-11 items-center px-3 text-sm font-medium text-soft hover:text-foreground sm:inline-flex">
         Sign in
       </a>
       <Button href={signupUrl("landing-nav")} size="sm">Start free</Button>
 
       <details class="group lg:hidden" data-menu>
         <summary
-          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg text-text [&::-webkit-details-marker]:hidden"
+          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-foreground hover:bg-white/5 [&::-webkit-details-marker]:hidden"
           aria-label="Menu"
         >
           <Menu class="size-5" aria-hidden="true" />
         </summary>
-        <nav aria-label="Mobile" class="absolute inset-x-0 top-full border-b border-line bg-ink pb-4">
+        <nav aria-label="Mobile" class="absolute inset-x-0 top-full border-b border-border bg-background pb-4">
           <ul class="wrap">
             {[...links, { label: "Sign in", href: site.appUrl }].map(({ label, href }) => (
-              <li><a href={href} class="flex min-h-12 items-center text-lg font-medium text-text">{label}</a></li>
+              <li><a href={href} class="flex min-h-12 items-center text-lg font-medium text-foreground">{label}</a></li>
             ))}
           </ul>
         </nav>

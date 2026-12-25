@@ -1,5 +1,4 @@
-import "@fontsource-variable/figtree/wght.css";
-import "@fontsource-variable/gabarito/wght.css";
+import "design/fonts.css";
 import "./globals.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
