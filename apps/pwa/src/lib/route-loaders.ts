@@ -45,6 +45,8 @@ export function prefetchFriends(queryClient: QueryClient) {
 
 export function prefetchActivity(queryClient: QueryClient) {
   void queryClient.prefetchInfiniteQuery(activityQuery());
+  void queryClient.prefetchQuery(pendingFriendRequestsQuery());
+  void queryClient.prefetchQuery(pendingTabInviteRequestsQuery());
 }
 
 export function prefetchExpense(

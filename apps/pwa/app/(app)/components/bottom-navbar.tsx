@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, House, Plus, Search, User, type LucideIcon } from "lucide-react";
+import { Activity, Plus, ReceiptText, Search, User, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "@/lib/navigation";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
 import { pendingFriendRequestsQuery, pendingTabInviteRequestsQuery } from "@/lib/queries";
@@ -52,8 +52,8 @@ export function BottomNavbar() {
 
   return (
     <nav className="app-bottom-nav flex shrink-0 items-center border-t border-border bg-background px-2.5 pb-[max(0.5rem,calc(var(--safe-bottom)-0.75rem))] pt-2">
-      {item("/tabs", "Home", House, waiting || undefined)}
-      {item("/activity", "Activity", Activity)}
+      {item("/tabs", "Tabs", ReceiptText)}
+      {item("/activity", "Activity", Activity, waiting || undefined)}
       {/* Remembered so saving can go back to this page instead of stacking a copy. */}
       <Link
         to="/expense/new"

@@ -23,8 +23,8 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 | --- | --- |
 | **User** | An account identified by email. Sign-in is email OTP only (no passwords, no social login). Has a display name and a unique **username** (5-12 chars, `[a-z0-9_]`, stored lowercase). |
 | **Tab** | A ledger shared by members. Has a name and a currency. Two kinds: |
-| ↳ **Direct tab** | A 1-on-1 tab between two users. **A friendship is a direct tab**; there is no separate friends table. Listed on Home with the friend's name. |
-| ↳ **Group tab** | A named tab for any number of people (trip, flat, couple). Listed on Home. Its creator is the **owner**. |
+| ↳ **Direct tab** | A 1-on-1 tab between two users. **A friendship is a direct tab**; there is no separate friends table. Listed on the Tabs page with the friend's name. |
+| ↳ **Group tab** | A named tab for any number of people (trip, flat, couple). Listed on the Tabs page. Its creator is the **owner**. |
 | **Member** | A user in a tab (`owner` or `member`). |
 | **Participant** | The ledger identity used in splits/payers/settlements. Every member has one; **placeholders** are participants without an account. |
 | **Placeholder** | A named stand-in ("Sam") on a group tab for someone not on Tab yet. Counts in splits, settlements and balances. The owner can later **merge** it into a real member (irreversible). |

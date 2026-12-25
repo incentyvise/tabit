@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Friends live on Home now. Friend-request notifications still link here. */
+/** Friends live on the Tabs page now. Friend-request notifications link here, and those wait on Activity. */
 export const Route = createFileRoute("/_authenticated/friends/")({
   beforeLoad: () => {
-    throw redirect({ href: "/tabs?requests=1", replace: true });
+    throw redirect({ href: "/activity?requests=1", replace: true });
   },
 });

@@ -298,7 +298,7 @@ export const connectedAppsQuery = () =>
     queryFn: async () => (await orpcClient.connectedApps.list()).apps,
   });
 
-/** For adding up several currencies on Home. They change once a day. */
+/** For adding up several currencies on the Tabs page. They change once a day. */
 export const fxRatesQuery = (to: string, from: string[]) =>
   queryOptions({
     queryKey: queryKeys.fxRates(to, from),

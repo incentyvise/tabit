@@ -4,7 +4,7 @@ import { Repeat2, Search, SearchX, X } from "lucide-react";
 import type { RecurringSchedule } from "models";
 import useInfiniteScroll from "react-infinite-scroll-hook";
 import { ActivityRow } from "@/app/(app)/activity/activity-row";
-import { usePendingRequests } from "@/app/(app)/home/requests";
+import { usePendingRequests } from "@/app/(app)/activity/requests";
 import { useHome } from "@/app/(app)/home/use-home";
 import { EmptyState } from "@/components/empty-state";
 import { Face, FaceGroup } from "@/components/face";
@@ -214,7 +214,7 @@ function Results({ text, query }: { text: string; query: string }) {
           ...waiting.map((r) => (
             <Row
               key={`request:${r.id}`}
-              to="/tabs?requests=1"
+              to="/activity?requests=1"
               icon={<Face person={{ id: r.userId }} size={46} />}
               title={r.name}
               subtitle={r.kind === "tab" ? `Invited you to ${r.tabName}` : "Wants to be friends"}

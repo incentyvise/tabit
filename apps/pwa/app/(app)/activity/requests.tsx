@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Face, FaceGroup } from "@/components/face";
-import { Sheet, type SheetControl } from "@/components/sheet";
+import { Face } from "@/components/face";
+import { SectionTitle } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { getDisplayName } from "@/lib/display-name";
@@ -22,17 +21,13 @@ type Request = {
   createdAt: Date | string;
 };
 
-export function usePendingRequests(): { requests: Request[]; refresh: () => Promise<number> } {
+export function usePendingRequests(): { requests: Request[]; refresh: () => Promise<unknown> } {
   const friends = useQuery(pendingFriendRequestsQuery());
   const invites = useQuery(pendingTabInviteRequestsQuery());
   const person = (name: string | null, username: string | null) =>
     getDisplayName({ name, username }) || "Someone";
   return {
-    /** Fetches them again; resolves with how many there are. */
-    refresh: async () => {
-      const [f, i] = await Promise.all([friends.refetch(), invites.refetch()]);
-      return (f.data?.length ?? 0) + (i.data?.length ?? 0);
-    },
+    refresh: () => Promise.all([friends.refetch(), invites.refetch()]),
     requests: [
       ...(invites.data ?? []).map((r) => ({
         kind: "tab" as const,
@@ -55,52 +50,19 @@ export function usePendingRequests(): { requests: Request[]; refresh: () => Prom
   };
 }
 
-/** Line on Home: "Omar and Noor need a reply". */
-export function RequestsBanner({
-  requests,
-  onOpen,
-}: {
-  requests: Request[];
-  onOpen: () => void;
-}) {
-  const people = [...new Map(requests.map((r) => [r.userId, r.name])).entries()];
-  if (people.length === 0) return null;
-  const names = people.map(([, name]) => name);
-  const text =
-    names.length === 1
-      ? `${names[0]} needs a reply`
-      : names.length === 2
-        ? `${names[0]} and ${names[1]} need a reply`
-        : `${names[0]} and ${names.length - 1} others need a reply`;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="mx-4 mt-3 flex min-h-[54px] items-center gap-3 rounded-[18px] bg-secondary py-2 pl-2.5 pr-3.5 text-left text-[#d9deff] active:brightness-125 focus-visible:outline-2 focus-visible:outline-link"
-    >
-      <FaceGroup people={people.map(([id]) => ({ id }))} size={38} />
-      <span className="min-w-0 flex-1 truncate">{text}</span>
-      <ChevronRight size={18} className="text-muted-foreground" />
-    </button>
-  );
-}
+/** Enough to answer at once without pushing the activity off the screen. */
+const SHOWN = 3;
 
-export function RequestsSheet({
-  sheet,
-  requests,
-}: {
-  sheet: SheetControl;
-  requests: Request[];
-}) {
+/** Friend requests and tab invites, answered in place. */
+export function WaitingRequests({ requests }: { requests: Request[] }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState<string | null>(null);
   const [declining, setDeclining] = useState<Request | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
-  // The last one was answered, here or on another device.
-  const { open, close } = sheet;
-  useEffect(() => {
-    if (open && requests.length === 0) close();
-  }, [open, close, requests.length]);
+  if (requests.length === 0) return null;
+  // One more fits in the place of the button.
+  const shown = showAll || requests.length === SHOWN + 1 ? requests : requests.slice(0, SHOWN);
 
   async function accept(r: Request) {
     setBusy(r.id);
@@ -129,9 +91,10 @@ export function RequestsSheet({
   }
 
   return (
-    <Sheet sheet={sheet} title="Waiting for your reply">
-      {requests.map((r) => (
-        <div key={r.id} className="mt-5 first:mt-3">
+    <section className="pb-2">
+      <SectionTitle className="px-5">Waiting for your reply</SectionTitle>
+      {shown.map((r) => (
+        <div key={r.id} className="px-5 pb-4 pt-2">
           <div className="flex items-center gap-3.5">
             <Face person={{ id: r.userId }} size={52} />
             <div className="min-w-0 flex-1">
@@ -162,6 +125,13 @@ export function RequestsSheet({
           </div>
         </div>
       ))}
+      {shown.length < requests.length && (
+        <div className="px-5 pb-2">
+          <Button variant="quiet" className="w-full" onClick={() => setShowAll(true)}>
+            Show all {requests.length}
+          </Button>
+        </div>
+      )}
       <ConfirmDialog
         open={declining !== null}
         onOpenChange={(o) => !o && setDeclining(null)}
@@ -171,6 +141,6 @@ export function RequestsSheet({
         pending={busy !== null}
         onConfirm={() => declining && void decline(declining)}
       />
-    </Sheet>
+    </section>
   );
 }

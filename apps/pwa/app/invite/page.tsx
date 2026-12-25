@@ -137,7 +137,7 @@ export function InvitePage() {
               <Link to="/friends/addFriend">Share my link</Link>
             </Button>
             <Button asChild size="lg" variant="quiet">
-              <Link to="/tabs">Go to Home</Link>
+              <Link to="/tabs">Go to Tabs</Link>
             </Button>
           </ScreenFooter>
         }
@@ -262,7 +262,7 @@ function OpenInApp({
             icon: <IconBubble icon={UserPlus} size={52} />,
             text: (
               <>
-                Tap this icon on Home, then <b>I have a link</b>
+                In <b>Tabs</b>, tap this icon, then <b>I have a link</b>
               </>
             ),
           },

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownUp, ChevronDown, UserPlus } from "lucide-react";
 import { OptionRow } from "@/components/choice";
 import { Face, FaceGroup } from "@/components/face";
@@ -18,12 +18,12 @@ import {
   type HomeSort,
   type HomeTotals,
 } from "@/lib/home-balances";
-import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
+import { Link } from "@/lib/navigation";
 import { splitSettledTabs } from "@/lib/tab-sections";
 import { cn } from "@/lib/utils";
+import { usePendingRequests } from "@/app/(app)/activity/requests";
 import { BalancePanels, Panel, TotalsSkeleton } from "./balance-panels";
 import { EveryoneSheet, type Side } from "./everyone-sheet";
-import { RequestsBanner, RequestsSheet, usePendingRequests } from "./requests";
 import { useHome } from "./use-home";
 
 const SORT_KEY = "tabit:homeSort";
@@ -45,31 +45,10 @@ function savedSort(): HomeSort {
 
 export function HomePage() {
   const home = useHome();
-  const { requests, refresh: refreshRequests } = usePendingRequests();
   const [sort, setSort] = useState(savedSort);
   const [side, setSide] = useState<Side>("owed");
   const sortSheet = useSheet("sort");
   const everyone = useSheet("everyone");
-  const requestsSheet = useSheet("requests");
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  // From a friend-request notification: open the requests, once.
-  const wantsRequests = searchParams.has("requests");
-  const showRequests = requestsSheet.show;
-  useEffect(() => {
-    if (!wantsRequests) return;
-    let cancelled = false;
-    void (async () => {
-      // The kept list may be from before the request this is about.
-      const count = requests.length || (await refreshRequests());
-      if (cancelled) return;
-      await navigate("/tabs", { replace: true });
-      if (count > 0) showRequests();
-    })();
-    return () => void (cancelled = true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantsRequests]);
 
   function pickSort(next: HomeSort) {
     setSort(next);
@@ -104,8 +83,6 @@ export function HomePage() {
     </header>
   );
 
-  const banner = <RequestsBanner requests={requests} onOpen={requestsSheet.show} />;
-
   return (
     <>
       {home.failed ? (
@@ -124,7 +101,7 @@ export function HomePage() {
           <RowsSkeleton className="mt-6" />
         </Screen>
       ) : empty ? (
-        <FirstDay header={header} banner={banner} userId={home.userId} name={home.firstName} />
+        <FirstDay header={header} userId={home.userId} name={home.firstName} />
       ) : (
         <Screen
           header={
@@ -140,7 +117,6 @@ export function HomePage() {
           }
           className="flex flex-col pb-6"
         >
-          {banner}
           <GettingStarted userId={home.userId} className="mx-4 mt-3" />
           {!home.ratesPending && <EvenedOut items={active} totals={home.totals} />}
           <HomeList items={active} sort={sort} />
@@ -160,7 +136,6 @@ export function HomePage() {
         ))}
       </Sheet>
       <EveryoneSheet sheet={everyone} side={side} onSideChange={setSide} totals={home.totals} />
-      <RequestsSheet sheet={requestsSheet} requests={requests} />
     </>
   );
 }
@@ -249,15 +224,15 @@ function Settled({ items }: { items: HomeItem[] }) {
 
 function FirstDay({
   header,
-  banner,
   userId,
   name,
 }: {
   header: ReactNode;
-  banner: ReactNode;
   userId: string;
   name: string;
 }) {
+  // Someone who was invited shouldn't start a tab of their own by mistake.
+  const { requests } = usePendingRequests();
   return (
     <Screen
       className="pb-6"
@@ -275,7 +250,17 @@ function FirstDay({
         </Panel>
       }
     >
-      {banner}
+      {requests.length > 0 && (
+        <div className="pt-3">
+          <Row
+            to="/activity"
+            icon={<FaceGroup people={[...new Set(requests.map((r) => r.userId))].map((id) => ({ id }))} />}
+            title="Waiting for your reply"
+            subtitle={requests.length === 1 ? "1 invite or request" : `${requests.length} invites and requests`}
+            chevron
+          />
+        </div>
+      )}
       <div className="px-4 pt-3">
         <GettingStarted userId={userId} />
         <p className="px-1 pb-1 pt-4 text-soft">

@@ -44,7 +44,7 @@ export function AddByQrPage() {
           title="That didn’t work"
           action={
             <Button asChild size="lg">
-              <Link to="/tabs">Go to Home</Link>
+              <Link to="/tabs">Go to Tabs</Link>
             </Button>
           }
         >

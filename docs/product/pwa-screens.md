@@ -6,7 +6,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 
 0. [App shell and global behavior](#0-app-shell-and-global-behavior)
 1. [Welcome, sign-in, invite, onboarding](#1-welcome-sign-in-invite-onboarding)
-2. [Home](#2-home-tabs)
+2. [Tabs](#2-tabs-tabs)
 3. [Start something new](#3-start-something-new)
 4. [A tab](#4-a-tab)
 5. [Settling up](#5-settling-up)
@@ -27,7 +27,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
   - `needsProfileSetup(user)` (`lib/profile.ts`: empty name **or** username) → `/onboarding?returnTo=…`.
   - Session loading → `LoadingScreen` (centered 128px app icon).
   - Starts the realtime stream (`lib/use-notifications.ts`), app badge (`lib/use-app-badge.ts`), periodic sync (`lib/use-periodic-sync.ts`); `ensureCacheOwner` wipes the cache if a different user signs in; `syncPush` re-registers this device for push if permission was given; requests persistent storage.
-- `/` → `/tabs`. `/friends` → `/tabs?requests` (Home, with waiting requests open). Unknown routes → `app/not-found.tsx` (checks for a newer build first, else "404 / Page not found / Go home").
+- `/` → `/tabs`. `/friends` → `/activity?requests` (Activity, with waiting requests at the top). Unknown routes → `app/not-found.tsx` (checks for a newer build first, else "404 / Page not found / Go home").
 - Route loaders prefetch without blocking (`src/lib/route-loaders.ts`); links preload on intent. View Transitions cross-fade (off under reduced motion). Scroll restored on back/forward.
 
 ### Root wrappers (`src/routes/__root.tsx`, `src/providers.tsx`)
@@ -39,11 +39,11 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 
 ### Layout
 - `components/screen.tsx`: every page is a `Screen`: header, scrolling body, footer. Footers and the bottom bar take part in the layout instead of floating over it, so they stay right with the iPhone keyboard open and on iOS versions with fixed-position bugs.
-- **Bottom bar** (`app/(app)/components/bottom-navbar.tsx`), only on Home, Activity, Search and You: **Home · Activity · [+] · Search · You**. Hidden while the keyboard is open. Every other page has its own footer.
+- **Bottom bar** (`app/(app)/components/bottom-navbar.tsx`), only on Tabs, Activity, Search and You: **Tabs · Activity · [+] · Search · You**. Hidden while the keyboard is open. Every other page has its own footer.
 
 | Item | Badge | Meaning |
 | --- | --- | --- |
-| Home | red count (max "9+") | friend requests + tab invites waiting for a reply |
+| Activity | red count (max "9+") | friend requests + tab invites waiting for a reply |
 | You | red dot | push needs re-enabling (automatic repair failed) |
 
 - **Sheets** (`components/sheet.tsx`): menus, pickers and short tasks open from the bottom. Each has a history entry, so the back gesture closes the sheet and not the page.
@@ -103,20 +103,19 @@ The same form: an unknown email creates an account, a known one signs in.
 
 ---
 
-## 2. Home (`/tabs`)
+## 2. Tabs (`/tabs`)
 `app/(app)/home/page.tsx`, `lib/home-balances.ts`
 
 Friends and groups in one list.
 1. **Balance panels** (`balance-panels.tsx`): what you're owed and by whom, and what you owe and to whom, side by side. Added up per person over all shared tabs and converted to your currency. More people than fit become "+3", which opens **Everyone** (`everyone-sheet.tsx`): "6 owe you" / "You owe 5".
-2. **Requests** (`requests.tsx`): one line for waiting friend requests and tab invites → sheet with **Accept** / **Join tab** and **Decline** (asks first).
-3. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
-4. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
-5. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
+2. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
+3. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
+4. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
 
-When the per-person total and the list disagree (tabs that cancel each other out), a line says so. With nothing yet, Home shows first steps instead.
+When the per-person total and the list disagree (tabs that cancel each other out), a line says so. With nothing yet, the page shows first steps instead, and a line to Activity if an invite or request is waiting.
 
 ## 3. Start something new
-`/tabs/new` (`app/(app)/tabs/new/page.tsx`), from the top right of Home:
+`/tabs/new` (`app/(app)/tabs/new/page.tsx`), from the top right of Tabs:
 - **A group**: name and currency → invite.
 - **One friend**: username search, they approve first. `/friends/addFriend` is the same search with your own code, link, **Share**, **Copy** and **Reset**.
 - **I have a link**: paste an invite link, see what it is, join. Needed on iPhone, where links don't open the installed app.
@@ -163,7 +162,9 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 - Nobody to split with: start a group or add a friend first.
 
 ## 9. Activity
-`/activity` (`app/(app)/activity/page.tsx`): expenses, payments and merges across all tabs, by day. Not shown: edits, reactions, invites, friend events, pokes.
+`/activity` (`app/(app)/activity/page.tsx`): expenses, payments and merges across all tabs, by day. Not shown: edits, reactions, pokes.
+
+**Waiting for your reply** (`requests.tsx`) is at the top: friend requests and tab invites, each with **Accept** / **Join tab** and **Decline** (asks first for friend requests). More than four show the first three and **Show all**.
 
 ### Search (`/search`, `app/(app)/search/page.tsx`)
 **Search** in the bottom bar opens it with the keyboard up. Every word has to match; accents and capitals don't matter in names and settings.
@@ -193,7 +194,7 @@ Also: **Download my data**, **Clear saved data** and **Log out** (both ask first
 | `timezone` | `user.timezone` | IANA or null (UTC) |
 | `defaultCurrency` | `user.defaultCurrency` | code or null (USD) |
 | `onboarding` | `user_preference` | `{v, intent?, dismissedAt?}` |
-| Home sort | localStorage `tabit:homeSort` | `owing` / `recent` / `expenses` / `name` |
+| Tabs sort | localStorage `tabit:homeSort` | `owing` / `recent` / `expenses` / `name` |
 | Device setup asked | localStorage `tabit:deviceSetupSeen:<platform>` | — |
 | Voice language, auto-start | localStorage `speech_recognition_settings` | — |
 
@@ -202,7 +203,7 @@ Copy and deep links: `apps/workers/src/push-delivery.ts`. Payloads: `packages/mo
 
 | Type | Title (example) | Deep link |
 | --- | --- | --- |
-| friend_request | "Friend request from {name}" | `/friends` (redirects to Home with the requests open) |
+| friend_request | "Friend request from {name}" | `/friends` (redirects to Activity with the requests at the top) |
 | tab_invite | "{name} invited you to {tab}" | `/tabs` |
 | friend_request_accepted | "{name} accepted your friend request", or "{name} added you as a friend" from a link | `/tabs/{friendTabId}` |
 | tab_invite_accepted | "{name} joined {tab}" | `/tabs/{tabId}` |

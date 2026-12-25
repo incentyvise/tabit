@@ -163,7 +163,7 @@ export function FriendPanel({
   );
 }
 
-/** The same sums as Home, for one person. */
+/** The same sums as the Tabs page, for one person. */
 function useTogether(
   tabId: string,
   friend: TabPerson,

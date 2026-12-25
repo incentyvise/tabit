@@ -68,7 +68,7 @@ export function TabNotFound() {
       title="We can’t find this tab"
       action={
         <Button asChild size="lg">
-          <Link to="/tabs">Go to Home</Link>
+          <Link to="/tabs">Go to Tabs</Link>
         </Button>
       }
     >

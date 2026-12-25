@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
 import useInfiniteScroll from "react-infinite-scroll-hook";
@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { groupByDay } from "@/lib/activity-days";
 import { authClient } from "@/lib/auth-client";
 import type { ActivityItem } from "@/lib/domain-types";
-import { Link } from "@/lib/navigation";
+import { Link, useNavigate, useSearchParams } from "@/lib/navigation";
 import { activityQuery } from "@/lib/queries";
 import { ActivityRow } from "./activity-row";
+import { usePendingRequests, WaitingRequests } from "./requests";
 
 export function ActivityPage() {
   const { data: session } = authClient.useSession();
@@ -27,6 +28,22 @@ export function ActivityPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({ ...activityQuery(), enabled: !!userId });
+
+  const { requests, refresh: refreshRequests } = usePendingRequests();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // From a friend-request notification: the requests are at the top.
+  const wantsRequests = searchParams.has("requests");
+  useEffect(() => {
+    if (!wantsRequests) return;
+    // The kept list may be from before the request this is about.
+    void refreshRequests();
+    bodyRef.current?.scrollTo({ top: 0 });
+    void navigate("/activity", { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsRequests]);
 
   const days = useMemo(() => {
     const seen = new Set<string>();
@@ -52,6 +69,7 @@ export function ActivityPage() {
 
   return (
     <Screen
+      bodyRef={bodyRef}
       className="pb-6"
       header={
         <header className="flex min-h-[54px] shrink-0 items-center px-5">
@@ -59,6 +77,7 @@ export function ActivityPage() {
         </header>
       }
     >
+      <WaitingRequests requests={requests} />
       {isError && data && !isFetchNextPageError && (
         <div className="px-4 pt-1">
           <QueryErrorInline
@@ -75,7 +94,7 @@ export function ActivityPage() {
         />
       ) : !data ? (
         <RowsSkeleton className="mt-3" />
-      ) : days.length === 0 ? (
+      ) : days.length === 0 && requests.length > 0 ? null : days.length === 0 ? (
         <EmptyState
           icon={Activity}
           title="Nothing here yet"

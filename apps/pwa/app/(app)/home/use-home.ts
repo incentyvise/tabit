@@ -10,7 +10,7 @@ import {
 import { fxRatesQuery, friendsQuery, tabsQuery } from "@/lib/queries";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
 
-/** Everything Home shows: totals per person, and one list of tabs and friends. */
+/** Everything the Tabs page shows: totals per person, and one list of tabs and friends. */
 export function useHome() {
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id ?? "";
