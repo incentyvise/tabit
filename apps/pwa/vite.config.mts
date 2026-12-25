@@ -79,8 +79,8 @@ export default defineConfig({
         ],
         // Shown in Chrome's install dialog on Android.
         screenshots: [
-          { src: "/screenshots/tab.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "A tab with balances, a spending chart and recent expenses" },
-          { src: "/screenshots/add-expense.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "Adding an expense split three ways" },
+          { src: "/screenshots/tab.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "A tab with your balance and its expenses as messages" },
+          { src: "/screenshots/add-expense.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "Adding an expense split five ways" },
           { src: "/screenshots/settle-up.png", sizes: "780x1560", type: "image/png", form_factor: "narrow", label: "Recording a payment to settle up" },
         ],
       },
@@ -88,9 +88,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         globPatterns: [
           "**/*.{js,css,html}",
-          // Only the Latin Inter subsets; the rest are runtime-cached.
-          "assets/inter-latin-wght-normal-*.woff2",
-          "assets/inter-latin-ext-wght-normal-*.woff2",
+          // Only the Latin subsets; the rest are runtime-cached.
+          "assets/{figtree,gabarito}-latin-wght-normal-*.woff2",
+          "assets/{figtree,gabarito}-latin-ext-wght-normal-*.woff2",
         ],
       },
       includeAssets: [

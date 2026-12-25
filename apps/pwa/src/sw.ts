@@ -52,7 +52,7 @@ const denylist = [/^\/rpc(\/|$)/, /^\/api\//, /^\/healthz$/];
 const handler = createHandlerBoundToURL("/index.html");
 registerRoute(new NavigationRoute(handler, { allowlist, denylist }));
 
-// Inter is self-hosted. Latin subsets are precached; other unicode-range
+// Fonts are self-hosted. Latin subsets are precached; other unicode-range
 // subsets (Cyrillic, Greek, …) are fetched on demand and kept, since their
 // hashed filenames never change content.
 registerRoute(

@@ -161,7 +161,7 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
 - Competitor facts for the comparison tables are in `src/lib/competitors.ts`, each app with its sources and the date checked. Recheck every quarter.
 - Calculators: `/tools/{bill-split,rent-split,trip-expense}-calculator`. The maths is in `src/lib/calculators.ts`; the trip calculator uses the app's own `simplifyDebts` from `packages/shared`. Inputs stay in the browser, and a shared link carries them in the URL fragment, which isn't sent to the server or analytics.
 - App screenshots are in `src/assets/app/`, also used by the root README. Retake them when those screens change.
-- Sign-up links go to `app.tabit.in/signup?ref=…` (`signupUrl` in `src/lib/config.ts`): `landing-{nav,home,import,cta,blog}`, `alt-splitwise`, `alt-open-source`, `guide-{import,free-limit,pro-cost,how-splitwise,splitwise-safe,best-apps,split-rent,roommate-agreement}`, `compare-{tricount,venmo}-splitwise`, `mcp`, `calc-{bill,rent,trip}`. "Sign in" goes to `app.tabit.in`.
+- Sign-up links go to `app.tabit.in/signup?ref=…` (`signupUrl` in `src/lib/config.ts`): `landing-{nav,home,import,story,cta,blog}`, `alt-splitwise`, `alt-open-source`, `guide-{import,free-limit,pro-cost,how-splitwise,splitwise-safe,best-apps,split-rent,roommate-agreement}`, `compare-{tricount,venmo}-splitwise`, `mcp`, `calc-{bill,rent,trip}`. "Sign in" goes to `app.tabit.in`.
 
 ## 15. Analytics and observability
 - **Marketing site:** Rybbit script (when env is set). Visitors are not identified.

@@ -3,7 +3,7 @@ export const guideGroups = {
   splitwise: "Splitwise, explained",
   compare: "Choosing an app",
   splitting: "Splitting rent and bills",
-  tabit: "Using Tab It",
+  tabit: "Using Tab",
 } as const;
 
 export type GuideGroup = keyof typeof guideGroups;

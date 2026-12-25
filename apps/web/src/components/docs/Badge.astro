@@ -6,20 +6,20 @@ interface Props {
 
 const { method, status } = Astro.props;
 const methodTone: Record<string, string> = {
-  get: "bg-positive/15 text-positive",
-  post: "bg-brand/20 text-brand-text",
-  put: "bg-negative/15 text-negative",
-  delete: "bg-red-500/15 text-red-300",
+  get: "bg-positive-panel text-positive-label",
+  post: "bg-quiet text-quiet-foreground",
+  put: "bg-negative-panel text-negative-label",
+  delete: "bg-danger-panel text-danger-text",
 };
 const tone = method
-  ? (methodTone[method] ?? "bg-raised text-soft")
+  ? (methodTone[method] ?? "bg-secondary text-soft")
   : status?.startsWith("2")
-    ? "bg-positive/15 text-positive"
+    ? "bg-positive-panel text-positive-label"
     : status?.startsWith("3")
-      ? "bg-raised text-soft"
-      : "bg-negative/15 text-negative";
+      ? "bg-secondary text-soft"
+      : "bg-negative-panel text-negative-label";
 ---
 
-<span class:list={["inline-flex min-w-12 items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold", tone]}>
+<span class:list={["inline-flex min-w-12 items-center justify-center rounded-full px-2 py-0.5 font-mono text-xs font-bold", tone]}>
   {method ? method.toUpperCase() : status}
 </span>

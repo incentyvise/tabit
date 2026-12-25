@@ -1,0 +1,43 @@
+---
+import {
+  BedDouble, Bot, Braces, Download, FileText, HeartHandshake, Import, Plane, ReceiptText, Sparkles,
+} from "@lucide/astro";
+import type { NavIcon, NavItem } from "@/lib/nav";
+
+interface Props {
+  item: NavItem;
+  current: boolean;
+}
+
+const icons = {
+  features: Sparkles,
+  import: Import,
+  ai: Bot,
+  free: HeartHandshake,
+  export: Download,
+  api: Braces,
+  bill: ReceiptText,
+  rent: BedDouble,
+  trip: Plane,
+  document: FileText,
+} satisfies Record<NavIcon, unknown>;
+
+const { item, current } = Astro.props;
+const Icon = item.icon && icons[item.icon];
+---
+
+<a
+  href={item.href}
+  aria-current={current ? "page" : undefined}
+  class="group/link flex items-center gap-3.5 rounded-2xl px-3 py-2.5 -outline-offset-2 transition-colors hover:bg-white/5 aria-[current]:bg-white/10"
+>
+  {Icon && (
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-quiet text-quiet-foreground transition-colors group-hover/link:bg-primary group-hover/link:text-white">
+      <Icon class="size-[1.125rem]" aria-hidden="true" />
+    </span>
+  )}
+  <span class="min-w-0">
+    <span class="block text-[0.9375rem] font-semibold text-foreground">{item.label}</span>
+    {item.help && <span class="block text-sm text-muted-foreground">{item.help}</span>}
+  </span>
+</a>

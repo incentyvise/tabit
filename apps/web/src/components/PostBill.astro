@@ -9,16 +9,16 @@ interface Props {
 const { bill, class: className } = Astro.props;
 ---
 
-<figure class:list={["rounded-xl bg-ink p-6 text-soft", className]}>
-  <figcaption class="text-lg font-semibold text-text">{bill.title}</figcaption>
+<figure class:list={["rounded-4xl bg-background p-6 text-soft", className]}>
+  <figcaption class="text-lg font-semibold text-foreground">{bill.title}</figcaption>
   <dl class="mt-3">
     {bill.rows.map(({ label, value }) => (
       <div class="flex items-baseline justify-between gap-6 py-2">
         <dt>{label}</dt>
-        <dd class="shrink-0 text-text">{value}</dd>
+        <dd class="shrink-0 text-foreground">{value}</dd>
       </div>
     ))}
-    <div class="mt-3 flex items-end justify-between gap-6 border-t border-line pt-5 text-text">
+    <div class="mt-3 flex items-end justify-between gap-6 border-t border-border pt-5 text-foreground">
       <dt class="text-lg font-semibold">{bill.total.label}</dt>
       <dd class="display text-5xl">{bill.total.value}</dd>
     </div>

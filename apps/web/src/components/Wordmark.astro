@@ -1,6 +1,6 @@
 ---
 // The letters take the text colour.
-import { wordmark } from "@/lib/wordmark";
+import { wordmark } from "design/wordmark";
 
 interface Props {
   class?: string;
@@ -9,5 +9,5 @@ interface Props {
 
 <svg viewBox={wordmark.viewBox} class={Astro.props.class} aria-hidden="true">
   <path fill="currentColor" d={wordmark.letters} />
-  <path fill="var(--color-dot)" d={wordmark.dot} />
+  <path fill="var(--dot)" d={wordmark.dot} />
 </svg>

@@ -33,7 +33,7 @@ const sections = headings.filter(({ depth }) => depth === 2);
 ---
 
 <Base
-  title={`${title} | Tab It Blog`}
+  title={`${title} | Tab Blog`}
   description={description}
   path={path}
   image={image}
@@ -50,12 +50,12 @@ const sections = headings.filter(({ depth }) => depth === 2);
   })}
 >
   <article>
-    <header class="bg-brand text-white">
+    <header class="panel mt-2 bg-primary text-white sm:mt-4">
       <div class="wrap pt-6 pb-12 sm:pt-8 sm:pb-16">
         <Breadcrumbs onBrand items={[{ name: "Blog", path: "/blog" }, { name: title, path }]} />
         <div class="mt-10 grid gap-10 sm:mt-16 lg:grid-cols-[1fr_21rem] lg:items-end lg:gap-12">
           <div>
-            <h1 class="display max-w-4xl text-5xl text-white sm:text-7xl xl:text-[5.25rem]">{title}</h1>
+            <h1 class="display max-w-4xl text-4xl text-white sm:text-6xl">{title}</h1>
             <p class="mt-6 max-w-2xl text-lg leading-relaxed sm:text-xl sm:leading-relaxed">{description}</p>
             <div class="mt-8 flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <p>By {author}</p>
@@ -74,17 +74,17 @@ const sections = headings.filter(({ depth }) => depth === 2);
         <div class="prose">
           <Content components={{ GetStartedButton: GetStarted }} />
         </div>
-        <footer class="mt-12 border-t border-line pt-8 leading-relaxed">
+        <footer class="mt-12 border-t border-border pt-8 leading-relaxed">
           {author === site.creator.name && (
             <p>
-              <a class="link" href={site.creator.website}>{author}</a> makes Tab It, and also
+              <a class="link" href={site.creator.website}>{author}</a> makes Tab, and also
               {site.creator.otherProjects.map(({ name, url }, index) => (
                 <>{index > 0 && " and "}<a class="link" href={url}>{name}</a></>
               ))}.
             </p>
           )}
           {updated && (
-            <p class="mt-2 text-sm text-muted">
+            <p class="mt-2 text-sm text-muted-foreground">
               Last updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time>.
             </p>
           )}
@@ -95,7 +95,7 @@ const sections = headings.filter(({ depth }) => depth === 2);
 
   {more.length > 0 && (
     <section class="wrap pb-20 sm:pb-28">
-      <h2 class="display mb-8 text-4xl">More posts</h2>
+      <h2 class="display mb-8 text-3xl">More posts</h2>
       <PostList posts={more} />
     </section>
   )}

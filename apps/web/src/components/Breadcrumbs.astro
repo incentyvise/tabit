@@ -14,7 +14,7 @@ const trail = [{ name: "Home", path: "/" }, ...items];
 const json = JSON.stringify(breadcrumbSchema(trail)).replaceAll("<", "\\u003c");
 ---
 
-<nav aria-label="Breadcrumb" class:list={["text-sm font-medium", onBrand ? "text-white" : "text-muted"]}>
+<nav aria-label="Breadcrumb" class:list={["text-sm font-medium", onBrand ? "text-white" : "text-muted-foreground"]}>
   <ol class="flex min-w-0 items-center">
     {trail.map(({ name, path }, index) => {
       const last = index === trail.length - 1;
@@ -22,13 +22,13 @@ const json = JSON.stringify(breadcrumbSchema(trail)).replaceAll("<", "\\u003c");
         <li class:list={["flex items-center", last ? "min-w-0" : "shrink-0"]}>
           {index > 0 && <ChevronRight class="mx-1.5 size-4 shrink-0 opacity-70" aria-hidden="true" />}
           {last ? (
-            <span aria-current="page" class:list={["truncate", !onBrand && "text-text"]}>{name}</span>
+            <span aria-current="page" class:list={["truncate", !onBrand && "text-foreground"]}>{name}</span>
           ) : (
             <a
               href={path}
               class:list={[
                 "inline-flex min-h-11 items-center underline-offset-4 hover:underline",
-                onBrand ? "outline-white" : "hover:text-text",
+                onBrand ? "outline-white" : "hover:text-foreground",
               ]}
             >
               {name}

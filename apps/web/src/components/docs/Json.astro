@@ -14,6 +14,6 @@ const text = typeof code === "string" ? code : JSON.stringify(code, null, 2);
 ---
 
 <figure class="api-code min-w-0">
-  {title && <figcaption class="mb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{title}</figcaption>}
+  {title && <figcaption class="mb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</figcaption>}
   <Code code={text} lang={lang} theme="github-dark" wrap={false} />
 </figure>

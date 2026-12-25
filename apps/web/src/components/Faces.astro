@@ -1,0 +1,19 @@
+---
+// A loose cluster of faces, as on the app's welcome screen.
+import Face from "@/components/Face.astro";
+
+interface Props {
+  class?: string;
+}
+
+const spots = [
+  { person: "Mei", class: "left-0 top-[6%] w-[43%]" },
+  { person: "Alex", class: "right-[5%] top-0 w-[32%]" },
+  { person: "Sam", class: "bottom-[8%] right-[12%] w-[37%]" },
+  { person: "You", class: "bottom-0 left-[19%] w-[27%]" },
+] as const;
+---
+
+<div class:list={["relative aspect-[1.15]", Astro.props.class]} aria-hidden="true">
+  {spots.map((spot) => <Face person={spot.person} size={160} class={`absolute h-auto ring-4 ring-white/18 ${spot.class}`} />)}
+</div>

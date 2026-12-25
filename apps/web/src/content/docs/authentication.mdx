@@ -12,7 +12,7 @@ The API uses **OAuth 2.1**: authorization code with PKCE, dynamic client registr
 Authorization: Bearer <access token>
 ```
 
-Nobody enters a password into your app: the person signs in to Tab It, sees what your app asks for, and approves.
+Nobody enters a password into your app: the person signs in to Tab, sees what your app asks for, and approves.
 
 ## Discovery
 
@@ -69,7 +69,7 @@ url.search = new URLSearchParams({
 // Keep `verifier` and `state` (server-side session or secure storage), then redirect to `url`.
 ```
 
-After they approve, Tab It redirects to your `redirect_uri` with `code` and `state`. Check that `state` matches before you continue.
+After they approve, Tab redirects to your `redirect_uri` with `code` and `state`. Check that `state` matches before you continue.
 
 <Callout kind="warning" title="Ask only for what you need">
 The person sees every scope you list. An app that asks for `tabs:read` alone is easier to approve than one that also wants webhooks.
@@ -127,7 +127,7 @@ The change feed lists entries for tabs with `tabs:read`, and for expenses and se
 
 ## When a token stops working
 
-A `401` means the token is missing, expired, malformed, or **revoked**. Consent is checked on every request, so the moment the person removes your app in Tab It (Profile, Connected apps), every token and webhook it holds stops working.
+A `401` means the token is missing, expired, malformed, or **revoked**. Consent is checked on every request, so the moment the person removes your app in Tab (Profile, Connected apps), every token and webhook it holds stops working.
 
 | Situation | What you see | What to do |
 | --- | --- | --- |
@@ -138,4 +138,4 @@ A `401` means the token is missing, expired, malformed, or **revoked**. Consent 
 
 ## Self-hosting
 
-On your own Tab It, replace `https://api.tabit.in` with your API's address. The REST API is served together with the MCP server: setting `MCP_ENABLED=false` turns off both.
+If you host Tab yourself, replace `https://api.tabit.in` with your API's address. The REST API is served together with the MCP server: setting `MCP_ENABLED=false` turns off both.

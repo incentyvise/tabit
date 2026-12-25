@@ -1,24 +1,33 @@
 ---
+import Face from "@/components/Face.astro";
+
 const people = [
-  { name: "Alex Kim", match: "Alex", note: "Already on this tab" },
-  { name: "Mei Tanaka", match: "Placeholder", note: "Hasn't signed up" },
-  { name: "Sam Ortiz", match: "Placeholder", note: "Hasn't signed up" },
-];
+  { name: "Alex Kim", face: "Alex", match: "Alex", note: "Already on this tab" },
+  { name: "Mei Tanaka", initial: "M", match: "Placeholder", note: "Hasn't signed up" },
+  { name: "Sam Ortiz", initial: "S", match: "Placeholder", note: "Hasn't signed up" },
+] as const;
 ---
 
-<figure class="rounded-2xl bg-panel p-5 sm:p-7" aria-label="Example of importing a Splitwise export">
-  <p class="text-lg font-semibold text-text">Match people</p>
-  <p class="mt-1 text-sm text-muted">apartment_export.csv</p>
-  <dl class="mt-5">
-    {people.map(({ name, match, note }) => (
-      <div class="flex items-center justify-between gap-4 border-t border-line py-4">
-        <dt class="font-medium text-text">{name}</dt>
+<figure class="rounded-4xl bg-background p-5 sm:p-7" aria-label="Example of importing a Splitwise export">
+  <p class="display text-2xl text-foreground">Match people</p>
+  <p class="mt-1 text-sm text-muted-foreground">apartment_export.csv</p>
+  <dl class="mt-4 divide-y divide-white/8">
+    {people.map((person) => (
+      <div class="flex items-center gap-3 py-3.5">
+        {"face" in person ? (
+          <Face person={person.face} size={40} />
+        ) : (
+          <span class="grid size-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-[#5b6070] font-semibold text-soft" aria-hidden="true">
+            {person.initial}
+          </span>
+        )}
+        <dt class="flex-1 font-medium text-foreground">{person.name}</dt>
         <dd class="text-right">
-          <span class="block font-medium text-brand-text">{match}</span>
-          <span class="block text-sm text-muted">{note}</span>
+          <span class="block font-medium text-link">{person.match}</span>
+          <span class="block text-sm text-muted-foreground">{person.note}</span>
         </dd>
       </div>
     ))}
   </dl>
-  <p class="border-t border-line pt-5 font-semibold text-positive">214 expenses ready to import</p>
+  <p class="mt-3 rounded-full bg-positive-panel px-5 py-3 font-semibold text-positive-label">214 expenses ready to import</p>
 </figure>

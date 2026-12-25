@@ -1,0 +1,42 @@
+---
+const picks = [
+  {
+    app: "Tricount",
+    when: "Pick it for a trip",
+    text: "It converts currencies, imports Splitwise groups and has iPhone and Android apps. For a shared home, you add each month's bills by hand.",
+    link: { href: "/compare/tricount-vs-splitwise", label: "Tricount vs Splitwise" },
+  },
+  {
+    app: "Spliit",
+    when: "Pick it if nobody wants an account",
+    text: "Send a link and anyone can add expenses. It can't import from Splitwise, and repeating bills are still in beta.",
+    link: { href: "/open-source-splitwise-alternative", label: "Open source apps compared" },
+  },
+  {
+    app: "Tab",
+    when: "Pick it for bills all year",
+    text: "Rent adds itself, one-on-one and group tabs keep a running balance, and your Splitwise history comes with you. Everyone who adds expenses needs an account.",
+    link: { href: "/splitwise-alternative", label: "All six alternatives" },
+  },
+];
+---
+
+<section id="other-apps" class="wrap py-20 sm:py-28">
+  <h2 class="display max-w-3xl text-4xl sm:text-5xl">Why not Tricount or Spliit?</h2>
+  <p class="mt-5 max-w-2xl text-lg leading-relaxed">
+    They're good, and they're free with no ads or daily limit too. It depends on what you're splitting.
+  </p>
+  <div class="mt-10 grid gap-3 lg:grid-cols-3">
+    {picks.map(({ app, when, text, link }) => {
+      const ours = app === "Tab";
+      return (
+        <div class:list={["flex flex-col items-start rounded-[2rem] p-6 sm:p-8", ours ? "bg-primary text-white" : "bg-card"]}>
+          <p class:list={["font-semibold", ours ? "text-primary-label" : "text-muted-foreground"]}>{app}</p>
+          <h3 class:list={["display mt-1 text-2xl", !ours && "text-foreground"]}>{when}</h3>
+          <p class="mt-4 mb-6 leading-relaxed">{text}</p>
+          <a class:list={["link mt-auto font-semibold", ours && "decoration-white"]} href={link.href}>{link.label}</a>
+        </div>
+      );
+    })}
+  </div>
+</section>

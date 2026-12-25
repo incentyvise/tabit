@@ -152,7 +152,7 @@ function EditExpense({
             />
           </label>
           <div className="mt-3 text-[15px] font-semibold text-soft">Amount</div>
-          <div className="mt-1.5 flex h-14 items-center rounded-2xl border border-[#3a3e47] bg-field pl-4 pr-1.5 focus-within:border-link">
+          <div className="mt-1.5 flex h-14 items-center rounded-2xl border border-field-border bg-field pl-4 pr-1.5 focus-within:border-link">
             <AmountInput editor={editor} className="flex-1 text-[28px]" />
             <CurrencyButton editor={editor} />
           </div>

@@ -12,6 +12,10 @@ Run all of these from the repo root. Open the PR only when every one passes:
 
 Fix failures first. If one can't be fixed or run, say so in the PR description. Run them again before pushing more changes to an open PR.
 
+## Design
+
+The app, website and admin share `packages/design`: colours, fonts, corner radius, button styles, faces and the logo. Change those there, and use its names (`bg-card`, `text-soft`) instead of hex values.
+
 ## Dev database
 
 All branches share one local dev database: `postgresql://tabit@localhost:55432/tabit`, stored in `~/.tabit-dev`. Start it with `.claude/skills/run-local/scripts/db.sh`, or run the whole app with the `run-local` skill. Don't create another Postgres, and never wipe or reset this one. A branch with new migrations gets its own copy from the same script. Database tests use `tabit_test`, not `tabit`.
