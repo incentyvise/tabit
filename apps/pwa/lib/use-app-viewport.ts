@@ -6,6 +6,12 @@ const MIN_KEYBOARD_HEIGHT = 150;
 /** Focus is briefly lost when moving between fields or tapping a button. */
 const BLUR_DELAY_MS = 300;
 
+/**
+ * iOS sends its last event before the keyboard and Safari's bar are in their
+ * final place, so the size is read again for as long as the keyboard is up.
+ */
+const REMEASURE_MS = 200;
+
 let keyboardOpen = false;
 const listeners = new Set<() => void>();
 
@@ -20,6 +26,11 @@ function isTextFieldFocused(): boolean {
   return !!document.activeElement?.matches(
     "input, textarea, [contenteditable]:not([contenteditable='false'])",
   );
+}
+
+/** The app just got shorter: keep the field being typed in above the buttons. */
+function showFocusedField() {
+  document.activeElement?.scrollIntoView({ block: "nearest" });
 }
 
 /**
@@ -38,19 +49,35 @@ export function useAppViewport(): void {
     let width = 0;
     let fullHeight = 0;
     let blurTimer: number | undefined;
+    let measureTimer: number | undefined;
+    let applied = "";
+
+    const cancelBlur = () => {
+      window.clearTimeout(blurTimer);
+      blurTimer = undefined;
+    };
 
     const apply = (open: boolean) => {
+      const next = open ? `${viewport.height} ${viewport.offsetTop}` : "";
+      if (next === applied) return;
+      const resized = open && next.split(" ")[0] !== applied.split(" ")[0];
+      applied = next;
       setKeyboardOpen(open);
+      window.clearInterval(measureTimer);
       if (open) {
+        measureTimer = window.setInterval(update, REMEASURE_MS);
         root.style.setProperty("--app-height", `${viewport.height}px`);
         root.style.setProperty("--app-top", `${viewport.offsetTop}px`);
+        // After React has taken away what doesn't fit next to a keyboard.
+        if (resized && isTextFieldFocused()) requestAnimationFrame(showFocusedField);
       } else {
         root.style.removeProperty("--app-height");
         root.style.removeProperty("--app-top");
       }
     };
 
-    const update = () => {
+    function update() {
+      if (!viewport) return;
       // Undo pinch-zoom, which also shrinks the visual viewport.
       const currentWidth = Math.round(viewport.width * viewport.scale);
       const height = viewport.height * viewport.scale;
@@ -61,13 +88,21 @@ export function useAppViewport(): void {
       }
       fullHeight = Math.max(fullHeight, height);
 
-      window.clearTimeout(blurTimer);
       // Zoomed in, the page has to stay put for panning to work.
       if (fullHeight - height < MIN_KEYBOARD_HEIGHT || viewport.scale > 1.05) {
+        cancelBlur();
         apply(false);
-      } else if (isTextFieldFocused()) apply(true);
-      else blurTimer = window.setTimeout(() => apply(false), BLUR_DELAY_MS);
-    };
+      } else if (isTextFieldFocused()) {
+        cancelBlur();
+        apply(true);
+      } else {
+        // Asked again while waiting, it keeps the first deadline.
+        blurTimer ??= window.setTimeout(() => {
+          blurTimer = undefined;
+          apply(false);
+        }, BLUR_DELAY_MS);
+      }
+    }
 
     update();
     viewport.addEventListener("resize", update);
@@ -75,7 +110,7 @@ export function useAppViewport(): void {
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", update);
     return () => {
-      window.clearTimeout(blurTimer);
+      cancelBlur();
       apply(false);
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);

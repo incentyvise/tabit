@@ -211,7 +211,7 @@ function AddExpense({ userId }: { userId: string }) {
     <button
       type="button"
       onClick={picker.show}
-      className="mt-1 flex min-h-[58px] w-full items-center gap-3 rounded-[20px] bg-card py-1.5 pl-3.5 pr-3 text-left focus-visible:outline-2 focus-visible:outline-link"
+      className="mt-1 flex min-h-[58px] w-full short:mt-0 short:min-h-[50px] short:py-1 items-center gap-3 rounded-[20px] bg-card py-1.5 pl-3.5 pr-3 text-left focus-visible:outline-2 focus-visible:outline-link"
     >
       {view.tab && (
         <FaceGroup

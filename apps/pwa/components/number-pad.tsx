@@ -47,7 +47,7 @@ export function NumberPad({
           aria-label={key === "del" ? "Delete" : key === "." ? "Decimal point" : key}
           disabled={key === "." && decimals === 0}
           onClick={() => onChange(pressKey(value, key, decimals))}
-          className="grid h-12 touch-manipulation place-items-center rounded-2xl font-display text-[25px] font-medium transition-colors active:bg-white/12 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link disabled:invisible"
+          className="grid h-12 touch-manipulation place-items-center rounded-2xl font-display text-[25px] font-medium transition-colors short:h-11 active:bg-white/12 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link disabled:invisible"
         >
           {key === "del" ? <Delete size={24} /> : key}
         </button>

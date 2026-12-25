@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, ChevronDown, CircleAlert, Undo2, UserRound } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { CurrencyPicker } from "@/components/currency-picker";
@@ -86,6 +86,8 @@ export function PaymentForm({
   /** Null until something is changed, so fresh balances still update the amount. */
   const [edits, setEdits] = useState<PaymentValues | null>(restored);
   const values = edits ?? initial;
+  /** What was typed before a currency without cents cut it short. */
+  const cut = useRef<{ typed: string; shown: string } | null>(null);
   const [typed, setTyped] = useState(!!restored);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +130,7 @@ export function PaymentForm({
 
   function update(patch: Partial<PaymentValues>) {
     setError(null);
+    if (patch.amount !== undefined) cut.current = null;
     setEdits({ ...values, ...patch });
   }
 
@@ -333,7 +336,10 @@ export function PaymentForm({
         notes={{ [tabCurrency]: "this tab’s currency" }}
         onChange={(currency) => {
           setTyped(true);
-          update({ currency, amount: fitAmount(values.amount, currency) });
+          const typed = cut.current?.shown === values.amount ? cut.current.typed : values.amount;
+          const shown = fitAmount(typed, currency);
+          update({ currency, amount: shown });
+          cut.current = { typed, shown };
         }}
       />
     </>

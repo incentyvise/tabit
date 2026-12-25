@@ -185,6 +185,12 @@ test("a kept expense from another tab brings only what was typed", () => {
   expect(screen.getByRole("button", { name: /Currency: USD/ })).toBeTruthy();
 });
 
+test("a kept expense from another tab stays in the foreign currency it was paid in", () => {
+  keep({ tabId: "t2", foreign: true, values: { currency: "JPY" } });
+  render(form());
+  expect(screen.getByRole("button", { name: /Currency: JPY/ })).toBeTruthy();
+});
+
 test("exact amounts in another currency are saved in the tab's, adding up to its total", async () => {
   keep({
     values: { currency: "EUR" },

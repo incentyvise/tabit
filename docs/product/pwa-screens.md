@@ -109,7 +109,7 @@ The same form: an unknown email creates an account, a known one signs in.
 `app/(app)/home/page.tsx`, `lib/home-balances.ts`
 
 Friends and groups in one list.
-1. **Balance panels** (`balance-panels.tsx`): what you're owed and by whom, and what you owe and to whom, side by side. Added up per person over all shared tabs and converted to your currency. More people than fit become "+3", which opens **Everyone** (`everyone-sheet.tsx`): "6 owe you" / "You owe 5".
+1. **Balance panels** (`balance-panels.tsx`): what you're owed and by whom (green), and what you owe and to whom (amber), one above the other. Added up per person over all shared tabs and converted to your currency. More people than fit become "+3", which opens **Everyone** (`everyone-sheet.tsx`): "6 owe you" / "You owe 5".
 2. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
 3. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
 4. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.

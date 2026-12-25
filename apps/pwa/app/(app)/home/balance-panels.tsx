@@ -36,7 +36,7 @@ export function BalancePanels({
 }) {
   if (pending) {
     return (
-      <Panel>
+      <Panel tone="neutral">
         {header}
         <TotalsSkeleton />
       </Panel>
@@ -45,7 +45,7 @@ export function BalancePanels({
   const { owed, owe } = totals;
   return (
     <div className="shrink-0">
-      <Panel>
+      <Panel tone={owed.length > 0 ? "positive" : "brand"}>
         {header}
         {owed.length > 0 ? (
           <Side
@@ -90,9 +90,24 @@ export function BalancePanels({
   );
 }
 
-export function Panel({ children }: { children: ReactNode }) {
+const PANEL_TONES = {
+  brand: "bg-primary",
+  positive: "bg-positive-panel",
+  neutral: "bg-card",
+};
+
+/** Green only when someone owes you; neutral while that isn't known yet. */
+export function Panel({
+  children,
+  tone = "brand",
+}: {
+  children: ReactNode;
+  tone?: keyof typeof PANEL_TONES;
+}) {
   return (
-    <section className="shrink-0 rounded-[32px] bg-primary px-[18px] pb-4 pt-1">{children}</section>
+    <section className={cn("shrink-0 rounded-[32px] px-[18px] pb-4 pt-1", PANEL_TONES[tone])}>
+      {children}
+    </section>
   );
 }
 
@@ -126,15 +141,21 @@ function Side({
   const restTotal = rest.reduce((sum, p) => sum + p.amount, 0);
   const text = formatAmount(total, currency);
   const [min, range, row] = owing ? [36, 10, "h-12"] : [38, 10, "h-[54px]"];
-  const sub = cn("text-[13px]", owing ? "text-negative-label" : "text-[#eceeff]");
+  const sub = cn("text-[13px]", owing ? "text-negative-label" : "text-positive-label");
 
   return (
     <div className="flex items-end">
       <div className="min-w-[120px] shrink-0 self-center pr-2">
-        <p className={owing ? "text-negative-label" : "text-[#e6e8ff]"}>
+        <p className={owing ? "text-negative-label" : "text-positive-label"}>
           {label}
         </p>
-        <h2 className={cn("font-display font-semibold leading-tight", totalSize(text))}>
+        <h2
+          className={cn(
+            "font-display font-semibold leading-tight",
+            owing ? "text-negative-text" : "text-positive-text",
+            totalSize(text),
+          )}
+        >
           {text}
         </h2>
       </div>
@@ -172,7 +193,7 @@ function Side({
               <span
                 className={cn(
                   "grid size-[46px] place-items-center rounded-full font-display text-lg font-semibold",
-                  owing ? "bg-negative-label/16" : "bg-white/18",
+                  owing ? "bg-negative-label/16" : "bg-positive-label/16",
                 )}
               >
                 +{rest.length}

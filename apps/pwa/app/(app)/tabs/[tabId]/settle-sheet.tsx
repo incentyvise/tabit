@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Face } from "@/components/face";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { formatAmount } from "@/lib/format-amount";
 import { Link } from "@/lib/navigation";
-import { friendsQuery } from "@/lib/queries";
+import { balancesQuery, friendsQuery } from "@/lib/queries";
 import type { DebtRow } from "@/lib/tab-debts";
 import type { TabView } from "./use-tab";
 
@@ -35,11 +35,17 @@ function Payments({ view, mine, others }: Omit<SheetProps, "sheet">) {
   const { tab, currency, userId } = view;
   const tabId = tab?.id ?? "";
   const { data: friends } = useQuery(friendsQuery());
-  /** Marked as paid while this is open; they'd vanish from the balances. */
-  const [paid, setPaid] = useState<Array<{ row: DebtRow; settlementId: string }>>([]);
+  const queryClient = useQueryClient();
+  const { dataUpdatedAt } = useQuery(balancesQuery(tabId));
+  /**
+   * Marked as paid while this is open; they'd vanish from the balances. `asOf` is
+   * when the balances were from: until newer ones are in, they still have the debt.
+   */
+  const [paid, setPaid] = useState<Array<{ row: DebtRow; settlementId: string; asOf: number }>>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const isPaid = (r: DebtRow) => paid.some((p) => rowKey(p.row) === rowKey(r));
+  const isPaid = (r: DebtRow) =>
+    paid.some((p) => p.asOf >= dataUpdatedAt && rowKey(p.row) === rowKey(r));
   const openMine = mine.filter((r) => !isPaid(r));
   const openOthers = others.filter((r) => !isPaid(r));
   const collect = sum(openMine.filter((r) => r.to.userId === userId));
@@ -57,7 +63,8 @@ function Payments({ view, mine, others }: Omit<SheetProps, "sheet">) {
     });
     setBusy(null);
     if (result.success) {
-      setPaid((p) => [...p, { row, settlementId: result.settlementId }]);
+      const asOf = queryClient.getQueryState(balancesQuery(tabId).queryKey)?.dataUpdatedAt ?? 0;
+      setPaid((p) => [...p, { row, settlementId: result.settlementId, asOf }]);
     } else {
       toast.error(result.error ?? "Couldn’t record the payment");
     }

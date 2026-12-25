@@ -92,7 +92,7 @@ export function HomePage() {
       ) : home.loading ? (
         <Screen
           header={
-            <Panel>
+            <Panel tone="neutral">
               {header}
               <TotalsSkeleton />
             </Panel>

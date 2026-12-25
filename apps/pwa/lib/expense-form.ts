@@ -81,6 +81,8 @@ export type SavedExpenseForm = {
   split: SplitConfig | null;
   repeat: Repeat | null;
   tabId: string;
+  /** Paid in another currency than the tab's, so it means the same in any tab. */
+  foreign?: boolean;
 };
 
 /** The kept form, minus anyone who has left the tab since. */

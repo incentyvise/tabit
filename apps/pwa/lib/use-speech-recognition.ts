@@ -23,6 +23,8 @@ export function useSpeechRecognition(options?: {
   const recognitionRef = useRef<InstanceType<
     NonNullable<typeof SpeechRecognition>
   > | null>(null);
+  /** Asking for the microphone takes a while; this tells a start that was given up on. */
+  const startId = useRef(0);
   const onResultRef = useRef(options?.onResult);
   const onErrorRef = useRef(options?.onError);
   const langRef = useRef(options?.lang ?? "en-US");
@@ -35,6 +37,15 @@ export function useSpeechRecognition(options?: {
     setIsSupported(!!getSpeechRecognition());
   }, []);
 
+  /** Stops at once and drops whatever is still being heard. */
+  const cancel = useCallback(() => {
+    startId.current++;
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    recognition?.abort();
+    setIsListening(false);
+  }, []);
+
   const start = useCallback(() => {
     const SpeechRecognitionClass = getSpeechRecognition();
     if (!SpeechRecognitionClass) {
@@ -45,18 +56,30 @@ export function useSpeechRecognition(options?: {
     }
 
     setError(null);
+    cancel();
+    const id = startId.current;
 
     const startRecognition = () => {
+      if (id !== startId.current) return;
       try {
         const recognition = new SpeechRecognitionClass();
         recognition.continuous = true;
         recognition.interimResults = true;
         recognition.lang = langRef.current;
 
-        recognition.onstart = () => setIsListening(true);
-        recognition.onend = () => setIsListening(false);
+        const isCurrent = () => recognitionRef.current === recognition;
+
+        recognition.onstart = () => {
+          if (isCurrent()) setIsListening(true);
+        };
+        recognition.onend = () => {
+          if (!isCurrent()) return;
+          recognitionRef.current = null;
+          setIsListening(false);
+        };
 
         recognition.onresult = (event: SpeechRecognitionEvent) => {
+          if (!isCurrent()) return;
           let transcript = "";
           for (let i = 0; i < event.results.length; i++) {
             transcript += event.results[i][0].transcript;
@@ -67,6 +90,7 @@ export function useSpeechRecognition(options?: {
         };
 
         recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+          if (!isCurrent()) return;
           if (event.error === "not-allowed") {
             setError("Microphone access denied");
             onErrorRef.current?.("Microphone access denied");
@@ -85,9 +109,10 @@ export function useSpeechRecognition(options?: {
           setIsListening(false);
         };
 
-        recognition.start();
         recognitionRef.current = recognition;
+        recognition.start();
       } catch (err) {
+        recognitionRef.current = null;
         const msg = err instanceof Error ? err.message : String(err);
         setError(msg);
         onErrorRef.current?.(msg);
@@ -112,13 +137,12 @@ export function useSpeechRecognition(options?: {
     } else {
       startRecognition();
     }
-  }, []);
+  }, [cancel]);
 
+  /** The last words still come in after this. */
   const stop = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      recognitionRef.current = null;
-    }
+    startId.current++;
+    recognitionRef.current?.stop();
     setIsListening(false);
   }, []);
 
@@ -132,12 +156,12 @@ export function useSpeechRecognition(options?: {
 
   useEffect(() => {
     return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-        recognitionRef.current = null;
-      }
+      startId.current++;
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      recognition?.abort();
     };
   }, []);
 
-  return { isListening, isSupported, error, start, stop, toggle };
+  return { isListening, isSupported, error, start, stop, cancel, toggle };
 }

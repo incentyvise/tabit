@@ -49,8 +49,10 @@ function restore(key: string, view: TabView): ExpenseEdits | null {
     description: values.description,
     date: values.expenseDate,
   };
-  // From another tab: its people and currency mean nothing here.
-  if (saved.tabId !== view.tab?.id) return blank(view, basics);
+  // From another tab: its people mean nothing here, and neither does its own currency.
+  if (saved.tabId !== view.tab?.id) {
+    return blank(view, { ...basics, currency: saved.foreign ? values.currency : undefined });
+  }
   return {
     ...basics,
     currency: values.currency,
@@ -126,6 +128,7 @@ function ExpenseForm({
     draftKey,
     {
       tabId: view.tab!.id,
+      foreign: edits.currency !== view.currency,
       values: {
         amount: edits.amount,
         currency: edits.currency,
@@ -156,9 +159,11 @@ function ExpenseForm({
     <>
       <Screen
         header={header}
-        className="flex flex-col"
+        // Fades out at the bottom, so a big group reads as "scroll for more".
+        className="flex flex-col pb-4 [mask-image:linear-gradient(to_top,transparent,black_1rem)]"
         footer={
           <>
+            <AmountNote editor={editor} className="px-5 pb-1.5 short:pb-0" />
             {!keyboardOpen && (
               <NumberPad
                 value={edits.amount}
@@ -180,7 +185,8 @@ function ExpenseForm({
         }
       >
         <div className="px-4">
-          {tabRow}
+          {/* Next to a keyboard there is only room for the expense itself. */}
+          {!keyboardOpen && tabRow}
           {onStartOver && (
             <Notice
               icon={Undo2}
@@ -194,7 +200,7 @@ function ExpenseForm({
             />
           )}
         </div>
-        <div className="relative px-5 pb-2 pt-3 text-center">
+        <div className="relative px-5 pb-2 pt-3 text-center short:pt-1.5">
           <div role="status" aria-label="Amount" className="flex min-h-[57px] items-center justify-center px-14">
             <AmountDisplay
               value={edits.amount}
@@ -221,8 +227,7 @@ function ExpenseForm({
           />
         </div>
         <DetailChips editor={editor} />
-        <FacePicker editor={editor} />
-        <AmountNote editor={editor} className="min-h-7 px-5 pb-2" />
+        <FacePicker editor={editor} size={52} className="pb-0 pt-2" />
       </Screen>
       <ExpenseSheets editor={editor} repeat />
     </>

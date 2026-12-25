@@ -106,7 +106,8 @@ export function WriteExpense({
     answered?: { parsed: AiParsedExpense[]; answers: Record<string, string> },
   ) {
     if (loading) return;
-    if (isListening) speech.stop();
+    // What is on screen is what gets read.
+    speech.cancel();
     const id = ++latest.current;
     setLoading(true);
     setError(null);
@@ -257,6 +258,8 @@ export function WriteExpense({
           }
           value={text}
           onChange={(e) => {
+            // The next word heard would put back what was there before.
+            speech.cancel();
             setText(e.target.value);
             setError(null);
           }}
@@ -282,7 +285,8 @@ export function WriteExpense({
           onClick={() => {
             vibrate(50);
             setError(null);
-            voiceBase.current = text.trim();
+            // Not when stopping: the last words still come in, on top of this.
+            if (!isListening) voiceBase.current = text.trim();
             speech.toggle();
           }}
           className={cn(

@@ -4,7 +4,7 @@ import { useHome } from "@/app/(app)/home/use-home";
 import { FaceGroup } from "@/components/face";
 import { RowsSkeleton } from "@/components/page-skeletons";
 import { QueryErrorCard } from "@/components/query-error";
-import { Row } from "@/components/rows";
+import { Row, SignedAmount } from "@/components/rows";
 import { PageSheet, type SheetControl } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +57,14 @@ export function TabPickerList({ value, onPick, onNew }: TabPickerProps) {
                   : `${item.people.length + 1} people`
             }
             aria-pressed={item.id === value}
-            right={item.id === value && <Check size={20} className="shrink-0 text-link" />}
+            right={
+              <>
+                {item.expenseCount > 0 && (
+                  <SignedAmount amount={item.balance} currency={item.currency} />
+                )}
+                {item.id === value && <Check size={20} className="shrink-0 text-link" />}
+              </>
+            }
             onClick={() => onPick(item.id)}
           />
         ))}

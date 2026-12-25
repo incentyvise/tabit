@@ -1,6 +1,6 @@
 ---
 name: run-local
-description: Run the Tab It API and PWA locally without Doppler (throwaway Postgres, seeded user and tabs) to check a PWA change in the browser. Use when asked to run, start, screenshot or visually check the app.
+description: Run the Tab It API and PWA locally without Doppler (the shared dev database, with test users and tabs) to check a PWA change in the browser. Use when asked to run, start, screenshot or visually check the app, or when anything needs a dev database.
 ---
 
 # Run Tab It locally
@@ -11,12 +11,31 @@ everything by hand. Needs Homebrew `postgresql` (initdb, pg_ctl, psql) and
 
 ```bash
 S=.claude/skills/run-local/scripts
-$S/start.sh          # Postgres :55432, migrations, API :3001, PWA :3003
-$S/seed.sh           # alex@example.test + "Goa trip" and "Flat" tabs; prints tab ids
-$S/stop.sh           # always run when done (--wipe also deletes the database)
+$S/start.sh          # database :55432, migrations, API :3001, PWA :3003
+$S/seed.sh           # a year of data for alex@example.test (adds only what is missing)
+$S/stop.sh           # always run when done; the database keeps running
+$S/db.sh             # only the database: starts it, migrates, prints DATABASE_URL
 ```
 
-State and logs live in `$TMPDIR/tabit-local` (`api.log`, `pwa.log`, `pg.log`).
+Logs live in `$TMPDIR/tabit-local` (`api.log`, `pwa.log`).
+
+## The dev database
+
+Every branch and worktree uses the same one: `postgresql://tabit@localhost:55432/tabit`,
+stored in `~/.tabit-dev`. Don't start another Postgres or wipe this one. Data
+stays between branches, so add what you need and leave the rest alone.
+
+- **A branch with new migrations** (files in `packages/db/drizzle` that aren't on
+  `main`) gets its own copy, `tabit_branch_<branch>_<hash>`, because they would break the
+  other branches. The scripts do this by themselves; `db.sh` prints the address.
+  Once merged, `main` migrates the shared one. Delete the copy before the branch
+  goes: `stop.sh --drop-copy`.
+- **Database tests** use `tabit_test` on the same server
+  (`TEST_DATABASE_URL=postgresql://tabit@localhost:55432/tabit_test`), never `tabit`.
+- **Test data** comes from `seed.mjs`: about 25 people, group and one-to-one tabs in
+  several currencies, payments, reactions, edits, repeating expenses and waiting
+  requests. It uses the real API, so extend it there when a feature needs data.
+- `pnpm db:push` and `db:migrate` go through Doppler, so not to this database.
 
 ## Sign in the browser
 
@@ -38,8 +57,8 @@ await fetch('/api/auth/sign-in/email-otp', {method:'POST',
   body: JSON.stringify({email:'alex@example.test', otp:'<code>'})})
 ```
 
-Then reload. Run `seed.sh` first so the profile is complete; otherwise the app
-sends you to onboarding.
+Then reload. `alex@example.test` has a complete profile and tabs; a new email
+goes through onboarding.
 
 ## Gotchas
 

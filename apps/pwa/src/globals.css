@@ -4,6 +4,8 @@
 
 /* The app is always dark (class on <html> in index.html). */
 @custom-variant dark (&:is(.dark *));
+/* A phone browser with its bars showing, or a small phone. */
+@custom-variant short (@media (max-height: 780px));
 
 @theme inline {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
@@ -172,6 +174,20 @@ body,
 /* The keyboard covers the home indicator. */
 html[data-keyboard] {
   --safe-bottom: 0px;
+}
+
+/* Nothing black between the app and Safari's floating bar over the keyboard. */
+html[data-keyboard] .app-shell::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 100dvh;
+  background-color: var(--background);
+}
+
+/* Room around the field when it's scrolled into view for typing. */
+html[data-keyboard] :is(input, textarea) {
+  scroll-margin-block: 12px;
 }
 
 /* Results need the room more than the bar does while typing. */
