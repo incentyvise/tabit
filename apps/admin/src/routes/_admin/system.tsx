@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { orpc } from "@/lib/orpc";
-import { fmtDateTime, fmtDuration, fmtNumber } from "@/lib/format";
+import { fmtAgo, fmtDateTime, fmtDuration, fmtNumber } from "@/lib/format";
 import {
   DataTable,
   ErrorState,
@@ -44,7 +44,9 @@ function SystemPage() {
   if (query.isError) return <ErrorState error={query.error} />;
   if (!query.data) return <LoadingBlock rows={4} />;
 
-  const { api, database: db, queue } = query.data;
+  const { api, database: db, queue, background } = query.data;
+  const stoppedWorkers = background.workers.filter((w) => !w.running).map((w) => w.name);
+  const failingJobs = background.jobs.filter((j) => j.lastError !== null).map((j) => j.name);
 
   return (
     <>
@@ -58,7 +60,7 @@ function SystemPage() {
         }
       />
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <HealthCard name="API" ok detail={`Up ${fmtDuration(api.uptimeSeconds)} · ${api.nodeVersion}`} />
           <HealthCard
             name="Postgres"
@@ -70,7 +72,53 @@ function SystemPage() {
             ok={queue.ok}
             detail={queue.ok ? `${queue.latencyMs}ms check` : queue.error}
           />
+          <HealthCard
+            name="Background jobs"
+            ok={background.mode === "off" ? null : background.ok}
+            detail={
+              background.mode === "off"
+                ? "Off (BACKGROUND_JOBS=off)"
+                : stoppedWorkers.length > 0
+                  ? `Stopped: ${stoppedWorkers.join(", ")}`
+                  : failingJobs.length > 0
+                    ? `Last run failed: ${failingJobs.join(", ")}`
+                    : `${background.workers.length} consumers running${background.mode === "queues" ? " · crons off" : ""}`
+            }
+          />
         </div>
+
+        {background.jobs.length > 0 && (
+          <Section title="Scheduled jobs" bodyClassName="p-0">
+            <DataTable
+              rows={background.jobs}
+              rowKey={(j) => j.name}
+              columns={[
+                { key: "name", header: "Job", cell: (j) => <Mono className="text-foreground">{j.name}</Mono> },
+                { key: "schedule", header: "Schedule", cell: (j) => <Mono>{j.schedule}</Mono> },
+                {
+                  key: "last",
+                  header: "Last run",
+                  cell: (j) => (j.lastRunAt ? fmtAgo(j.lastRunAt) : "Not yet"),
+                  className: "whitespace-nowrap",
+                },
+                {
+                  key: "status",
+                  header: "Status",
+                  cell: (j) =>
+                    j.lastError ? (
+                      <span className="text-destructive" title={j.lastError}>
+                        Failed {j.lastErrorAt ? fmtAgo(j.lastErrorAt) : ""}
+                      </span>
+                    ) : j.lastOkAt ? (
+                      "OK"
+                    ) : (
+                      "—"
+                    ),
+                },
+              ]}
+            />
+          </Section>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Section title="API process">

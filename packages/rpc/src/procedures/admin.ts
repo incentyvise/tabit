@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
 import { webhookService } from "services";
-import { getKvPool, getNotificationsQueue } from "queue";
+import { getBackgroundStatus, getKvPool, getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
 
 const API_STARTED_AT = new Date();
@@ -254,6 +254,7 @@ export const adminProcedures = {
       },
       database,
       queue,
+      background: getBackgroundStatus(),
     };
   }),
 };

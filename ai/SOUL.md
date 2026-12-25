@@ -54,7 +54,7 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 ### Monorepo Structure
 
 - `apps/web` — Astro static website (port 3000), hosted on Cloudflare Workers; built by `pnpm build:web`, not `pnpm build`. See `apps/web/README.md`
-- `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, Socket.IO realtime
+- `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, realtime over the oRPC `realtime.subscribe` SSE stream from the api
 - `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/rpc/*`, `GET /health`
 - `packages/db` — Drizzle ORM schema, client, migrations (PostgreSQL)
 - `packages/models` — Shared Zod schemas and TypeScript types
@@ -68,7 +68,7 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 ### Key Architectural Patterns
 
-**PWA dev proxy**: Vite proxies `/api/auth` and `/rpc` to `api:3001`. Client uses `VITE_API_URL` (production: `https://api.tabit.in`) and `VITE_REALTIME_URL` (`https://wrk.tabit.in`). The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
+**PWA dev proxy**: Vite proxies `/api/auth` and `/rpc` to `api:3001`. Client uses `VITE_API_URL` (production: `https://api.tabit.in`) for oRPC, auth and the realtime stream. The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
 
 **Auth**: Better Auth at `/api/auth/*` on the API. Sessions are 1 year. PWA uses `better-auth/react` via `apps/pwa/lib/auth-client.ts` with `credentials: 'include'`.
 

@@ -14,6 +14,7 @@ import { mountExport } from "./export.js";
 import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
 import { startBackground } from "./background/index.js";
+import { getBackgroundStatus } from "queue";
 
 const app = new Hono();
 
@@ -96,7 +97,17 @@ app.use("*", async (c, next) => {
   }
 });
 
-app.get("/health", (c) => c.json({ status: "ok" }));
+// 503 only when a queue consumer has stopped: a restart fixes that. Failed
+// cron runs show on the admin System page instead. This route is public, so
+// it reports no error details.
+app.get("/health", (c) => {
+  const { mode, ok, workers } = getBackgroundStatus();
+  const consumersDown = workers.some((w) => !w.running);
+  return c.json(
+    { status: consumersDown ? "degraded" : "ok", background: { mode, ok, workers } },
+    consumersDown ? 503 : 200,
+  );
+});
 
 mountMcp(app);
 mountV1(app);

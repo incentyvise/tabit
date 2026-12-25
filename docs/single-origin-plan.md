@@ -42,7 +42,10 @@ The API process now runs the queue consumers, the crons and the webhook sweep. `
   | FX warm | `0 16 * * *`, Europe/Berlin |
 
   FX is also warmed once at startup.
-- The crons and the sweep each take a Postgres advisory lock (`pg_try_advisory_lock`) on a dedicated pool client. A second process, such as an overlapping deploy, skips instead of running twice.
+- The crons and the sweep each take a Postgres advisory lock (`pg_try_advisory_lock`). A second process, such as an overlapping deploy, skips instead of running twice. Lock connections come from their own pool of 3, so a long job never takes connections from API requests.
+- Queue consumers start only once their Postgres connection is ready, retrying with backoff from 1s to 30s. BullMQ 6.9 caches a failed first connect, and a worker that autoruns on one retries with no delay until the process runs out of memory. Every queue and worker also has an `error` listener, so a dropped connection is logged instead of crashing the API.
+- `BACKGROUND_JOBS` controls what runs: unset or `all` runs everything (production), `queues` runs only the consumers (run-local and local dev on the shared database), and `off` runs nothing.
+- Health: `/health` reports whether each consumer is running and returns 503 if one has stopped. The admin System page shows a Background jobs card and each scheduled job's last run and last error.
 - `apps/api/src/index.ts` starts them after the server and stops them on SIGTERM or SIGINT. It then closes the realtime listener and exits, with a 15-second hard limit.
 - Push delivery moved to `apps/api/src/background/push-delivery.ts`. The API now needs `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
 - The API got a `test` script, so `pnpm test` runs its tests, including `v1.test.ts`.
@@ -51,10 +54,10 @@ The API process now runs the queue consumers, the crons and the webhook sweep. `
 
 ### Deploying PR 1
 
-1. **Doppler, `api` config (`prd` and `dev`):**
-   - Add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, copied exactly from the workers config. They must match the PWA's `VITE_VAPID_PUBLIC_KEY`, or existing push subscriptions stop working.
-   - Remove `WORKERS_HEALTH_URL`, and `REDIS_URL` if present.
-   - Check it already has `WEBHOOK_SECRET_ENCRYPTION_KEY`, `CHANGE_LOG_RETENTION_DAYS`, `WEBHOOK_DELIVERY_RETENTION_DAYS`, `PWA_URL`, `WEB_URL`, `DISCORD_WEBHOOK_URL`, the `OTEL_*` values and a direct (non-pooler) `DATABASE_URL`.
+1. **Doppler, `api` config (`prd` and `dev`): done on 2026-12-25.**
+   - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` were copied from the workers config. They match the PWA's `VITE_VAPID_PUBLIC_KEY`.
+   - `WORKERS_HEALTH_URL` and `REDIS_URL` were removed.
+   - Every other value the api and workers configs share was already identical, apart from `PORT` and `OTEL_SERVICE_NAME`. Both use a direct (non-pooler) `DATABASE_URL`.
 2. **Dokploy:**
    - Remove `DOPPLER_TOKEN_WORKERS`, `OTEL_SERVICE_NAME_WORKERS` and `WORKERS_HEALTH_URL`.
    - Stop and remove the old workers container. `docker compose up` does not remove a deleted service. The old container runs the recurring tick without the lock, so it could post recurring expenses twice next to the new API.

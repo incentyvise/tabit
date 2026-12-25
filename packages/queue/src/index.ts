@@ -45,3 +45,12 @@ export {
   type RealtimeControl,
   type RealtimeListener,
 } from "./realtime.js";
+export {
+  type BackgroundMode,
+  type BackgroundStatus,
+  type BackgroundJobStatus,
+  type BackgroundWorkerStatus,
+  getBackgroundMode,
+  getBackgroundStatus,
+  setBackgroundStatusProvider,
+} from "./background-status.js";

@@ -149,6 +149,7 @@ d("BullMQ on Postgres", () => {
       started.push(String(job.id));
       if (started.length === 1) await held;
     });
+    void worker.run();
     try {
       expect(await q.enqueueWebhookDelivery(delivery(sub))).toBe(true);
       const base = q.deliveryJobId(sub, "tab");
@@ -178,6 +179,7 @@ d("BullMQ on Postgres", () => {
       attempts++;
       throw new Error("boom");
     });
+    void worker.run();
     try {
       await queue.add(
         "deliver",

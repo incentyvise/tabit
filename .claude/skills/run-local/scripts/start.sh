@@ -26,6 +26,7 @@ WEB_URL=http://localhost:3000
 TIMEZONE_IP_LOOKUP=0
 OTEL_SDK_DISABLED=true
 LOG_LEVEL=info
+BACKGROUND_JOBS=queues
 ENV
 # Add OPENROUTER_API_KEY=... to $STATE/api.env by hand to try the AI flow.
 
