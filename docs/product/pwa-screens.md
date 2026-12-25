@@ -202,7 +202,7 @@ Also: **Download my data**, **Clear saved data** and **Log out** (both ask first
 | Voice language, auto-start | localStorage `speech_recognition_settings` | — |
 
 ## 11. Push notifications
-Copy and deep links: `apps/workers/src/push-delivery.ts`. Payloads: `packages/models/src/notification.ts`. Display: `src/sw.ts` (icon, vibration `[200,100,200]`, `renotify`; `requireInteraction` for friend_request, tab_invite, poke, payment_reminder; **Accept/Reject** actions on friend_request and tab_invite).
+Copy and deep links: `apps/api/src/background/push-delivery.ts`. Payloads: `packages/models/src/notification.ts`. Display: `src/sw.ts` (icon, vibration `[200,100,200]`, `renotify`; `requireInteraction` for friend_request, tab_invite, poke, payment_reminder; **Accept/Reject** actions on friend_request and tab_invite).
 
 | Type | Title (example) | Deep link |
 | --- | --- | --- |

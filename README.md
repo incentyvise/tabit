@@ -138,7 +138,7 @@ Under the hood: Better Auth's `@better-auth/mcp` plugin makes the API an OAuth 2
 
 ## Self-hosting with Docker Compose
 
-Tab runs as four containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api**, **workers**, **pwa** and **admin**. You bring PostgreSQL; nothing else.
+Tab runs as three containers built from [cloud-docker-compose.yml](cloud-docker-compose.yml): **api** (which also runs the background jobs), **pwa** and **admin**. You bring PostgreSQL; nothing else.
 
 ### Requirements
 
@@ -181,15 +181,15 @@ Optional:
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Web push notifications (`npx web-push generate-vapid-keys`) |
 | `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
 | `MCP_ENABLED` | `false` turns off the MCP server (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
-| `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets at rest. Required in production, same value for api and workers. See [docs/webhooks.md](docs/webhooks.md). `CHANGE_LOG_RETENTION_DAYS` (default 90) and `WEBHOOK_DELIVERY_RETENTION_DAYS` (default 14) tune retention and limits |
+| `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets at rest. Required in production. See [docs/webhooks.md](docs/webhooks.md). `CHANGE_LOG_RETENTION_DAYS` (default 90) and `WEBHOOK_DELIVERY_RETENTION_DAYS` (default 14) tune retention and limits |
 | `DISCORD_WEBHOOK_URL` | Ops alerts |
 | `OTEL_*` | OpenTelemetry export (SigNoz, etc.) |
 | `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
 | `TIMEZONE_IP_LOOKUP` | `0` skips the IP-based timezone suggestion (proxy headers like `CF-Timezone` are still used) |
 
-**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` values are baked in when the image is built. Change them and you need to rebuild. The api and workers read their environment at runtime. Compose fills `VITE_PWA_URL` and `VITE_ADMIN_URL` from `PWA_URL` and `ADMIN_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
+**Build-time values:** the PWA and admin are static bundles, so their `VITE_*` values are baked in when the image is built. Change them and you need to rebuild. The api reads its environment at runtime. Compose fills `VITE_PWA_URL` and `VITE_ADMIN_URL` from `PWA_URL` and `ADMIN_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
 
-**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_WORKERS`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
+**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the containers load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
 
 ### 3. Build and start
 
@@ -197,7 +197,7 @@ Optional:
 docker compose -f cloud-docker-compose.yml up -d --build
 ```
 
-The api container runs database migrations before it starts listening. The api and workers expose `/health` for health checks.
+The api container runs database migrations before it starts listening. The api exposes `/health` for health checks.
 
 ### 4. Put a reverse proxy in front
 
@@ -237,7 +237,7 @@ Then start both together:
 docker compose -f cloud-docker-compose.yml -f caddy.yml up -d --build
 ```
 
-Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc` (including the realtime event stream), Better Auth at `/api/auth` and MCP at `/mcp`. The workers need no public route. On Nginx, turn off `proxy_buffering` for the API so events aren't held back.
+Caddy gets TLS certificates automatically. The API serves oRPC at `/rpc` (including the realtime event stream), Better Auth at `/api/auth` and MCP at `/mcp`. On Nginx, turn off `proxy_buffering` for the API so events aren't held back.
 
 To try it locally without a proxy, add `ports: ["3003:3003"]` (and the same for the api) to the services and set the URLs to `http://localhost:<port>`.
 
@@ -271,7 +271,6 @@ graph LR
     Proxy --> API[api :3001]
     Proxy --> Admin[admin :3004]
     API --> DB[(PostgreSQL)]
-    Workers[workers :3002] --> DB
 ```
 
 ## Local development
@@ -283,14 +282,13 @@ pnpm install          # install dependencies
 pnpm build:packages   # build shared packages
 cp .env.example .env  # then fill in DATABASE_URL, BETTER_AUTH_SECRET, CORS_ORIGIN...
 pnpm db:push          # push the schema to your database
-pnpm dev              # start api, workers and pwa
+pnpm dev              # start api and pwa
 ```
 
 | Service | URL | Command |
 | --- | --- | --- |
 | PWA | http://localhost:3003 | `pnpm dev` |
 | API | http://localhost:3001 | `pnpm dev` |
-| Workers (health only) | http://localhost:3002/health | `pnpm dev` |
 | Admin console | http://localhost:3004 | `pnpm dev:admin` |
 
 Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HTTPS on the local PWA (needed to test install and push on some devices), run `pnpm generate-https-certs` (requires [mkcert](https://github.com/FiloSottile/mkcert)).
@@ -298,7 +296,7 @@ Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HT
 ### Commands
 
 ```bash
-pnpm dev              # api, workers and pwa
+pnpm dev              # api and pwa
 pnpm dev:admin        # admin console
 pnpm check            # TypeScript
 pnpm lint             # ESLint
@@ -313,8 +311,7 @@ Turborepo monorepo:
 | Path | What it is |
 | --- | --- |
 | `apps/pwa` | The expense app (Vite + React), port 3003 |
-| `apps/api` | Hono + oRPC API, Better Auth and the MCP endpoint, port 3001 |
-| `apps/workers` | Queue workers (notifications, webhooks), web push, cron jobs (recurring expenses, FX rates), port 3002 |
+| `apps/api` | Hono + oRPC API, Better Auth, the MCP endpoint, plus background jobs: queue consumers (notifications, webhooks), web push and crons (recurring expenses, FX rates). Port 3001 |
 | `apps/admin` | Admin console (Vite + React), port 3004 |
 | `apps/web` | The tabit.in website |
 | `packages/services` | Business logic: validation, authorization, notifications |
@@ -339,8 +336,7 @@ graph TB
     end
 
     subgraph backend [Backend]
-        API[API - Hono + oRPC + MCP]
-        Workers[Workers - queues, push, cron]
+        API[API - Hono + oRPC + MCP, queues, push, cron]
     end
 
     subgraph data [Data]
@@ -353,13 +349,11 @@ graph TB
     Admin --> API
     AIApps --> API
     API --> Services
-    Workers --> Services
     Services --> Data
     Data --> DB
-    Workers -. NOTIFY .-> API
 ```
 
-Business logic lives in the services layer and database access in the data layer, shared by the API, MCP server and workers. Notifications go through a BullMQ queue (stored in Postgres) to the workers, which send web push and publish realtime events with Postgres `NOTIFY`; the API relays those to the PWA as a server-sent event stream (`realtime.subscribe`). The PWA persists its query cache to IndexedDB.
+Business logic lives in the services layer and database access in the data layer, shared by the API and MCP server. Notifications go through a BullMQ queue (stored in Postgres) to consumers running in the API process, which send web push and publish realtime events with Postgres `NOTIFY`; the API relays those to the PWA as a server-sent event stream (`realtime.subscribe`). The PWA persists its query cache to IndexedDB.
 
 - **Frontend:** React 19, Vite, TanStack Router, TanStack Query (IndexedDB persistence), Zustand, service worker
 - **Backend:** Hono, oRPC, Better Auth (email one-time codes, OAuth 2.1 for MCP), Drizzle ORM, PostgreSQL, BullMQ (Postgres backend), Web Push

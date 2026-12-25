@@ -103,8 +103,8 @@ The subscription (and any queued deliveries) is removed when the user disconnect
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `WEBHOOK_SECRET_ENCRYPTION_KEY` | none | Encrypts signing secrets at rest (AES-256-GCM). **Required in production**, identical for api and workers. Outside production a key derived from `BETTER_AUTH_SECRET` is used if unset. Changing it makes stored secrets unreadable: those subscriptions are disabled (reason shown in the admin view) and subscribers must rotate their secret, which re-enables them. Unset outside production, startup logs a `webhook.key.dev_fallback` warning. |
+| `WEBHOOK_SECRET_ENCRYPTION_KEY` | none | Encrypts signing secrets at rest (AES-256-GCM). **Required in production**, identical across api instances. Outside production a key derived from `BETTER_AUTH_SECRET` is used if unset. Changing it makes stored secrets unreadable: those subscriptions are disabled (reason shown in the admin view) and subscribers must rotate their secret, which re-enables them. Unset outside production, startup logs a `webhook.key.dev_fallback` warning. |
 | `CHANGE_LOG_RETENTION_DAYS` | 90 | Age at which change-feed rows are pruned (daily). |
 | `WEBHOOK_DELIVERY_RETENTION_DAYS` | 14 | Age at which delivery debug rows are pruned. |
 
-Workers run the fan-out and delivery queues (`webhook-fanout`, `webhook-delivery`, stored in Postgres in the `bullmq` schema), the 10-second sweeper and the daily prune. Logs carry `event: webhook.delivery` with `eventId`, `subscriptionId`, `status` and `durationMs`; URLs are logged without query strings and secrets are never logged.
+The api's background jobs run the fan-out and delivery queues (`webhook-fanout`, `webhook-delivery`, stored in Postgres in the `bullmq` schema), the 10-second sweeper and the daily prune. Logs carry `event: webhook.delivery` with `eventId`, `subscriptionId`, `status` and `durationMs`; URLs are logged without query strings and secrets are never logged.

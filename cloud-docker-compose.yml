@@ -1,11 +1,13 @@
 # Multi-container deployment (Dokploy compose)
-# Domains: api.tabit.in, app.tabit.in, admin.tabit.in (workers are internal only)
+# Domains: api.tabit.in, app.tabit.in, admin.tabit.in
 # Set secrets via Doppler (DOPPLER_TOKEN_* per service) or Dokploy env sync.
-# PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles); api/workers use tokens at runtime.
+# PWA/admin: DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles); api uses its token at runtime.
 # Tokens needed at build time (Doppler, TURBO_TOKEN) are passed as BuildKit secrets, not build args,
 # so they never appear in the build log or the build cache. Images use BuildKit cache mounts.
-# All four images come from docker/Dockerfile (one target each). api/workers share one builder
-# stage and pwa/admin share another, so BuildKit installs and compiles shared code once.
+# All three images come from docker/Dockerfile (one target each). The api also runs the queue
+# consumers, crons and webhook sweep (BACKGROUND_JOBS=all). Run one api replica: the crons take
+# Postgres advisory locks, so an overlapping deploy skips instead of running a tick twice.
+# pwa/admin share one builder stage, so BuildKit installs shared code once.
 # PWA_URL, WEB_URL and ADMIN_URL are set once here and passed to the PWA/admin builds as VITE_*.
 # The old NEXT_PUBLIC_* names (and APP_URL) still work as fallbacks for existing .env files.
 
@@ -35,11 +37,12 @@ services:
       - BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-https://app.tabit.in}
       - ADMIN_URL=${ADMIN_URL:-${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}}
       - ADMIN_EMAILS=${ADMIN_EMAILS}
-      - WORKERS_HEALTH_URL=${WORKERS_HEALTH_URL:-http://workers:3002/health}
       - SEQUENZY_API_KEY=${SEQUENZY_API_KEY}
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - AI_RATE_LIMIT_PER_MIN=${AI_RATE_LIMIT_PER_MIN:-10}
       - AI_RATE_LIMIT_PER_DAY=${AI_RATE_LIMIT_PER_DAY:-100}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
       - WEBHOOK_SECRET_ENCRYPTION_KEY=${WEBHOOK_SECRET_ENCRYPTION_KEY}
       - CHANGE_LOG_RETENTION_DAYS=${CHANGE_LOG_RETENTION_DAYS:-90}
       - WEBHOOK_DELIVERY_RETENTION_DAYS=${WEBHOOK_DELIVERY_RETENTION_DAYS:-14}
@@ -51,13 +54,19 @@ services:
       - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME}
       - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
+      # all: queue consumers, crons and webhook sweep. queues: consumers only. off: nothing.
+      - BACKGROUND_JOBS=${BACKGROUND_JOBS:-all}
     expose:
       - "3001"
     networks:
       - tabit
     restart: always
     logging: *default-logging
+    # Shutdown drains in-flight queue jobs with a 15s hard limit (apps/api/src/index.ts);
+    # Docker's default 10s would SIGKILL it first.
+    stop_grace_period: 20s
     healthcheck:
+      # /health returns 503 when a queue consumer has stopped or can't connect.
       test:
         [
           "CMD",
@@ -70,49 +79,6 @@ services:
       retries: 3
       # api runs DB migrations before listening
       start_period: 60s
-
-  workers:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      target: workers
-      args:
-        - TURBO_TEAM=${TURBO_TEAM}
-      secrets:
-        - turbo_token
-    environment:
-      - DOPPLER_TOKEN=${DOPPLER_TOKEN_WORKERS}
-      - DATABASE_URL=${DATABASE_URL}
-      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
-      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
-      - WEBHOOK_SECRET_ENCRYPTION_KEY=${WEBHOOK_SECRET_ENCRYPTION_KEY}
-      - CHANGE_LOG_RETENTION_DAYS=${CHANGE_LOG_RETENTION_DAYS:-90}
-      - WEBHOOK_DELIVERY_RETENTION_DAYS=${WEBHOOK_DELIVERY_RETENTION_DAYS:-14}
-      - PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-${APP_URL:-}}}
-      - WEB_URL=${WEB_URL:-${NEXT_PUBLIC_WEB_URL:-}}
-      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
-      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS}
-      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME_WORKERS}
-      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
-    expose:
-      - "3002"
-    networks:
-      - tabit
-    restart: always
-    logging: *default-logging
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://localhost:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
 
   pwa:
     build:

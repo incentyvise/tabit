@@ -9,7 +9,7 @@ function databaseUrl(): string {
 
 /**
  * Connection for BullMQ's PostgreSQL backend. Each Queue/Worker builds its own
- * small pool; workers also hold one LISTEN connection each, so DATABASE_URL
+ * small pool; workers each hold one LISTEN connection each, so DATABASE_URL
  * must be a direct (session) connection, not a transaction-mode pooler.
  * `migrate: true` creates or upgrades the `bullmq` schema on first connect
  * (serialized across processes by an advisory lock).

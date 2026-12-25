@@ -2,7 +2,7 @@ import pg from "pg";
 import type { NotificationPayload } from "models";
 import { getKvPool } from "./connection.js";
 
-/** Postgres NOTIFY channel that carries realtime events from workers to api instances. */
+/** Postgres NOTIFY channel that carries realtime events from background jobs to api instances. */
 export const REALTIME_CHANNEL = "tab_realtime";
 
 /** NOTIFY payloads must stay under 8000 bytes; leave room for the envelope. */

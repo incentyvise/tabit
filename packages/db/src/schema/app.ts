@@ -556,7 +556,7 @@ export const webhookDelivery = pgTable(
 
 /**
  * Fixed-window rate-limit and cooldown counters (`queue` package). UNLOGGED in
- * the migration: a crash only resets counters. Expired rows are pruned by workers.
+ * the migration: a crash only resets counters. Expired rows are pruned by an api cron.
  */
 export const rateLimit = pgTable(
   "rate_limit",

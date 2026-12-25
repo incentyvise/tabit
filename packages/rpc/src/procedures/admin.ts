@@ -3,7 +3,7 @@ import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
 import { webhookService } from "services";
-import { getKvPool, getNotificationsQueue } from "queue";
+import { getBackgroundStatus, getKvPool, getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
 
 const API_STARTED_AT = new Date();
@@ -45,20 +45,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
       setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
     ),
   ]);
-}
-
-async function fetchWithTimeout(url: string, ms: number) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  const start = Date.now();
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    return { ok: res.ok, status: res.status, latencyMs: Date.now() - start };
-  } catch (err) {
-    return { ok: false, status: 0, latencyMs: Date.now() - start, error: String(err) };
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export const adminProcedures = {
@@ -238,7 +224,6 @@ export const adminProcedures = {
     .handler(({ input }) => adminData.aiUsage(input.days)),
 
   system: adminProc.handler(async () => {
-    const workersUrl = process.env.WORKERS_HEALTH_URL;
     const queueStart = Date.now();
     const queue = await (async () => {
       try {
@@ -253,13 +238,10 @@ export const adminProcedures = {
         return { ok: false, latencyMs: Date.now() - queueStart, error: String(err) };
       }
     })();
-    const [database, workers] = await Promise.all([
-      adminData.system().then(
-        (d) => ({ ok: true as const, ...d }),
-        (err) => ({ ok: false as const, error: String(err) }),
-      ),
-      workersUrl ? fetchWithTimeout(workersUrl, 3000) : Promise.resolve(null),
-    ]);
+    const database = await adminData.system().then(
+      (d) => ({ ok: true as const, ...d }),
+      (err) => ({ ok: false as const, error: String(err) }),
+    );
     const mem = process.memoryUsage();
     return {
       api: {
@@ -272,7 +254,7 @@ export const adminProcedures = {
       },
       database,
       queue,
-      workers,
+      background: getBackgroundStatus(),
     };
   }),
 };

@@ -13,7 +13,7 @@ Tab is a Splitwise-alternative for splitting expenses. It's a pnpm + Turborepo m
 ```bash
 pnpm install                          # Install all dependencies
 pnpm run build --filter=models --filter=db --filter=otel  # Build shared packages first (required before dev)
-pnpm dev                              # Run all apps concurrently (pwa, api, workers; web excluded)
+pnpm dev                              # Run all apps concurrently (pwa, api; web excluded)
 pnpm dev:pwa                          # Run only the PWA
 pnpm dev:web                          # Run only the website
 ```
@@ -54,9 +54,8 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 ### Monorepo Structure
 
 - `apps/web` — Astro static website (port 3000), hosted on Cloudflare Workers; built by `pnpm build:web`, not `pnpm build`. See `apps/web/README.md`
-- `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, Socket.IO realtime
+- `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, realtime over the oRPC `realtime.subscribe` SSE stream from the api
 - `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/rpc/*`, `GET /health`
-- `apps/workers` — Socket.IO + BullMQ notification delivery + web-push + node-cron (port 3002)
 - `packages/db` — Drizzle ORM schema, client, migrations (PostgreSQL)
 - `packages/models` — Shared Zod schemas and TypeScript types
 - `packages/rpc` — oRPC `appRouter` (procedures call `services`)
@@ -64,12 +63,12 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 - `packages/auth` — Better Auth (email OTP, 1-year sessions, emails via Sequenzy)
 - `packages/shared` — Shared utilities (e.g. `createId`)
 - `packages/otel` — OpenTelemetry setup (logs + traces to OTLP/SigNoz)
-- `packages/services` — Business logic; used by `rpc` procedures and workers
+- `packages/services` — Business logic; used by `rpc` procedures and the api's background jobs
 - `packages/data` — Data access layer (used by `services` only; not imported in PWA)
 
 ### Key Architectural Patterns
 
-**PWA dev proxy**: Vite proxies `/api/auth` and `/rpc` to `api:3001`. Client uses `VITE_API_URL` (production: `https://api.tabit.in`) and `VITE_REALTIME_URL` (`https://wrk.tabit.in`). The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
+**PWA dev proxy**: Vite proxies `/api/auth` and `/rpc` to `api:3001`. Client uses `VITE_API_URL` (production: `https://api.tabit.in`) for oRPC, auth and the realtime stream. The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
 
 **Auth**: Better Auth at `/api/auth/*` on the API. Sessions are 1 year. PWA uses `better-auth/react` via `apps/pwa/lib/auth-client.ts` with `credentials: 'include'`.
 
@@ -85,11 +84,11 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 **AI feature**: oRPC `ai` procedures (Google Generative AI) for natural-language expense entry.
 
-**Real-time**: `apps/workers` runs Socket.IO (cookie session auth, room `user:{userId}`, event `notification`). After mutations, `notificationService` enqueues BullMQ jobs; the worker emits Socket.IO **and** web push (always push, even if socket connected). PWA: `apps/pwa/src/lib/realtime-manager.ts` + `use-notifications.ts`. On connect, heal gaps via `notifications.listMissed`. For **`expense_added`**, payload `fromUserId` / `fromUserName` are the **payer** (`paidById`).
+**Real-time**: after mutations, `notificationService` enqueues BullMQ jobs (Postgres backend). The api's background consumer (`apps/api/src/background`) publishes a realtime event with `pg_notify` **and** sends web push; the api relays realtime events to the PWA over the oRPC `realtime.subscribe` stream. PWA: `apps/pwa/src/lib/realtime-manager.ts` + `use-notifications.ts`. On connect, heal gaps via `notifications.listMissed`. For **`expense_added`**, payload `fromUserId` / `fromUserName` are the **payer** (`paidById`).
 
 **Payment reminders**: Direct tab **Remind** calls oRPC `friends.sendPaymentReminder`. Push copy from `packages/models/src/notification.ts`.
 
-**Exchange rates (FX)**: Frankfurter via `packages/services/src/fx-rate.ts`. Crons run in **`apps/workers`** (FX daily 16:00 Europe/Berlin, recurring every 15m), not in the API.
+**Exchange rates (FX)**: Frankfurter via `packages/services/src/fx-rate.ts`. Crons run in the api's background jobs (`apps/api/src/background`; FX daily 16:00 Europe/Berlin, recurring every 15m), each behind a Postgres advisory lock.
 
 **Placeholder friends**: Merge via oRPC `tabs` procedures. PWA members UI at `/tabs/:tabId/members`.
 
@@ -99,17 +98,15 @@ pnpm start:prod                       # Runs db:migrate:prod then starts all ser
 
 Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fallback: root `.env` / `.env.local`. See `.env.example`.
 
-**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` into the static bundle). `TURBO_TOKEN` is a build secret too. API/workers use Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
+**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` into the static bundle). `TURBO_TOKEN` is a build secret too. The API uses Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
 
 - `DATABASE_URL` — PostgreSQL
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_COOKIE_DOMAIN`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `VITE_API_URL` — API origin for PWA + auth `baseURL` (e.g. `https://api.tabit.in`)
-- `VITE_REALTIME_URL` — Socket.IO workers origin (e.g. `https://wrk.tabit.in`)
-- `REDIS_URL` — BullMQ + shared Redis
 - `CORS_ORIGIN`, `PWA_URL`, `WEB_URL`
 - `VAPID_*` / `VITE_VAPID_PUBLIC_KEY` — Web push
 - `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` — Rybbit analytics in the PWA (build time, off unless both are set). Never send raw URLs, ids, expense descriptions, amounts, tab names or other people's details: go through `apps/pwa/lib/analytics.ts`
-- `DISCORD_WEBHOOK_URL` — Cron/job failure alerts in workers
+- `DISCORD_WEBHOOK_URL` — Cron/job failure alerts
 
 **OpenTelemetry**: Tracing is always enabled unless `OTEL_SDK_DISABLED=true`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` (+ `OTEL_EXPORTER_OTLP_HEADERS` for SigNoz) to export traces and logs to a backend; without an endpoint, spans still run locally and `traceId` appears in console logs. `LOG_LEVEL` controls console/OTLP verbosity (`debug` | `info` | `warn` | `error`, default `info`). Slow RPCs log at `warn` when duration ≥ 1s (`SLOW_RPC_MS` in `packages/otel`).
 

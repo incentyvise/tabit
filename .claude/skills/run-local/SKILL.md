@@ -64,9 +64,12 @@ goes through onboarding.
 
 - An "Update available" dialog may cover the first load (dev service worker):
   click "Update now".
-- `ws://localhost:3002` errors in the console are the realtime server, which
-  isn't started; the app works without it.
 - The AI tab needs `OPENROUTER_API_KEY` in `$TMPDIR/tabit-local/api.env`, then
   restart. Without it, set `localStorage.add_expense_preference = 'manual'`.
 - Toasts close after about 4 seconds; click their actions from a script that
   waits for `[data-sonner-toast] button[data-button]`.
+- The API runs with `BACKGROUND_JOBS=queues`: notifications and webhooks are
+  delivered, but the crons (recurring expenses, prunes, FX warm) and the
+  webhook sweep don't run. To test a recurring expense, set
+  `BACKGROUND_JOBS=all` in `$TMPDIR/tabit-local/api.env` and restart. Another
+  worktree's API on the same database may pick up this one's queue jobs.

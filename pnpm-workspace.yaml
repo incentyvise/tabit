@@ -1,7 +1,6 @@
 packages:
   - "apps/web"
   - "apps/api"
-  - "apps/workers"
   - "apps/pwa"
   - "apps/admin"
   - "packages/*"
