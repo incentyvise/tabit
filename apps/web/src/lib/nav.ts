@@ -13,8 +13,8 @@ export interface NavItem {
 
 export interface NavMenu {
   label: string;
-  /** Shown as a coloured card beside the links. */
-  featured?: NavItem;
+  /** Shown as a coloured card beside the links, with the app's screen in it if `screen` is set. */
+  featured?: NavItem & { screen?: boolean };
   sections: { title?: string; items: NavItem[] }[];
   all?: { label: string; href: string };
 }
@@ -36,6 +36,7 @@ export async function getNavMenus(): Promise<NavMenu[]> {
   return [
     {
       label: "Product",
+      featured: { label: "How Tab works", help: "Add, split and settle up, step by step", href: "/guides/how-tab-works", screen: true },
       sections: [
         {
           items: [
@@ -52,7 +53,8 @@ export async function getNavMenus(): Promise<NavMenu[]> {
     { label: "Compare", featured, sections: [{ items: comparisons }] },
     {
       label: "Guides",
-      sections: [section("splitwise"), section("splitting")],
+      // The Splitwise guides are on /guides and linked from the comparisons, so the menu stays about Tab.
+      sections: [section("tabit"), section("splitting")],
       all: { label: "All guides", href: "/guides" },
     },
     {
@@ -79,4 +81,5 @@ const linksTo = (menu: NavMenu, path: string) =>
 export const currentMenu = (menus: NavMenu[], path: string) =>
   menus.find((menu) => linksTo(menu, path)) ??
   menus.find(({ all }) => all && path === all.href) ??
-  (path.startsWith("/docs/") ? menus[0] : undefined);
+  (path.startsWith("/docs/") ? menus[0] : undefined) ??
+  (path.startsWith("/guides/") ? menus.find(({ all }) => all?.href === "/guides") : undefined);

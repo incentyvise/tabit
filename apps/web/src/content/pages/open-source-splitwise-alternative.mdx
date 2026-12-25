@@ -2,10 +2,11 @@
 title: "Open Source Splitwise Alternatives You Can Self-Host"
 heading: "Open source Splitwise alternatives"
 name: "Open source Splitwise alternatives"
-short: "5 with public code"
-description: "Tab, Spliit, SplitPro, IHateMoney and Cospend compared: licence, hosting, accounts and Splitwise import. Plus how to self-host Tab."
-answer: "The main open source Splitwise alternatives are Tab, Spliit, SplitPro, IHateMoney and Cospend. Pick Spliit for the simplest shared link, Cospend if you already run Nextcloud, and Tab if you want to keep your Splitwise expenses and have accounts, recurring bills and an MCP server."
+short: "6 with public code"
+description: "Tab, Spliit, Spliit Cloud, SplitPro, IHateMoney and Cospend compared: licence, hosting, accounts and Splitwise import. Plus how to self-host Tab."
+answer: "The main open source Splitwise alternatives are Tab, Spliit, Spliit Cloud, SplitPro, IHateMoney and Cospend. Pick Spliit for the simplest shared link, Cospend if you already run Nextcloud, and Tab if you want to keep your Splitwise expenses and have accounts, recurring bills and an MCP server."
 date: "2026-12-17"
+updated: "2026-12-25"
 ref: alt-open-source
 group: compare
 order: 5
@@ -17,9 +18,9 @@ faqs:
   - question: "Is Splitwise open source?"
     answer: "No. Splitwise is closed source and can't be self-hosted. It has a public API, but that still uses Splitwise's servers."
   - question: "Which open source app can import Splitwise expenses?"
-    answer: "Tab and Cospend both import Splitwise CSV files. SplitPro imports friends and groups but not expenses yet. Spliit lists an import as a possible future feature."
+    answer: "Tab, Cospend and Spliit Cloud import Splitwise CSV files. SplitPro imports friends and groups but not expenses yet. Spliit lists an import as a possible future feature."
   - question: "Which is easiest to self-host?"
-    answer: "Spliit and IHateMoney have the fewest parts: an app and a database. Cospend is easy if you already have Nextcloud. Tab needs PostgreSQL, Redis and an email service, so it's more work."
+    answer: "Spliit and IHateMoney have the fewest parts: an app and a database. Cospend is easy if you already have Nextcloud. Tab runs four containers and needs PostgreSQL and an email service, so it's more work."
   - question: "Can I change Tab's code?"
     answer: "Yes. It's under AGPL-3.0, so you can use, change and share it. If you run a changed version for other people over a network, you have to offer them your source code."
 related:
@@ -32,7 +33,7 @@ related:
 
 <CompareTable
   caption="Open source Splitwise alternatives compared"
-  apps={["tabit", "spliit", "splitpro", "ihatemoney", "cospend"]}
+  apps={["tabit", "spliit", "spliitCloud", "splitpro", "ihatemoney", "cospend"]}
   features={["licence", "hosted", "selfHost", "noAccount", "splitwiseImport", "recurring"]}
 />
 
@@ -42,17 +43,19 @@ I make Tab, which is the newest and least known of these. The others have years 
 
 **[Spliit](https://github.com/spliit-app/spliit)** is the most popular, with about 3,100 GitHub stars. Share a link and anyone can add expenses, with no account. The other side of that is there's no sign-in protecting a group, so the link is the key.
 
+**[Spliit Cloud](https://github.com/antonio-ivanovski/spliit-cloud)** is a community fork of Spliit, not run by the same people. It adds accounts, though you can start with an anonymous one, and it imports Splitwise expenses. It's much smaller than Spliit, with about 100 stars.
+
 **[SplitPro](https://github.com/oss-apps/split-pro)** feels closest to Splitwise: accounts, friends, groups and balances per person. It can read bank transactions through providers like Plaid. Recurring expenses need a Postgres extension called `pg_cron`, which their Docker image includes.
 
 **[IHateMoney](https://github.com/spiral-project/ihatemoney)** has been going since 2011. Its maintainers say they now favour simplicity and stability over new features. Good if you want something small that won't change under you.
 
 **[Cospend](https://github.com/julien-nc/cospend-nc)** is a Nextcloud app. If your group already uses Nextcloud, start here. It reads Splitwise CSV files and does recurring bills.
 
-**[Tab](https://github.com/incentyvise/tabit)** has accounts, real-time sync, push notifications, currency conversion by date, [Splitwise import](/guides/import-from-splitwise), a [full data export](/guides/export-your-data) and an [MCP server](/mcp) for AI apps. It needs more infrastructure than the others.
+**[Tab](https://github.com/incentyvise/tabit)** has accounts, real-time sync, push notifications, currency conversion by date, [Splitwise import](/guides/import-from-splitwise), a [full data export](/guides/export-your-data) and an [MCP server](/mcp) for AI apps. It has more parts to run than most of the others. Here's [how it works](/guides/how-tab-works).
 
 ## Self-hosting Tab
 
-You'll need Docker with Compose, PostgreSQL, Redis, and a [Sequenzy](https://sequenzy.com/) API key. Tab signs people in with an emailed code, so without working email nobody can log in.
+You'll need Docker with Compose, PostgreSQL 14 or newer, and a [Sequenzy](https://sequenzy.com/) API key. Tab signs people in with an emailed code. Without a key, codes are only printed in the API's logs, which is fine for testing.
 
 ```bash
 git clone https://github.com/incentyvise/tabit.git

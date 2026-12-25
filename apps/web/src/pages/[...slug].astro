@@ -1,6 +1,7 @@
 ---
 import type { InferGetStaticPropsType } from "astro";
 import { getEntries, render } from "astro:content";
+import AppScreen from "@/components/AppScreen.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import CompareTable from "@/components/CompareTable.astro";
 import Contents from "@/components/Contents.astro";
@@ -72,7 +73,7 @@ const crumbs = [
     <div class="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[14rem_minmax(0,46rem)] lg:gap-16">
       <Contents sections={sections} />
       <div class="min-w-0">
-        <div class="prose"><Content components={{ CompareTable, CopyAddress, Downloads }} /></div>
+        <div class="prose"><Content components={{ AppScreen, CompareTable, CopyAddress, Downloads }} /></div>
 
         {faqs.length > 0 && (
           <section id="faq" class="mt-16">

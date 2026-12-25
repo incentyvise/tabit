@@ -5,12 +5,13 @@ import { getGuideGroups } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
 
 const { creator } = site;
-// The first two of each section. /guides has the rest, and "Tab" already links to /mcp.
+// The first two of each section. /guides has the rest, and "Tab" already links to how it works.
 const guides = (await getGuideGroups()).flatMap((group) => group.guides.slice(0, 2));
 const groups = [
   {
     title: "Tab",
     links: [
+      { label: "How Tab works", href: "/guides/how-tab-works" },
       { label: "Features", href: "/#features" },
       { label: "FAQ", href: "/#faq" },
       { label: "Use it with AI apps", href: "/mcp" },
@@ -21,7 +22,7 @@ const groups = [
   {
     title: "Guides",
     links: [
-      ...guides.filter(({ id }) => id !== "mcp").map(({ id, data }) => ({ label: data.name, href: `/${id}` })),
+      ...guides.filter(({ id }) => id !== "guides/how-tab-works").map(({ id, data }) => ({ label: data.name, href: `/${id}` })),
       { label: "All guides", href: "/guides" },
     ],
   },

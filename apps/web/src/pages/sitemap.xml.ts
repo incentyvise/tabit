@@ -7,7 +7,7 @@ import { allTools } from "@/lib/tools";
 
 /** Update a date when that page's content changes, not on every build. */
 const pages = [
-  { path: "/", lastmod: "2026-12-17" },
+  { path: "/", lastmod: "2026-12-25" },
   { path: "/support", lastmod: "2026-12-17" },
 ];
 

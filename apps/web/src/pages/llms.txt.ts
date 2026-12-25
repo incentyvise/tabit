@@ -20,6 +20,9 @@ const about = `# Tab
 - Platforms: web app that installs as a progressive web app (PWA) on iPhone, Android, macOS, Windows, and Linux.
 - Migration: imports Splitwise CSV exports, so existing expense history carries over. Friends who have not signed up can be added as placeholders during the import.
 - Data export: free and unlimited. Users can download all their data (every tab, expense, payment, recurring expense and edit history) as a ZIP with a complete JSON file and a Splitwise-format CSV per tab, or one tab as a CSV. The CSVs import back into Tab or other apps that read Splitwise files.
+- How it works, step by step: https://tabit.in/guides/how-tab-works
+- Does not do: receipt scanning, card import, or sending money. People pay each other elsewhere and record it.
+- Not the same product as the receipt-splitting app at tabapp.co.
 - Creator: Parth Koshti (https://parthkoshti.com).
 
 ## Features

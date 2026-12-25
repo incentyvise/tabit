@@ -1,0 +1,20 @@
+---
+import { Image } from "astro:assets";
+import addExpense from "@/assets/app/add-expense.png";
+import settleUp from "@/assets/app/settle-up.png";
+import tab from "@/assets/app/tab.png";
+
+const screens = { addExpense, settleUp, tab };
+
+interface Props {
+  screen: keyof typeof screens;
+  alt: string;
+}
+
+const { screen, alt } = Astro.props;
+---
+
+{/* One phone screenshot in a guide, kept to about the size of a phone. */}
+<figure>
+  <Image src={screens[screen]} alt={alt} widths={[320, 640]} sizes="20rem" class="max-w-80!" />
+</figure>
