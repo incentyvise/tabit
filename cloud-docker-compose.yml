@@ -1,7 +1,7 @@
 # Single-container deployment (Dokploy compose)
-# Domains: app.tabit.in (the app, admin at /admin, and the API at /api) and api.tabit.in
-# (the old API host, kept until the cutoff in docs/single-origin-plan.md). Both point at
-# the `api` service on port 3001.
+# Domains: app.tabit.in (the app, admin at /admin, and the API at /api), plus api.tabit.in
+# (the old API host) and admin.tabit.in (the admin only), kept until the cutoff in
+# docs/single-origin-plan.md. All three point at the `api` service on port 3001.
 # Set secrets via Doppler (DOPPLER_TOKEN_* per config) or Dokploy env sync.
 # DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles baked into
 # the image); DOPPLER_TOKEN_API is used at runtime. Doppler values override this file's env.
@@ -27,8 +27,8 @@ services:
       target: api
       args:
         - TURBO_TEAM=${TURBO_TEAM}
-        # PWA build. Vite public env is baked in at build time; Doppler values win when
-        # DOPPLER_TOKEN_PWA is set.
+        # PWA and admin builds. Vite public env is baked in at build time; Doppler values win
+        # when DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN is set.
         - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}}
         - VITE_DONATE_URL=${VITE_DONATE_URL:-${NEXT_PUBLIC_DONATE_URL:-}}
         - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}

@@ -160,7 +160,8 @@ Compression is done by Cloudflare. As a fallback, Hono's `compress()` applies to
 - Base path `/admin`.
 - oRPC at the relative `/api/rpc`, and the auth client on the same origin.
 - `VITE_API_URL` and `VITE_ADMIN_URL` are removed.
-- `admin.tabit.in` redirects with a 301 to `app.tabit.in/admin`. Cloudflare can do this, or a single nginx rule.
+- `admin.tabit.in` points at the API too and serves only the admin (`/` redirects to `/admin/`) until the cutoff. On `app.tabit.in`, a service worker from an older PWA build answers `/admin` with the PWA until that browser applies the PWA update, so the old address is the safe one for a while. At the cutoff it becomes a 301 to `app.tabit.in/admin`.
+- On `api.tabit.in`, page loads redirect to `app.tabit.in`, so the old host never becomes a second copy of the app.
 
 **Dev:**
 - The Vite dev proxies for the PWA and admin forward `/api`, `/.well-known`, `/mcp`, `/rpc` and `/export` to the API on 3001.
@@ -189,7 +190,7 @@ Compression is done by Cloudflare. As a fallback, Hono's `compress()` applies to
 
 - **Dockerfile:** one `api` target. The pwa and admin build stages stay, with their own Doppler build secrets (`doppler_token_pwa`, `doppler_token_admin`), and the `api` image copies both `dist` folders in. The nginx targets are gone.
 - **Compose:** the `api` service keeps its name (so Dokploy's `api.tabit.in` domain keeps pointing at it) and gains the PWA and admin build args, the `pwa-assets` volume, `PUBLIC_URL`, `LEGACY_API_URL` and `RETAINED_ASSETS_DIR`. The `pwa` and `admin` services are deleted.
-- **Dokploy:** point the domains `app.tabit.in` and `api.tabit.in` at the `api` service on port 3001. Add a redirect for `admin.tabit.in`. Remove the old `pwa` and `admin` containers, because compose won't remove them.
+- **Dokploy:** point the domains `app.tabit.in` and `api.tabit.in` and `admin.tabit.in` at the `api` service on port 3001. Remove the old `pwa` and `admin` containers, because compose won't remove them.
 - **Doppler:** the `pwa` and `admin` configs become build secrets of the one image. One option is to merge them into a single `app` config. The simplest is to keep the three configs and pass all three tokens as build secrets.
 
 ### Tests
@@ -222,10 +223,10 @@ Then run `pnpm check`, `pnpm lint`, `pnpm test` (one package at a time), `pnpm b
 
 1. Add `PUBLIC_URL=https://app.tabit.in` and `LEGACY_API_URL=https://api.tabit.in` to Doppler `api/prd`. The old code ignores both.
 2. Deploy. The `api` service (domain `api.tabit.in`) now also serves the app. Compose leaves the old `pwa` and `admin` containers running, so `app.tabit.in` keeps working meanwhile.
-3. In Dokploy, move the `app.tabit.in` domain from the `pwa` service to the `api` service, port 3001, path `/`.
+3. In Dokploy, move the `app.tabit.in` domain from the `pwa` service to the `api` service, port 3001, path `/`, and `admin.tabit.in` from the `admin` service to `api` the same way.
 4. Stop and remove the old `pwa` and `admin` containers.
-5. Put the `admin.tabit.in` → `app.tabit.in/admin` redirect in place.
-4. Watch the logs for legacy hits (see below) and OAuth errors (`invalid_target`, `invalid_grant`) for a day.
+5. Check the startup log has `Retained PWA assets` and no `Could not retain PWA assets`.
+6. Watch the logs for legacy hits (see below) and OAuth errors (`invalid_target`, `invalid_grant`) for a day.
 
 ### Known risks
 
@@ -245,4 +246,4 @@ Set the date when PR 2 deploys (deploy date + 30 days) and put it in the MCP doc
 - Disable the old resource (`oauthResource.disabled = true`) so no new tokens are issued for it.
 - Point `api.tabit.in` at a small response: 410 with a JSON body naming the new URL. Remove the hostname later.
 - Move to host-only session cookies: unset `BETTER_AUTH_COOKIE_DOMAIN`. Users log in once more.
-- Drop `admin.tabit.in` from `trustedOrigins`, and drop the redirect after a while.
+- Turn `admin.tabit.in` into a 301 to `app.tabit.in/admin`, drop it from `trustedOrigins`, and drop the redirect after a while.

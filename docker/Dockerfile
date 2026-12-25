@@ -96,6 +96,7 @@ RUN --mount=type=secret,id=doppler_token_pwa,env=DOPPLER_TOKEN \
     DOPPLER_ENABLED="$DOPPLER_PWA_ENABLED" build-frontend pwa
 
 FROM web-builder AS admin-build
+ARG VITE_PWA_URL=
 ARG TURBO_TEAM
 ARG DOPPLER_ADMIN_ENABLED=
 ARG DOPPLER_CONFIG_VERSION=
@@ -113,7 +114,7 @@ RUN --mount=type=secret,id=doppler_token_admin,env=DOPPLER_TOKEN \
 # ---------------------------------------------------------------------------
 
 FROM node:26.15.1-alpine AS api
-RUN apk add --no-cache tini
+RUN apk add --no-cache tini su-exec
 COPY --from=doppler /bin/doppler /usr/local/bin/doppler
 # Fail at build time, not at container start, if the binary is missing or built for another platform.
 RUN doppler --version
@@ -130,6 +131,7 @@ COPY --from=admin-build /app/apps/admin/dist ./apps/admin/dist
 # Hashed PWA chunks from earlier deploys (RETAINED_ASSETS_DIR; mount a volume here).
 RUN mkdir -p /var/cache/tab-assets/assets && chown -R node:node /var/cache/tab-assets
 COPY --chmod=755 apps/api/entrypoint.sh /entrypoint.sh
-USER node
+# The entrypoint starts as root only to take ownership of the assets volume (the old
+# nginx container wrote it as uid 101), then runs everything as `node`.
 EXPOSE 3001
 ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]

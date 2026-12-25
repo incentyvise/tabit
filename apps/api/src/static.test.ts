@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("./lib/logger.js", () => ({ log: vi.fn() }));
+vi.mock("auth", () => ({ getApiBaseUrl: () => "https://app.tab.test", getLegacyApiUrl: () => null }));
 const { retainAssets, staticHandler } = await import("./static.js");
 
 const dir = mkdtempSync(path.join(tmpdir(), "tab-static-"));
@@ -39,9 +40,13 @@ app.use(
         base: "",
         frameOptions: "SAMEORIGIN",
         referrerPolicy: "strict-origin-when-cross-origin",
-        retainedDir: retained,
+        // A trailing slash must not stop retained chunks from being found.
+        retainedDir: `${retained}/`,
       },
     ],
+    appOrigin: "https://app.tab.test",
+    legacyHosts: ["api.tab.test"],
+    adminHosts: ["admin.tab.test"],
   }),
 );
 
@@ -119,6 +124,37 @@ describe("static serving", () => {
     const res = await app.request("/sw.js", { method: "HEAD" });
     expect(res.status).toBe(200);
     expect(await res.text()).toBe("");
+  });
+});
+
+describe("other hosts", () => {
+  it("sends page loads on the old API host to the app", async () => {
+    const res = await get("/tabs/x?a=1", { ...html, host: "api.tab.test" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("https://app.tab.test/tabs/x?a=1");
+    expect(await (await get("/api/real", { host: "api.tab.test" })).text()).toBe("api");
+  });
+
+  it("serves only the admin on the admin host", async () => {
+    const root = await get("/", { ...html, host: "admin.tab.test" });
+    expect(root.status).toBe(302);
+    expect(root.headers.get("location")).toBe("/admin/");
+    expect(await (await get("/admin/users", { ...html, host: "admin.tab.test" })).text()).toBe(
+      "<html>admin</html>",
+    );
+  });
+});
+
+describe("compression", () => {
+  it("compresses text responses when asked", async () => {
+    const big = new Hono();
+    const { mountStatic } = await import("./static.js");
+    write(path.join(dir, "big", "index.html"), `<html>${"x".repeat(5000)}</html>`);
+    mountStatic(big, {
+      spas: [{ root: path.join(dir, "big"), base: "", frameOptions: "DENY", referrerPolicy: "same-origin" }],
+    });
+    const res = await big.request("/", { headers: { ...html, "accept-encoding": "gzip" } });
+    expect(res.headers.get("content-encoding")).toBe("gzip");
   });
 });
 

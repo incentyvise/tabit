@@ -3,7 +3,9 @@ import { cp, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Context, Hono, MiddlewareHandler } from "hono";
+import { compress } from "hono/compress";
 import { getMimeType } from "hono/utils/mime";
+import { getApiBaseUrl, getLegacyApiUrl } from "auth";
 import { log } from "./lib/logger.js";
 
 /**
@@ -36,7 +38,24 @@ export type SpaConfig = {
   retainedDir?: string;
 };
 
-export type StaticConfig = { spas: SpaConfig[] };
+export type StaticConfig = {
+  spas: SpaConfig[];
+  /** The app's public origin, where other hosts send page loads. */
+  appOrigin?: string;
+  /** Hosts that serve no frontend (api.tabit.in): pages redirect to `appOrigin`. */
+  legacyHosts?: string[];
+  /** Hosts that serve only the admin (admin.tabit.in): other pages redirect to /admin/. */
+  adminHosts?: string[];
+};
+
+function hostOf(url: string | undefined | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
 
 function defaultDir(envName: string, relative: string): string {
   const fromEnv = process.env[envName];
@@ -46,7 +65,16 @@ function defaultDir(envName: string, relative: string): string {
 }
 
 export function defaultStaticConfig(): StaticConfig {
+  const appOrigin = getApiBaseUrl();
+  const appHost = hostOf(appOrigin);
+  const legacy = hostOf(getLegacyApiUrl());
+  const admin = hostOf(process.env.ADMIN_URL);
   return {
+    appOrigin,
+    legacyHosts: legacy ? [legacy] : [],
+    // admin.tabit.in keeps serving the admin until the cutoff: on app.tabit.in, a
+    // service worker from an older PWA build answers /admin with the PWA.
+    adminHosts: admin && admin !== appHost ? [admin] : [],
     spas: [
       {
         root: defaultDir("ADMIN_DIST_DIR", "../../admin/dist"),
@@ -127,13 +155,28 @@ export function staticHandler(config: StaticConfig): MiddlewareHandler {
   // Each SPA is skipped when its build is missing (dev runs Vite instead).
   const spas = config.spas
     .filter((spa) => existsSync(path.join(spa.root, "index.html")))
-    .map((spa) => ({ ...spa, root: path.resolve(spa.root) }));
+    .map((spa) => ({
+      ...spa,
+      root: path.resolve(spa.root),
+      retainedDir: spa.retainedDir ? path.resolve(spa.retainedDir) : undefined,
+    }));
+  const legacyHosts = new Set(config.legacyHosts ?? []);
+  const adminHosts = new Set(config.adminHosts ?? []);
 
   return async (c, next) => {
     // Hono runs GET routes for HEAD and drops the body, but the method stays HEAD.
     if (c.req.method !== "GET" && c.req.method !== "HEAD") return next();
     const urlPath = c.req.path;
     if (isApiPath(urlPath)) return next();
+
+    const host = (c.req.header("host") ?? new URL(c.req.url).host).toLowerCase();
+    if (legacyHosts.has(host) && config.appOrigin) {
+      // Never a second copy of the app (its own service worker and install) on the old host.
+      return c.redirect(`${config.appOrigin}${urlPath}${new URL(c.req.url).search}`, 302);
+    }
+    if (adminHosts.has(host) && urlPath !== "/admin" && !urlPath.startsWith("/admin/")) {
+      return c.redirect("/admin/", 302);
+    }
 
     const spa = spas.find(
       (s) => s.base === "" || urlPath === s.base || urlPath.startsWith(`${s.base}/`),
@@ -169,7 +212,9 @@ export function mountStatic(app: Hono, config: StaticConfig = defaultStaticConfi
       log("info", `No build at ${spa.root}, not serving ${spa.base || "/"}`);
     }
   }
-  app.use("*", staticHandler(config));
+  // Cloudflare compresses too; this covers direct and uncached requests. Only
+  // requests that reach the frontends get here, never the SSE stream or exports.
+  app.use("*", compress(), staticHandler(config));
   for (const spa of config.spas) {
     if (spa.retainedDir) void retainAssets(spa.root, spa.retainedDir);
   }
@@ -185,8 +230,8 @@ export async function retainAssets(
   retainedDir: string,
   days = Number(process.env.RETAIN_ASSETS_DAYS ?? 14),
 ): Promise<void> {
-  const source = path.join(root, "assets");
-  const archive = path.join(retainedDir, "assets");
+  const source = path.resolve(root, "assets");
+  const archive = path.resolve(retainedDir, "assets");
   try {
     if (!existsSync(source)) return;
     await mkdir(archive, { recursive: true });

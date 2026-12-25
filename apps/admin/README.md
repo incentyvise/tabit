@@ -52,7 +52,7 @@ Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonat
 | --- | --- | --- |
 | `ADMIN_EMAILS` | api | Required. Comma-separated allowlist |
 | `ADMIN_URL` | api | The admin dev server's origin (`http://localhost:3004`), added to CORS + trusted origins. Not needed in production |
-| `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating |
+| `VITE_PWA_URL` | admin build | Target for "Open app" while impersonating. Defaults to the admin's own origin |
 
 ## Dev
 
