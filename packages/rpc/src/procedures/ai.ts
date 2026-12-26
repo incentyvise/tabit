@@ -10,7 +10,7 @@ import { extractExpenses } from "../ai/extract.js";
 import { requireAiAllowance } from "../ai/limits.js";
 import { AI_MODEL, aiModel } from "../ai/model.js";
 import { resolveDrafts, tidyDescription } from "../ai/resolve.js";
-import { parseValidIanaZone } from "../request-timezone.js";
+import { parseValidIanaZone } from "../timezone.js";
 import { unwrap } from "../utils.js";
 
 type AiOutcome = "success" | "low_confidence" | "parse_error" | "error";
