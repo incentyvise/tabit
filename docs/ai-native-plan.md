@@ -81,7 +81,7 @@ Extend the model's output and `ExpenseDraft`:
 
 ## Before release
 
-- **Parth:** set a credit limit on the OpenRouter key.
+- **Maintainer:** set a credit limit on the OpenRouter key.
 
 ## Changes from the plan
 

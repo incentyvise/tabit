@@ -176,7 +176,7 @@ This is feasible. Every access token carries `azp` = the OAuth `client_id`. That
   - `sourceClientId` (FK → `oauthClient.id`, `ON DELETE SET NULL`)
   - `sourceClientName`: a **snapshot** taken at write time, so the label survives the client being deleted or renamed.
 - **Plumbing:** services get an optional `actor?: { source; clientId?; clientName? }` argument, defaulting to `pwa`. The MCP layer builds it once per request from the token claims. The client name is looked up once and cached in-process for ~5 min.
-- **Realtime/push:** include `actor` in the `expense_added` / `settlement_changed` payloads so the notification reads "Parth added ₹1,200 Dinner (via Claude)".
+- **Realtime/push:** include `actor` in the `expense_added` / `settlement_changed` payloads so the notification reads "Alex added ₹1,200 Dinner (via Claude)".
 - **PWA:** expense/settlement detail and history show "Added via MCP · Claude". The activity feed gets a small badge.
 - **Caveat: names are self-declared.** Any client can register as "Claude". Mitigations:
   - With CIMD the `client_id` *is* an HTTPS URL (e.g. `https://claude.ai/…`), so show the verified host next to the name: "Claude (claude.ai)".

@@ -14,7 +14,7 @@ import {
 } from "./ledger-calc.js";
 
 const participants: LedgerParticipant[] = [
-  { id: "p-me", userId: "u-me", kind: "member", mergedIntoParticipantId: null, name: "Parth" },
+  { id: "p-me", userId: "u-me", kind: "member", mergedIntoParticipantId: null, name: "Alex" },
   { id: "p-sam", userId: "u-sam", kind: "member", mergedIntoParticipantId: null, name: "Sam" },
   { id: "p-gau", userId: "u-gau", kind: "member", mergedIntoParticipantId: null, name: "Gauri" },
   { id: "p-old", userId: null, kind: "placeholder", mergedIntoParticipantId: "p-sam", name: "Samir" },

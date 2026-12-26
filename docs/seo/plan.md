@@ -7,8 +7,8 @@ Written 25 December 2026. Replaces the [17 December plan](./archive/2026-12-17-p
 The pages are good enough. Google hasn't indexed most of them, and nobody else mentions Tab. So:
 
 1. **Explain Tab.** Done in this round.
-2. **Get indexed.** Search Console, Bing and the broken `www` address. Parth, about an hour.
-3. **Get listed** where Google and AI assistants already look. Parth, a few each week.
+2. **Get indexed.** Search Console, Bing and the broken `www` address. Maintainer, about an hour.
+3. **Get listed** where Google and AI assistants already look. Maintainer, a few each week.
 4. **Then wait for data** before writing more. The guide set is now complete, so no new ones before March unless Search Console shows demand.
 
 ## 2. Who it's for
@@ -68,7 +68,7 @@ Say "Tab, the free Splitwise alternative" or "Tab (tabit.in)" in listings. "Tab"
 
 ## 5. Next
 
-### Now: get indexed (Parth)
+### Now: get indexed (maintainer)
 
 | # | Task | Done when |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Say "Tab, the free Splitwise alternative" or "Tab (tabit.in)" in listings. "Tab"
 | 5 | **Bing Webmaster Tools:** import from Search Console | Sitemap read |
 | 6 | **Fix `www`:** Cloudflare redirect rule, `www.tabit.in/*` to `https://tabit.in/$1`, 301 | `curl -I https://www.tabit.in` shows 301 |
 
-### January: get listed (Parth)
+### January: get listed (maintainer)
 
 In order of how likely an AI answer or a searcher is to meet it.
 

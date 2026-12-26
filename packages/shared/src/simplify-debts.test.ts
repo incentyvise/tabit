@@ -61,7 +61,7 @@ describe("simplifyDebts", () => {
     const { transfers, residualMinorUnits } = simplifyDebts([
       { participantId: "you", amount: 3345.25 },
       { participantId: "friend1", amount: -2560.91 },
-      { participantId: "parth3", amount: -784.34 },
+      { participantId: "friend2", amount: -784.34 },
     ]);
 
     expect(transfers).toEqual([
@@ -71,7 +71,7 @@ describe("simplifyDebts", () => {
         amount: 2560.91,
       },
       {
-        fromParticipantId: "parth3",
+        fromParticipantId: "friend2",
         toParticipantId: "you",
         amount: 784.34,
       },
