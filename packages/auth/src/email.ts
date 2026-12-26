@@ -13,13 +13,17 @@ function escapeHtml(text: string): string {
 
 function smtpTransport(host: string): Transporter {
   const port = Number(envValue("SMTP_PORT") ?? 587);
-  const secure = envValue("SMTP_SECURE");
+  const secureSetting = envValue("SMTP_SECURE");
+  // 465 is TLS from the start; other ports upgrade with STARTTLS.
+  const secure = secureSetting ? secureSetting === "true" || secureSetting === "1" : port === 465;
   const user = envValue("SMTP_USER");
+  const requireTLS = !secure && Boolean(user) && envValue("SMTP_REQUIRE_TLS") !== "false";
   return createTransport({
     host,
     port,
-    // 465 is TLS from the start; other ports upgrade with STARTTLS.
-    secure: secure ? secure === "true" || secure === "1" : port === 465,
+    secure,
+    // Without this, nodemailer sends the password in the clear when STARTTLS isn't offered.
+    requireTLS,
     ...(user && { auth: { user, pass: process.env.SMTP_PASSWORD ?? "" } }),
   });
 }
@@ -80,6 +84,12 @@ function emailDomain(email: string): string {
   return at >= 0 ? email.slice(at + 1) : "unknown";
 }
 
+/** Mail servers quote the recipient, and sometimes the subject, when they refuse an email. */
+function describeSendError(err: unknown, otp: string): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.split(otp).join("[code]").replace(/[^\s<>"'(),;:]+@[^\s<>"'(),;:]+/g, "[email]");
+}
+
 /** Straight to stdout, not `otel`: a code must never reach a log service. */
 function printCode({ email, otp, type }: CodeRequest): void {
   console.log(`[auth] ${type} code for *@${emailDomain(email)}: ${otp}`);
@@ -94,7 +104,7 @@ export function createCodeSender(send: Send | null) {
       log("error", "Failed to send OTP email", {
         authType: request.type,
         emailDomain: emailDomain(request.email),
-        error: err instanceof Error ? err.message : String(err),
+        error: describeSendError(err, request.otp),
       });
       if (process.env.NODE_ENV !== "production") printCode(request);
     }

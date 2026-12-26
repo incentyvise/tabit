@@ -4,10 +4,12 @@ export function sendDiscordWebhook(content: string): void {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   if (!webhookUrl) return;
 
+  const appUrl = getAppUrl();
   const body = {
     content,
     username: "Tab",
-    avatar_url: `${getAppUrl()}/icon-192x192.png`,
+    // Discord fetches the picture itself, so it needs a public address.
+    ...(appUrl.startsWith("https://") && { avatar_url: `${appUrl}/icon-192x192.png` }),
   };
 
   fetch(webhookUrl, {

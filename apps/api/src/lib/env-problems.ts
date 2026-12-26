@@ -34,6 +34,11 @@ export function findEnvProblems(env: NodeJS.ProcessEnv): { errors: string[]; war
     warnings.push("No email provider is set (SMTP_HOST), so sign-in codes are printed in this log.");
   }
 
+  const vapidSubject = get("VAPID_SUBJECT");
+  if (vapidSubject && !(/^(https|mailto):./i.test(vapidSubject) && URL.canParse(vapidSubject))) {
+    errors.push("VAPID_SUBJECT must start with mailto: or https:, such as mailto:you@example.com.");
+  }
+
   if (!get("WEBHOOK_SECRET_ENCRYPTION_KEY")) {
     warnings.push("WEBHOOK_SECRET_ENCRYPTION_KEY is missing, so apps can't register webhooks.");
   }

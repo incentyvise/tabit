@@ -26,7 +26,14 @@ pnpm build:web
 - Use made-up names and `example.com` addresses in tests and screenshots.
 - Never commit secrets, `.env` files or real people's data.
 
-Tests that need a database are skipped unless `TEST_DATABASE_URL` points to a separate, migrated database. CI runs them for you.
+`pnpm test` skips the tests that need a database. CI runs them for you. To run them yourself, use a separate database:
+
+```bash
+export TEST_DATABASE_URL=postgresql://localhost:5432/tabit_test
+DATABASE_URL=$TEST_DATABASE_URL pnpm --filter db db:migrate
+pnpm --filter data test:db
+pnpm --filter queue test:db
+```
 
 ## License
 

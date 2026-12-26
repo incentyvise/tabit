@@ -26,7 +26,7 @@ beforeEach(() => {
   mocks.createTransport.mockReturnValue({ sendMail: mocks.sendMail });
   mocks.sendMail.mockResolvedValue(undefined);
   for (const name of [
-    "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_USER", "SMTP_PASSWORD",
+    "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_REQUIRE_TLS", "SMTP_USER", "SMTP_PASSWORD",
     "EMAIL_FROM", "SEQUENZY_API_KEY", "APP_NAME", "NODE_ENV",
   ]) vi.stubEnv(name, "");
   print = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -48,6 +48,7 @@ describe("createEmailSender", () => {
       host: "smtp.example.com",
       port: 587,
       secure: false,
+      requireTLS: true,
       auth: { user: "user", pass: "pass" },
     });
     expect(mocks.sendMail).toHaveBeenCalledWith({ from: "Tab <tab@example.com>", ...email });
@@ -60,8 +61,17 @@ describe("createEmailSender", () => {
     vi.stubEnv("EMAIL_FROM", "tab@example.com");
     createEmailSender();
     expect(mocks.createTransport).toHaveBeenCalledWith({
-      host: "smtp.example.com", port: 465, secure: true,
+      host: "smtp.example.com", port: 465, secure: true, requireTLS: false,
     });
+  });
+
+  it("allows an unencrypted login only when told to", () => {
+    vi.stubEnv("SMTP_HOST", "relay.local");
+    vi.stubEnv("SMTP_USER", "user");
+    vi.stubEnv("SMTP_REQUIRE_TLS", "false");
+    vi.stubEnv("EMAIL_FROM", "tab@example.com");
+    createEmailSender();
+    expect(mocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({ requireTLS: false }));
   });
 
   it("needs EMAIL_FROM with SMTP", () => {
@@ -90,9 +100,14 @@ describe("createCodeSender", () => {
     expect(mocks.log).not.toHaveBeenCalled();
   });
 
-  it("keeps the code out of every log when sending fails in production", async () => {
+  it("keeps the code and address out of every log when sending fails in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    await createCodeSender(async () => { throw new Error("refused"); })(request);
+    await createCodeSender(async () => {
+      throw new Error("550 5.1.1 <alex@example.com> User unknown: Sign in to Tab: 123456");
+    })(request);
+    expect(mocks.log.mock.calls[0]![2].error).toBe(
+      "550 5.1.1 <[email]> User unknown: Sign in to Tab: [code]",
+    );
     expect(print).not.toHaveBeenCalled();
     expect(mocks.log).toHaveBeenCalledOnce();
     expect(JSON.stringify(mocks.log.mock.calls)).not.toMatch(/123456|alex/);

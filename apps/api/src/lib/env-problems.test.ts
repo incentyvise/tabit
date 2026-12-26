@@ -39,6 +39,14 @@ describe("findEnvProblems", () => {
     expect(short.warnings.join()).toContain("shorter than 32");
   });
 
+  it.each(["me@example.com", "http://example.com", "https://"])("rejects %s as VAPID_SUBJECT", (VAPID_SUBJECT) => {
+    expect(findEnvProblems({ ...valid, VAPID_SUBJECT }).errors.join()).toContain("VAPID_SUBJECT");
+  });
+
+  it.each(["", "mailto:me@example.com", "https://example.com"])("accepts %j as VAPID_SUBJECT", (VAPID_SUBJECT) => {
+    expect(findEnvProblems({ ...valid, VAPID_SUBJECT }).errors).toEqual([]);
+  });
+
   it("needs EMAIL_FROM with SMTP, and warns without an email provider", () => {
     expect(findEnvProblems({ ...valid, SMTP_HOST: "smtp.example.com" }).errors.join()).toContain("EMAIL_FROM");
     expect(findEnvProblems(valid).warnings.join()).toContain("sign-in codes are printed");

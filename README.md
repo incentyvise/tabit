@@ -169,7 +169,7 @@ Recommended:
 
 | Variable | Description |
 | --- | --- |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Sends sign-in codes by email. The port defaults to 587; `EMAIL_FROM` is required with SMTP. TLS from the start is on for port 465, or set `SMTP_SECURE=true` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Sends sign-in codes by email. The port defaults to 587; `EMAIL_FROM` is required with SMTP. TLS from the start is on for port 465, or set `SMTP_SECURE=true`. Other ports must offer STARTTLS when a user is set, unless `SMTP_REQUIRE_TLS=false` |
 | `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Push notifications. Create the keys with `npx web-push generate-vapid-keys` and use the public key for both public values |
 | `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets. Connected apps can't register webhooks without it. See [docs/webhooks.md](docs/webhooks.md) |
