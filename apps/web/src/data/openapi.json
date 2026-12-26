@@ -1780,7 +1780,7 @@
                     "expense.deleted"
                   ],
                   "createdAt": "2026-12-01T09:00:00.000Z",
-                  "secret": "whsec_4b1f0c9d2a7e83165fd0b6c2a9e47d31"
+                  "secret": "whsec_EXAMPLE_ONLY"
                 }
               }
             }
@@ -2161,7 +2161,7 @@
                   "$ref": "#/components/schemas/WebhookSecret"
                 },
                 "example": {
-                  "secret": "whsec_9e03a7d5c1b84f26a0d7e35b8c1f4a62"
+                  "secret": "whsec_EXAMPLE_ONLY_ROTATED"
                 }
               }
             }

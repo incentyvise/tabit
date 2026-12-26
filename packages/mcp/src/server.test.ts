@@ -16,11 +16,11 @@ const samTab = {
   createdAt: new Date(),
   isDirect: true,
   members: [
-    { userId: ME, role: "member", user: { id: ME, email: "me@x.test", name: "Parth", username: "parth" } },
+    { userId: ME, role: "member", user: { id: ME, email: "me@x.test", name: "Alex", username: "alex" } },
     { userId: SAM, role: "member", user: { id: SAM, email: "sam@x.test", name: "Sam Lee", username: "samlee" } },
   ],
   participants: [
-    { id: "p-me", kind: "member", userId: ME, displayName: "Parth", user: { id: ME, email: "me@x.test", name: "Parth", username: "parth" } },
+    { id: "p-me", kind: "member", userId: ME, displayName: "Alex", user: { id: ME, email: "me@x.test", name: "Alex", username: "alex" } },
     { id: "p-sam", kind: "member", userId: SAM, displayName: "Sam Lee", user: { id: SAM, email: "sam@x.test", name: "Sam Lee", username: "samlee" } },
   ],
 };
@@ -52,7 +52,7 @@ function text(result: { content: unknown }): string {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(user.getById).mockResolvedValue({
-    id: ME, name: "Parth", username: "parth", email: "me@x.test", defaultCurrency: "INR", timezone: "Asia/Kolkata",
+    id: ME, name: "Alex", username: "alex", email: "me@x.test", defaultCurrency: "INR", timezone: "Asia/Kolkata",
   } as never);
   vi.mocked(tab.getTabsForUser).mockResolvedValue([
     { id: "t-goa", name: "Goa Trip", currency: "INR", createdAt: new Date(), balance: 0 },
@@ -124,7 +124,7 @@ describe("create_expense", () => {
         expenseId: "e1", tabId: "t-sam", amount: 500, description: "Dinner", tabName: "Sam Lee",
         currency: "INR", expenseCurrency: "INR", originalAmount: 500,
         participants: [
-          { userId: ME, name: "Parth", paid: 500 },
+          { userId: ME, name: "Alex", paid: 500 },
           { userId: SAM, name: "Sam Lee", owes: 250 },
         ],
       },
@@ -224,7 +224,7 @@ describe("record_settlement", () => {
     vi.mocked(tabService.getBalancesForTab).mockResolvedValue({
       success: true,
       data: [
-        { participantId: "p-me", userId: ME, kind: "member", displayName: "Parth", amount: -250, user: samTab.members[0]!.user },
+        { participantId: "p-me", userId: ME, kind: "member", displayName: "Alex", amount: -250, user: samTab.members[0]!.user },
         { participantId: "p-sam", userId: SAM, kind: "member", displayName: "Sam Lee", amount: 250, user: samTab.members[1]!.user },
       ],
     } as never);
@@ -287,7 +287,7 @@ describe("review regressions", () => {
     vi.mocked(tabService.getBalancesForTab).mockResolvedValue({
       success: true,
       data: [
-        { participantId: "p-me", userId: ME, kind: "member", displayName: "Parth", amount: 0, user: samTab.members[0]!.user },
+        { participantId: "p-me", userId: ME, kind: "member", displayName: "Alex", amount: 0, user: samTab.members[0]!.user },
         { participantId: "p-sam", userId: SAM, kind: "member", displayName: "Sam Lee", amount: 0, user: samTab.members[1]!.user },
       ],
     } as never);
@@ -638,7 +638,7 @@ describe("get_settle_up", () => {
     vi.mocked(tabService.getBalancesForTab).mockResolvedValue({
       success: true,
       data: [
-        { participantId: "p-me", userId: ME, kind: "member", displayName: "Parth", amount: -250, user: samTab.members[0]!.user },
+        { participantId: "p-me", userId: ME, kind: "member", displayName: "Alex", amount: -250, user: samTab.members[0]!.user },
         { participantId: "p-sam", userId: SAM, kind: "member", displayName: "Sam Lee", amount: 250, user: samTab.members[1]!.user },
       ],
     } as never);

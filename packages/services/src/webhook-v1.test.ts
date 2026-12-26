@@ -65,12 +65,12 @@ const { webhookService, WEBHOOK_EVENT_TYPES, v1EventId } = await import("./webho
 const { encryptWebhookSecret } = await import("./webhook-crypto.js");
 const { signWebhook, verifyWebhookSignature } = await import("./webhook-sign.js");
 
-const client = { clientId: "c1", disabled: false, redirectUris: ["https://munzer.app/cb"], uri: null };
+const client = { clientId: "c1", disabled: false, redirectUris: ["https://budget.example/cb"], uri: null };
 const sub = (over: Record<string, unknown> = {}) => ({
   id: "s1",
   clientId: "c1",
   userId: "u1",
-  url: "https://api.munzer.app/hook",
+  url: "https://api.budget.example/hook",
   secret: encryptWebhookSecret("whsec_x"),
   createdAt: new Date("2026-12-01T00:00:00Z"),
   lastSuccessAt: null,
@@ -278,26 +278,26 @@ describe("put", () => {
   test("stores events; all nine events are stored as null", async () => {
     vi.mocked(webhook.get).mockResolvedValue(null);
     vi.mocked(webhook.upsert).mockResolvedValue({ row: sub(), created: true } as never);
-    const a = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: ["tab.deleted", "expense.created", "expense.created"] }, { send: echo as never });
+    const a = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook", events: ["tab.deleted", "expense.created", "expense.created"] }, { send: echo as never });
     expect(a.success && a.data.events).toEqual(["expense.created", "tab.deleted"]);
     expect(a.success && a.data.secret).toMatch(/^whsec_/);
     expect(webhook.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({ events: ["expense.created", "tab.deleted"] }),
     );
-    const b = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: [...WEBHOOK_EVENT_TYPES] }, { send: echo as never });
+    const b = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook", events: [...WEBHOOK_EVENT_TYPES] }, { send: echo as never });
     expect(webhook.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ events: null }));
     expect(b.success && b.data.events).toEqual([...WEBHOOK_EVENT_TYPES]);
-    await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: echo as never });
     expect(webhook.upsert).toHaveBeenLastCalledWith(expect.objectContaining({ events: null }));
   });
 
   test("rejects unknown or empty events before contacting the URL", async () => {
     const send = vi.fn();
-    const bad = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: ["expense.exploded"] }, { send });
+    const bad = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook", events: ["expense.exploded"] }, { send });
     expect(!bad.success && bad.status).toBe(400);
     expect(!bad.success && bad.error).toContain("expense.created");
-    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: [] }, { send })).success).toBe(false);
-    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook", events: "tab.deleted" }, { send })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook", events: [] }, { send })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook", events: "tab.deleted" }, { send })).success).toBe(false);
     expect(send).not.toHaveBeenCalled();
     expect(webhook.upsert).not.toHaveBeenCalled();
   });

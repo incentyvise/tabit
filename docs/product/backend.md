@@ -58,15 +58,15 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 
 ## 3. Auth (`packages/auth/src/index.ts`, Better Auth)
 - **Email OTP only.** No passwords, no social providers. OTP valid 5 min, 3 attempts. Login and signup are the same server flow; an unknown email creates a user.
-- Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins include `app.`, `admin.tabit.in` and localhost.
+- Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins come from `PUBLIC_URL` and the optional address settings, plus localhost in development.
 - Extra user fields: `username`, `defaultCurrency`.
 - Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
-- **Email (Sequenzy transactional):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without `SEQUENZY_API_KEY` the OTP is logged. No welcome, invite, digest, or reminder emails.
+- **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
 
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.
-2. Defaults resolve lazily: currency `defaultCurrency ?? "USD"` (`packages/data/src/user.ts`); timezone falls back to UTC; `preferences.get` returns `suggestedTimezoneFromRequest` (from `cf-timezone`/`x-detected-timezone` headers or `ipwho.is`, disable with `TIMEZONE_IP_LOOKUP=0`) which `/me` uses (onboarding uses the device's own timezone).
+2. Defaults resolve lazily: currency `defaultCurrency ?? "USD"` (`packages/data/src/user.ts`); timezone falls back to UTC. Onboarding and the time zone page suggest the device's own timezone.
 3. PWA gate sends the user to `/onboarding` until name and username are set. That step also saves the detected currency and timezone. Everything after it is optional.
 4. Admin funnel (`packages/data/src/admin.ts` `overview()`): signedUp → profileComplete (username set) → joinedTab → firstExpense → fiveExpenses → settledUp. Derived from tables, not events.
 
@@ -126,7 +126,7 @@ All require a session unless noted.
 | `activity` | `list` |
 | `search` | `entries({query, limit, offset})` (expenses, payments and merges in all of the user's tabs), `directory({query})` (people in group tabs, repeating expenses) |
 | `profile` | `update({name?, defaultCurrency?, timezone?})` |
-| `preferences` | `get` (incl. `suggestedTimezoneFromRequest`, `onboarding`), `update` |
+| `preferences` | `get` (incl. `onboarding`), `update` |
 | `username` | `check`, `update` |
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
 | `notifications` | `listMissed({since})` |

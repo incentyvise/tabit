@@ -4,6 +4,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { log as otelLog } from "otel";
 import { getPaymentReminderPushCopy } from "models";
 import type { NotificationPayload } from "models";
+import { envValue, getAppUrl, getPublicUrl } from "shared";
 
 const LOG_PREFIX = "[background]";
 
@@ -15,11 +16,19 @@ function log(
   otelLog(level, `${LOG_PREFIX} ${msg}`, data);
 }
 
+/** How push services can reach whoever runs this server: a mailto: or https: address. */
+export function getPushContact(): string {
+  const contact = envValue("VAPID_SUBJECT");
+  if (contact) return contact;
+  const url = getPublicUrl();
+  return url.startsWith("https://") ? url : "mailto:admin@example.com";
+}
+
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY;
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
 if (vapidPublicKey && vapidPrivateKey) {
   webpush.setVapidDetails(
-    "mailto:support@tabit.in",
+    getPushContact(),
     vapidPublicKey,
     vapidPrivateKey,
   );
@@ -28,10 +37,7 @@ if (vapidPublicKey && vapidPrivateKey) {
   log("warn", "VAPID keys not configured, push notifications disabled");
 }
 
-const appBaseUrl =
-  process.env.PWA_URL ??
-  process.env.WEB_URL ??
-  "https://localhost:3003";
+const appBaseUrl = getAppUrl();
 
 export function getPushTitle(payload: {
   type: string;

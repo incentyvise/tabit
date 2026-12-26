@@ -130,7 +130,7 @@ export const RESPONSE_EXAMPLES: Record<string, Record<number, unknown>> = {
   },
   putWebhookSubscription: {
     200: { ...subscription, secret: null },
-    201: { ...subscription, secret: "whsec_4b1f0c9d2a7e83165fd0b6c2a9e47d31" },
+    201: { ...subscription, secret: "whsec_EXAMPLE_ONLY" },
   },
   getWebhookSubscription: {
     200: {
@@ -143,7 +143,7 @@ export const RESPONSE_EXAMPLES: Record<string, Record<number, unknown>> = {
       lastStatus: "succeeded",
     },
   },
-  rotateWebhookSecret: { 200: { secret: "whsec_9e03a7d5c1b84f26a0d7e35b8c1f4a62" } },
+  rotateWebhookSecret: { 200: { secret: "whsec_EXAMPLE_ONLY_ROTATED" } },
   listWebhookDeliveries: {
     200: {
       items: [

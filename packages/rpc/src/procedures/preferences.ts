@@ -7,7 +7,6 @@ import {
 import { userService } from "services";
 import { authed } from "../auth-middleware.js";
 import { unwrap } from "../utils.js";
-import { resolveSuggestedTimezoneForRequest } from "../request-timezone.js";
 
 const preferencesUpdateSchema = z.object({
   addExpensePreference: z.enum(["ai", "manual"]).nullable().optional(),
@@ -18,13 +17,7 @@ const preferencesUpdateSchema = z.object({
 export const preferencesProcedures = {
   get: authed.handler(async ({ context }) => {
     const result = await userService.getPreferences(context.userId!);
-    const suggestedTimezoneFromRequest = await resolveSuggestedTimezoneForRequest(
-      context.headers,
-    );
-    return {
-      ...result.data,
-      suggestedTimezoneFromRequest,
-    };
+    return { ...result.data };
   }),
 
   update: authed

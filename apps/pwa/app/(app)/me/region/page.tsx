@@ -10,6 +10,7 @@ import { useSheet } from "@/components/sheet";
 import { TimeZoneList } from "@/components/time-zones";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
+import { detectLocale } from "@/lib/detect-locale";
 import { preferencesQuery } from "@/lib/queries";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
 
@@ -22,13 +23,7 @@ export function RegionPage() {
   const [currency, setCurrency] = useState<string | null>(null);
   const [zone, setZone] = useState<string | null>(null);
 
-  const suggestedZone = useMemo(
-    () =>
-      preferences?.suggestedTimezoneFromRequest?.trim() ||
-      Intl.DateTimeFormat().resolvedOptions().timeZone ||
-      null,
-    [preferences],
-  );
+  const suggestedZone = useMemo(() => detectLocale().timezone, []);
   const savedZone = preferences?.timezone?.trim() || "UTC";
 
   async function saveCurrency(code: string) {

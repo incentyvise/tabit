@@ -8,7 +8,6 @@
     "build:data": "turbo build --filter=data",
     "build:web": "cd apps/web && pnpm build",
     "generate-icons": "node scripts/generate-icons.js",
-    "generate-https-certs": "node scripts/generate-https-certs.js",
     "dev": "pnpm dev:app",
     "dev:app": "turbo dev --filter=api --filter=pwa",
     "dev:web": "cd apps/web && pnpm dev",

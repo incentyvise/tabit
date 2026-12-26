@@ -1,0 +1,19 @@
+# Added to cloud-docker-compose.yml by CI: a throwaway database and a local port.
+services:
+  api:
+    ports: ["3001:3001"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tabit
+      POSTGRES_PASSWORD: tabit
+      POSTGRES_DB: tabit
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tabit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [tabit]

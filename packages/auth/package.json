@@ -8,7 +8,8 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "rm -rf dist && tsc",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.28",
@@ -17,6 +18,7 @@
     "better-auth": "^1.7.28",
     "better-call": "1.4.6",
     "db": "workspace:*",
+    "nodemailer": "10.6.6",
     "otel": "workspace:*",
     "sequenzy": "^2.1.23",
     "shared": "workspace:*",
@@ -24,6 +26,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.0.0"
+    "@types/nodemailer": "8.0.2",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
   }
 }

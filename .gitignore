@@ -9,7 +9,7 @@ out
 .astro
 .wrangler
 
-# Local HTTPS certs (mkcert-generated)
+# Certificates and keys
 certs/
 *.pem
 

@@ -10,6 +10,7 @@
     },
     "dev": {
       "cache": false,
+      "passThroughEnv": ["*"],
       "persistent": true
     },
     "check": {
@@ -29,13 +30,16 @@
       "persistent": true
     },
     "db:generate": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["*"]
     },
     "db:migrate": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["*"]
     },
     "db:push": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["*"]
     }
   }
 }

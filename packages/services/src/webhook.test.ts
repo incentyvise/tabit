@@ -64,12 +64,12 @@ const queue = await import("queue");
 const { webhookService, DISABLE_AFTER_FAILING_MS } = await import("./webhook.js");
 const { encryptWebhookSecret } = await import("./webhook-crypto.js");
 
-const client = { clientId: "c1", disabled: false, redirectUris: ["https://munzer.app/cb"], uri: null };
+const client = { clientId: "c1", disabled: false, redirectUris: ["https://budget.example/cb"], uri: null };
 const sub = (over: Record<string, unknown> = {}) => ({
   id: "s1",
   clientId: "c1",
   userId: "u1",
-  url: "https://api.munzer.app/hook?x=secret",
+  url: "https://api.budget.example/hook?x=secret",
   secret: encryptWebhookSecret("whsec_x"),
   createdAt: new Date(),
   lastSuccessAt: null,
@@ -112,26 +112,26 @@ beforeEach(() => {
 describe("subscription PUT", () => {
   test("create returns the secret once; update does not", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: true } as never);
-    const a = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    const a = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: echo as never });
     expect(a.success && a.data.secret).toMatch(/^whsec_/);
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: false } as never);
-    const b = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    const b = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: echo as never });
     expect(b.success && b.data.secret).toBeUndefined();
   });
   test("stores the secret encrypted", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: true } as never);
-    const r = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    const r = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: echo as never });
     const stored = vi.mocked(webhook.upsert).mock.calls[0]![0].secret;
     expect(stored.startsWith("v1:")).toBe(true);
     expect(r.success && stored.includes(r.data.secret!)).toBe(false);
   });
   test("a URL that does not echo the challenge is refused and nothing is stored", async () => {
     const silent = vi.fn().mockResolvedValue(ok);
-    const r = await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: silent });
+    const r = await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: silent });
     expect(r.success).toBe(false);
     expect(webhook.upsert).not.toHaveBeenCalled();
     const unreachable = vi.fn().mockResolvedValue({ kind: "retry", statusCode: null, error: "timed out", durationMs: 1 });
-    expect((await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: unreachable })).success).toBe(false);
+    expect((await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: unreachable })).success).toBe(false);
   });
   test("rejects a host the client doesn't own", async () => {
     const r = await webhookService.put("u1", "c1", { url: "https://evil.com/hook" });
@@ -140,7 +140,7 @@ describe("subscription PUT", () => {
   });
   test("saving goes through upsert, which re-enables a disabled subscription", async () => {
     vi.mocked(webhook.upsert).mockResolvedValueOnce({ row: sub(), created: false } as never);
-    await webhookService.put("u1", "c1", { url: "https://api.munzer.app/hook" }, { send: echo as never });
+    await webhookService.put("u1", "c1", { url: "https://api.budget.example/hook" }, { send: echo as never });
     expect(webhook.upsert).toHaveBeenCalledWith(expect.objectContaining({ clientId: "c1", userId: "u1" }));
   });
 });

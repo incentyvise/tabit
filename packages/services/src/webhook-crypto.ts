@@ -40,7 +40,7 @@ export function decryptWebhookSecret(stored: string): string {
   return Buffer.concat([decipher.update(unb64(ct)), decipher.final()]).toString("utf8");
 }
 
-/** True when the key comes from the dev fallback instead of WEBHOOK_SECRET_ENCRYPTION_KEY. */
+/** True when the key comes from the dev fallback, which production never uses. */
 export function webhookUsesDevKey(): boolean {
-  return !process.env.WEBHOOK_SECRET_ENCRYPTION_KEY?.trim();
+  return process.env.NODE_ENV !== "production" && !process.env.WEBHOOK_SECRET_ENCRYPTION_KEY?.trim();
 }

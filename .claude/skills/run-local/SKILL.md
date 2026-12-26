@@ -5,8 +5,7 @@ description: Run the Tab It API and PWA locally without Doppler (the shared dev 
 
 # Run Tab It locally
 
-Doppler has no `tabit` config for this machine's token, so these scripts set up
-everything by hand. Needs Homebrew `postgresql` (initdb, pg_ctl, psql) and
+These scripts set up everything without Doppler or a `.env`. Needs Homebrew `postgresql` (initdb, pg_ctl, psql) and
 `pnpm install` done at the repo root.
 
 ```bash
@@ -35,12 +34,12 @@ stays between branches, so add what you need and leave the rest alone.
 - **Test data** comes from `seed.mjs`: about 25 people, group and one-to-one tabs in
   several currencies, payments, reactions, edits, repeating expenses and waiting
   requests. It uses the real API, so extend it there when a feature needs data.
-- `pnpm db:push` and `db:migrate` go through Doppler, so not to this database.
+- `pnpm db:push` and `db:migrate` use the root `.env` or Doppler, so not this database.
 
 ## Sign in the browser
 
 Open `http://localhost:3003` (mobile size, e.g. the iPhone 12 Pro preset). The
-email code isn't logged at `LOG_LEVEL=info`; read it from the database:
+email code is printed in `api.log`, or read it from the database:
 
 ```js
 // in the page

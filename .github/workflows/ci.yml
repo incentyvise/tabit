@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tabit
+          POSTGRES_PASSWORD: tabit
+          POSTGRES_DB: tabit_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tabit -d tabit_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://tabit:tabit@localhost:5432/tabit_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm test --concurrency=1
+      - name: Migrate the test database
+        run: pnpm --filter db db:migrate
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: pnpm --filter data test:db
+      - run: pnpm --filter queue test:db
+      - run: pnpm build
+      - run: pnpm build:web
+
+  # Self-hosting: build the image and sign in with only the required settings.
+  self-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PUBLIC_URL: http://localhost:3001
+      DATABASE_URL: postgresql://tabit:tabit@postgres:5432/tabit
+      COMPOSE_FILE: cloud-docker-compose.yml:.github/self-host.compose.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build api
+      - name: Refuses to start without the required settings
+        env:
+          PUBLIC_URL: ""
+        run: |
+          if docker compose run --rm --no-deps api > out.log 2>&1; then
+            echo "It started without PUBLIC_URL or BETTER_AUTH_SECRET"; exit 1
+          fi
+          cat out.log
+          grep -q "PUBLIC_URL is missing" out.log
+          grep -q "BETTER_AUTH_SECRET is missing" out.log
+      - name: Starts and signs someone in
+        run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
+          docker compose up -d --wait --wait-timeout 180
+          .github/self-host-smoke.sh
+      - if: failure()
+        run: docker compose logs --tail 200

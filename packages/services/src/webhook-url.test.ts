@@ -1,16 +1,16 @@
 import { describe, expect, test } from "vitest";
 import { hostOwnedBy, isForbiddenIp, registeredHosts, validateWebhookUrl } from "./webhook-url.js";
 
-const prod = { allowedHosts: ["munzer.app", "localhost"], production: true };
+const prod = { allowedHosts: ["budget.example", "localhost"], production: true };
 const dev = { ...prod, production: false };
 
 describe("validateWebhookUrl", () => {
   test("accepts https on an owned host or subdomain", () => {
-    expect(validateWebhookUrl("https://munzer.app/hooks/tab", prod).ok).toBe(true);
-    expect(validateWebhookUrl("https://api.munzer.app/hooks", prod).ok).toBe(true);
+    expect(validateWebhookUrl("https://budget.example/hooks/tab", prod).ok).toBe(true);
+    expect(validateWebhookUrl("https://api.budget.example/hooks", prod).ok).toBe(true);
   });
   test("rejects http in production, even for localhost", () => {
-    expect(validateWebhookUrl("http://munzer.app/x", prod).ok).toBe(false);
+    expect(validateWebhookUrl("http://budget.example/x", prod).ok).toBe(false);
     expect(validateWebhookUrl("http://localhost:4000/x", prod).ok).toBe(false);
   });
   test("allows http localhost, 127.0.0.1 and [::1] outside production", () => {
@@ -20,26 +20,26 @@ describe("validateWebhookUrl", () => {
   });
   test("rejects hosts the client doesn't own", () => {
     expect(validateWebhookUrl("https://evil.com/x", prod).ok).toBe(false);
-    expect(validateWebhookUrl("https://notmunzer.app/x", prod).ok).toBe(false);
-    expect(validateWebhookUrl("https://munzer.app.evil.com/x", prod).ok).toBe(false);
+    expect(validateWebhookUrl("https://notbudget.example/x", prod).ok).toBe(false);
+    expect(validateWebhookUrl("https://budget.example.evil.com/x", prod).ok).toBe(false);
   });
   test("rejects IP literals, credentials, other schemes and junk", () => {
     expect(validateWebhookUrl("https://203.0.113.9/x", prod).ok).toBe(false);
-    expect(validateWebhookUrl("https://user:pw@munzer.app/x", prod).ok).toBe(false);
-    expect(validateWebhookUrl("ftp://munzer.app/x", prod).ok).toBe(false);
+    expect(validateWebhookUrl("https://user:pw@budget.example/x", prod).ok).toBe(false);
+    expect(validateWebhookUrl("ftp://budget.example/x", prod).ok).toBe(false);
     expect(validateWebhookUrl("not a url", prod).ok).toBe(false);
   });
 });
 
 describe("hosts", () => {
   test("hostOwnedBy matches equal or subdomain only", () => {
-    expect(hostOwnedBy("a.b.munzer.app", ["munzer.app"])).toBe(true);
-    expect(hostOwnedBy("xmunzer.app", ["munzer.app"])).toBe(false);
+    expect(hostOwnedBy("a.b.budget.example", ["budget.example"])).toBe(true);
+    expect(hostOwnedBy("xbudget.example", ["budget.example"])).toBe(false);
   });
   test("registeredHosts reads redirect URIs and uri, skipping custom schemes", () => {
     expect(
-      registeredHosts({ redirectUris: ["https://munzer.app/cb", "com.app:/cb"], uri: "https://www.munzer.app" }).sort(),
-    ).toEqual(["munzer.app", "www.munzer.app"]);
+      registeredHosts({ redirectUris: ["https://budget.example/cb", "com.app:/cb"], uri: "https://www.budget.example" }).sort(),
+    ).toEqual(["budget.example", "www.budget.example"]);
   });
 });
 

@@ -13,25 +13,13 @@ import {
   API_WEBHOOKS_SCOPE,
   MCP_READ_SCOPE,
   MCP_WRITE_SCOPE,
+  getAppUrl,
+  getPublicUrl,
+  stripTrailingSlash,
 } from "shared";
 
-function stripTrailingSlash(url: string): string {
-  return url.replace(/\/+$/, "");
-}
-
-/**
- * Public origin of the app, which serves the PWA, the admin and every API
- * route under `/api` (Better Auth `baseURL`). `PUBLIC_URL` wins; the old
- * `VITE_API_URL` and `VITE_BACKEND_URL` names are fallbacks.
- */
-export function getApiBaseUrl(): string {
-  return stripTrailingSlash(
-    process.env.PUBLIC_URL ??
-      process.env.VITE_API_URL ??
-      process.env.VITE_BACKEND_URL ??
-      "http://localhost:3001",
-  );
-}
+/** Public origin of the app and API: Better Auth's `baseURL`. */
+export const getApiBaseUrl = getPublicUrl;
 
 /**
  * The old API origin (https://api.tabit.in), still served for a transition
@@ -51,13 +39,7 @@ export function issuerFor(origin: string): string {
 }
 
 /** Public URL of the PWA, which hosts the login and consent screens. */
-export function getPwaUrl(): string {
-  const first = (process.env.PWA_URL ?? process.env.CORS_ORIGIN ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .find(Boolean);
-  return stripTrailingSlash(first ?? "http://localhost:3003");
-}
+export const getPwaUrl = getAppUrl;
 
 /** MCP is on by default; set `MCP_ENABLED=false` (or `0`) to turn it off. */
 export function isMcpEnabled(): boolean {

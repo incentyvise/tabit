@@ -134,7 +134,7 @@ beforeEach(() => {
   h.oauthApp.hasConsent.mockResolvedValue(true);
   h.oauthApp.getClient.mockResolvedValue({ id: "client-1", disabled: false });
   h.user.getAccessStatus.mockResolvedValue("active");
-  h.user.getById.mockResolvedValue({ id: "u-me", name: "Parth", defaultCurrency: "INR", timezone: "Asia/Kolkata" });
+  h.user.getById.mockResolvedValue({ id: "u-me", name: "Alex", defaultCurrency: "INR", timezone: "Asia/Kolkata" });
   h.consumeRateLimit.mockResolvedValue({ allowed: true, retryAfterSec: 0, remaining: 599, resetSec: 42 });
 });
 
@@ -417,7 +417,7 @@ describe("GET /me", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expectContract("getMe", 200, body);
-    expect(body).toEqual({ id: "u-me", name: "Parth", currency: "INR", timezone: "Asia/Kolkata" });
+    expect(body).toEqual({ id: "u-me", name: "Alex", currency: "INR", timezone: "Asia/Kolkata" });
     expect(res.headers.get("cache-control")).toBe("private, no-cache");
   });
 
@@ -754,21 +754,21 @@ describe("webhooks", () => {
 
   it("PUT creates (201) with the secret, once", async () => {
     h.webhookService.put.mockResolvedValue({
-      success: true, data: { id: "w1", url: "https://munzer.test/hook", events: ["expense.created"], createdAt: created, created: true, secret: "whsec_x" },
+      success: true, data: { id: "w1", url: "https://budget.test/hook", events: ["expense.created"], createdAt: created, created: true, secret: "whsec_x" },
     });
-    const res = await send("PUT", "webhooks/subscription", { url: "https://munzer.test/hook", events: ["expense.created"] });
+    const res = await send("PUT", "webhooks/subscription", { url: "https://budget.test/hook", events: ["expense.created"] });
     expect(res.status).toBe(201);
     const body = await res.json();
     expectContract("putWebhookSubscription", 201, body);
     expect(body.secret).toBe("whsec_x");
-    expect(h.webhookService.put).toHaveBeenCalledWith("u-me", "client-1", { url: "https://munzer.test/hook", events: ["expense.created"] });
+    expect(h.webhookService.put).toHaveBeenCalledWith("u-me", "client-1", { url: "https://budget.test/hook", events: ["expense.created"] });
   });
 
   it("PUT updates (200) with a null secret", async () => {
     h.webhookService.put.mockResolvedValue({
-      success: true, data: { id: "w1", url: "https://munzer.test/hook", events: ["tab.deleted"], createdAt: created, created: false },
+      success: true, data: { id: "w1", url: "https://budget.test/hook", events: ["tab.deleted"], createdAt: created, created: false },
     });
-    const res = await send("PUT", "webhooks/subscription", { url: "https://munzer.test/hook" });
+    const res = await send("PUT", "webhooks/subscription", { url: "https://budget.test/hook" });
     expect(res.status).toBe(200);
     const body = await res.json();
     expectContract("putWebhookSubscription", 200, body);
@@ -798,7 +798,7 @@ describe("webhooks", () => {
   it("GET returns the subscription, 404 when there is none", async () => {
     h.webhookService.get.mockResolvedValueOnce({
       success: true,
-      data: { id: "w1", url: "https://munzer.test/hook", events: ["expense.created"], status: "active", createdAt: created, lastDeliveryAt: created, lastStatus: "succeeded" },
+      data: { id: "w1", url: "https://budget.test/hook", events: ["expense.created"], status: "active", createdAt: created, lastDeliveryAt: created, lastStatus: "succeeded" },
     });
     const ok = await get("webhooks/subscription");
     expect(ok.status).toBe(200);
@@ -856,7 +856,7 @@ describe("webhooks", () => {
 
 describe("CORS", () => {
   it("answers preflights openly, without credentials", async () => {
-    const res = await app.request("/tabs", { method: "OPTIONS", headers: { origin: "https://app.munzer.test", "access-control-request-method": "GET", "access-control-request-headers": "authorization" } });
+    const res = await app.request("/tabs", { method: "OPTIONS", headers: { origin: "https://app.budget.test", "access-control-request-method": "GET", "access-control-request-headers": "authorization" } });
     expect(res.status).toBe(204);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     expect(res.headers.get("access-control-allow-credentials")).toBeNull();

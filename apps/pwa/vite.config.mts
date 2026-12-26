@@ -3,19 +3,6 @@ import react from "@vitejs/plugin-react";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
-import fs from "node:fs";
-
-const certDir = path.resolve(import.meta.dirname, "../../certs");
-const https =
-  fs.existsSync(path.join(certDir, "cert.pem")) &&
-  fs.existsSync(path.join(certDir, "key.pem"))
-    ? {
-        cert: fs.readFileSync(path.join(certDir, "cert.pem")),
-        key: fs.readFileSync(path.join(certDir, "key.pem")),
-      }
-    : undefined;
-
-const isProd = process.env.NODE_ENV === "production";
 
 function getAllowedHosts(): string[] {
   const hosts = ["localhost"];
@@ -115,7 +102,6 @@ export default defineConfig({
     allowedHosts: getAllowedHosts(),
   },
   server: {
-    https: isProd ? undefined : https,
     // The API serves the app in production; in dev, Vite forwards its routes.
     proxy: {
       "^/(api|\\.well-known|mcp|rpc|export)(/|$)": {

@@ -1,3 +1,4 @@
+import "./check-env.js";
 import "./instrumentation.js";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
@@ -6,7 +7,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { CORSPlugin } from "@orpc/server/plugins";
 import { auth, getApiBaseUrl } from "auth";
 import { appRouter, startRealtime, type RpcContext } from "rpc";
-import { resolveCorsOrigins } from "shared";
+import { resolveTrustedOrigins } from "shared";
 import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
@@ -20,7 +21,7 @@ import { getBackgroundStatus } from "queue";
 
 const app = new Hono();
 
-const origins = resolveCorsOrigins();
+const origins = resolveTrustedOrigins();
 
 /**
  * Endpoints MCP clients call directly (often from another origin, never with
@@ -189,7 +190,7 @@ app.onError((err, c) => {
   return c.json({ error: "Internal server error" }, 500);
 });
 
-const port = Number(process.env.PORT ?? 3001);
+const port = Number(process.env.PORT || 3001);
 const server = serve({ fetch: app.fetch, port }, () => {
   log("info", `API server listening on port ${port}`, { corsOrigins: origins });
 });

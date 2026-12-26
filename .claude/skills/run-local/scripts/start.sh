@@ -24,8 +24,6 @@ CORS_ORIGIN=http://localhost:$PWA_PORT
 PWA_URL=http://localhost:$PWA_PORT
 # The browser reaches the API through the PWA dev proxy, so that is its public origin.
 PUBLIC_URL=http://localhost:$PWA_PORT
-WEB_URL=http://localhost:3000
-TIMEZONE_IP_LOOKUP=0
 OTEL_SDK_DISABLED=true
 LOG_LEVEL=info
 BACKGROUND_JOBS=queues

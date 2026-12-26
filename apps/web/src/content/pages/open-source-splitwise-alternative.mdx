@@ -55,21 +55,21 @@ I make Tab, which is the newest and least known of these. The others have years 
 
 ## Self-hosting Tab
 
-You'll need Docker with Compose, PostgreSQL 14 or newer, and a [Sequenzy](https://sequenzy.com/) API key. Tab signs people in with an emailed code. Without a key, codes are only printed in the API's logs, which is fine for testing.
+You'll need Docker with Compose, PostgreSQL 14 or newer, and an SMTP server or email service. Tab signs people in with an emailed code. Without email, codes are printed in the server's log, which is fine for testing.
 
 ```bash
 git clone https://github.com/incentyvise/tabit.git
 cd tabit
 cp .env.example .env
-# fill in .env, then:
+# set PUBLIC_URL, DATABASE_URL and BETTER_AUTH_SECRET in .env, then:
 docker compose -f cloud-docker-compose.yml up -d --build
 ```
 
-That starts four services: the app, the API, a worker for notifications and recurring bills, and an admin console. Database migrations run by themselves. Put a reverse proxy such as Caddy or Nginx in front for HTTPS.
+That starts one container with the app, the admin console, the API and the jobs for notifications and recurring bills. Database migrations run by themselves. Put a reverse proxy such as Caddy or Nginx in front for HTTPS.
 
 The [README](https://github.com/incentyvise/tabit#self-hosting-with-docker-compose) lists every setting. These are worth knowing before you start:
 
-- **App addresses are set at build time.** If you change your domain, rebuild the app image.
+- **Your address is set at build time.** If you change your domain, rebuild the image.
 - **Voice entry is optional.** It needs an OpenRouter key. Everything else works without one.
 - **The MCP server is on by default.** Set `MCP_ENABLED=false` to turn it off.
 

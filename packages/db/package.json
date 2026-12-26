@@ -9,11 +9,11 @@
   "scripts": {
     "build": "rm -rf dist && tsc",
     "check": "tsc --noEmit",
-    "db:generate": "pnpm build && doppler run -- drizzle-kit generate",
-    "db:migrate": "doppler run -- drizzle-kit migrate",
-    "db:migrate:prod": "doppler run -- drizzle-kit migrate",
-    "db:push": "doppler run -- drizzle-kit push",
-    "db:studio": "doppler run -- drizzle-kit studio"
+    "db:generate": "pnpm build && node ../../scripts/with-env.mjs drizzle-kit generate",
+    "db:migrate": "node ../../scripts/with-env.mjs drizzle-kit migrate",
+    "db:migrate:prod": "node ../../scripts/with-env.mjs drizzle-kit migrate",
+    "db:push": "node ../../scripts/with-env.mjs drizzle-kit push",
+    "db:studio": "node ../../scripts/with-env.mjs drizzle-kit studio"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
