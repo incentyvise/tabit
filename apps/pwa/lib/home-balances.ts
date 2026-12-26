@@ -181,14 +181,14 @@ export function homeTotals(
   };
 }
 
-/** Four faces fit. More than that: the three biggest, and one button for the rest. */
+/** Three faces fit on a card. More than that: the two biggest, and a count of the rest. */
 export function splitFaces(people: PersonTotal[]): {
   faces: PersonTotal[];
   rest: PersonTotal[];
 } {
-  return people.length <= 4
+  return people.length <= 3
     ? { faces: people, rest: [] }
-    : { faces: people.slice(0, 3), rest: people.slice(3) };
+    : { faces: people.slice(0, 2), rest: people.slice(2) };
 }
 
 export type HomeSort = "owing" | "recent" | "expenses" | "name";

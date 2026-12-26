@@ -22,7 +22,7 @@ import { Link } from "@/lib/navigation";
 import { splitSettledTabs } from "@/lib/tab-sections";
 import { cn } from "@/lib/utils";
 import { usePendingRequests } from "@/app/(app)/activity/requests";
-import { BalancePanels, Panel, TotalsSkeleton } from "./balance-panels";
+import { BalancePanels, Panel, PlainHeader, TotalsSkeleton } from "./balance-panels";
 import { EveryoneSheet, type Side } from "./everyone-sheet";
 import { useHome } from "./use-home";
 
@@ -86,16 +86,15 @@ export function HomePage() {
   return (
     <>
       {home.failed ? (
-        <Screen header={<Panel>{header}</Panel>}>
+        <Screen header={<PlainHeader header={header} />}>
           <QueryErrorCard title="We couldn’t load your tabs" onRetry={home.retry} />
         </Screen>
       ) : home.loading ? (
         <Screen
           header={
-            <Panel tone="neutral">
-              {header}
+            <PlainHeader header={header}>
               <TotalsSkeleton />
-            </Panel>
+            </PlainHeader>
           }
         >
           <RowsSkeleton className="mt-6" />
