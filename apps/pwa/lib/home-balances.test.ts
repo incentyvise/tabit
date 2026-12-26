@@ -92,12 +92,12 @@ describe("splitFaces", () => {
       amount: n - i,
       tabId: "t",
     }));
-  it("shows up to four people", () => {
-    expect(splitFaces(people(4)).rest).toEqual([]);
+  it("shows up to three people", () => {
+    expect(splitFaces(people(3)).rest).toEqual([]);
   });
-  it("groups the rest from the fifth person on", () => {
+  it("groups the rest from the fourth person on", () => {
     const { faces, rest } = splitFaces(people(6));
-    expect([faces.length, rest.length]).toEqual([3, 3]);
+    expect([faces.length, rest.length]).toEqual([2, 4]);
   });
 });
 
