@@ -1,133 +1,75 @@
-# SOUL.md
+# Working on Tab
 
-This file provides guidance when working with code in this repository.
+What a developer or coding agent needs to know before changing this repo. [FEATURES.md](./FEATURES.md) lists what the app does, and the [README](../README.md) covers setup and self-hosting.
 
-## What This Is
+Tab splits shared expenses. The repo is a pnpm and Turborepo monorepo on Node 26.
 
-Tab is a Splitwise-alternative for splitting expenses. It's a pnpm + Turborepo monorepo requiring Node >=24.
+## Where things live
 
-## Commands
+Requests go one way: PWA or admin → `apps/api` → `packages/rpc` → `packages/services` → `packages/data` → `packages/db`. Business rules belong in `services` and queries in `data`. The PWA never imports either one.
 
-### Development
+| Path | Role |
+| --- | --- |
+| `apps/api` | Hono server on 3001. Serves oRPC (`/api/rpc`), Better Auth (`/api/auth`), MCP (`/api/mcp`), REST (`/api/v1`) and `/health`, plus the built PWA and admin (`src/static.ts`). Background jobs run in the same process (`src/background`) |
+| `apps/pwa` | The app: a React SPA on 3003 |
+| `apps/admin` | The admin console on 3004, served under `/admin` |
+| `apps/web` | The tabit.in website: static Astro on Cloudflare Workers. `pnpm build` skips it, so use `pnpm build:web`. See `apps/web/README.md` |
+| `packages/auth` | Better Auth: emailed codes, one-year sessions, OAuth for MCP. `src/email.ts` sends the codes |
+| `packages/db` | Drizzle schema (`schema/auth.ts`, `schema/app.ts`), client and migrations |
+| `packages/design` | Colours, fonts, buttons, faces and the logo, shared by all three frontends |
+| `packages/mcp` | MCP tools |
+| `packages/models` | Zod schemas and the types made from them |
+| `packages/otel` | Logs and traces |
+| `packages/queue` | BullMQ queues on Postgres, rate limits and realtime `LISTEN`/`NOTIFY` |
+| `packages/shared` | Helpers used on both server and client, such as ids, currencies and debt simplification. `src/env.ts` works out the server's addresses |
 
-```bash
-pnpm install                          # Install all dependencies
-pnpm run build --filter=models --filter=db --filter=otel  # Build shared packages first (required before dev)
-pnpm dev                              # Run all apps concurrently (pwa, api; web excluded)
-pnpm dev:pwa                          # Run only the PWA
-pnpm dev:web                          # Run only the website
-```
+## Everyday commands
 
-### Database
+From the repo root:
 
-```bash
-cd packages/db && pnpm db:push        # Push schema (dev; uses Doppler for env)
-cd packages/db && pnpm db:generate    # Generate migration files (never hand-edit journal)
-cd packages/db && pnpm db:migrate     # Run migrations
-cd packages/db && pnpm db:studio      # Open Drizzle Studio
-```
+- `pnpm build:packages`, once after installing, then `pnpm dev` for the API and PWA. `pnpm dev:admin` and `pnpm dev:web` start the other two.
+- `pnpm check`, `pnpm lint` and `pnpm test`. Add a filter to test one package: `pnpm --filter services test`.
+- After a schema change, `pnpm db:generate` writes the migration and `pnpm db:migrate` applies it. Never edit the migration journal by hand.
 
-### Type checking & linting
+## Settings
 
-```bash
-pnpm check                            # TypeScript check across all packages
-pnpm lint                             # ESLint across all packages
-# Per-package: cd apps/pwa && pnpm check
-```
+`.env.example` lists every variable. `scripts/with-env.mjs` starts the dev and database commands with the root `.env` if there is one, and otherwise through Doppler.
 
-### Testing
+- `PUBLIC_URL` is the app's address. Links, trusted origins, the OAuth issuer and the MCP resource come from it, so read it through `getPublicUrl()` or `getAppUrl()`, never `process.env`.
+- Compose passes unset variables as empty strings. Use `envValue()`, which treats those as unset.
+- Never fall back to a `tabit.in` address: other people host Tab too.
+- In production, `apps/api/src/check-env.ts` refuses to start without the required settings.
+- `VITE_*` values are baked into the PWA and admin when they're built. In Docker, Doppler and Turborepo tokens are BuildKit secrets, never build args. Secrets don't change Docker's cache key, so raise `DOPPLER_CONFIG_VERSION` after changing one.
+- `LEGACY_API_URL` keeps the hosted instance's old API address working until the cutoff in `docs/single-origin-plan.md`.
 
-```bash
-pnpm test                             # Run all tests (Vitest, via Turbo)
-pnpm test:watch                       # Watch mode
-pnpm --filter services test           # Run only services package tests
-```
+Local development runs on `http://localhost`, which browsers treat as secure, so service workers and push work there.
 
-### Production
+## PWA
 
-```bash
-pnpm start:prod                       # Runs db:migrate:prod then starts all services
-```
+- **One origin.** The app calls its own origin, and Vite forwards API paths to port 3001 in development.
+- **Data.** Reads and writes go through the oRPC client (`src/lib/orpc-client.ts`). `lib/api.ts` wraps it in `{ success, error }` results. TanStack Query keeps its cache in IndexedDB (`src/lib/query-client.ts`), and route loaders prefetch (`src/lib/route-loaders.ts`). Zustand holds UI state.
+- **Routes.** TanStack Router files are in `src/routes`, and most page components are in `app`. `@` points to `apps/pwa`.
+- **Forms.** TanStack Form with Zod schemas from `models`, using `lib/form-zod.ts`.
+- **Offline.** `lib/offline-queue.ts` holds friend and tab invite actions, and the service worker or the `online` event sends them. The server wins a conflict.
+- **Time zone.** Take it from the browser with `detectLocale()`. Don't look up IP addresses.
+- **Analytics.** Only through `lib/analytics.ts`. Never send raw URLs, ids, expense descriptions, amounts, tab names or other people's details.
 
-## Architecture
+## Server features
 
-### Monorepo Structure
+- **Notifications.** A change queues a job with `notificationService`. The consumer sends the realtime event through `pg_notify` and the web push. The app reads events from `realtime.subscribe` and catches up with `notifications.listMissed` when it reconnects. In `expense_added`, `fromUserId` and `fromUserName` are the person who paid.
+- **Payment reminders.** `friends.sendPaymentReminder`, with wording from `packages/models/src/notification.ts`.
+- **AI entry.** The oRPC `ai` procedures call a model through OpenRouter.
+- **Exchange rates.** Frankfurter, in `packages/services/src/fx-rate.ts`.
+- **Scheduled jobs.** Each one takes a Postgres advisory lock, so an overlapping deploy can't run it twice.
 
-- `apps/web` — Astro static website (port 3000), hosted on Cloudflare Workers; built by `pnpm build:web`, not `pnpm build`. See `apps/web/README.md`
-- `apps/pwa` — Vite + React SPA (port 3003), TanStack Router/Query/Form, oRPC client, realtime over the oRPC `realtime.subscribe` SSE stream from the api
-- `apps/api` — Hono API (port 3001): Better Auth at `/api/auth/*`, oRPC at `/api/rpc/*`, MCP at `/api/mcp`, REST at `/api/v1`, `GET /health`; serves the PWA at `/` and the admin at `/admin` (`src/static.ts`)
-- `packages/db` — Drizzle ORM schema, client, migrations (PostgreSQL)
-- `packages/models` — Shared Zod schemas and TypeScript types
-- `packages/rpc` — oRPC `appRouter` (procedures call `services`)
-- `packages/queue` — BullMQ `notifications` queue + worker factory
-- `packages/auth` — Better Auth (email OTP, 1-year sessions, emails via Sequenzy)
-- `packages/shared` — Shared utilities (e.g. `createId`)
-- `packages/otel` — OpenTelemetry setup (logs + traces to OTLP/SigNoz)
-- `packages/services` — Business logic; used by `rpc` procedures and the api's background jobs
-- `packages/data` — Data access layer (used by `services` only; not imported in PWA)
+## Logging
 
-### Key Architectural Patterns
+- Use spans and span events for timing, `info` for things that happened in the business (an expense was created), `debug` for routine detail, and `warn` or `error` for failures and slow requests. A call slower than `SLOW_RPC_MS` logs a warning.
+- RPC calls already log themselves, so don't log them again in HTTP middleware.
+- Never log a sign-in code through `otel`, which can send logs to another service.
+- Traces are exported only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. `OTEL_SDK_DISABLED=true` turns tracing off.
 
-**Same origin**: the API serves the PWA, so the client calls `/api/rpc` and `/api/auth` on its own origin (production: `https://app.tabit.in`), including the realtime stream. In dev, Vite proxies `/api`, `/.well-known`, `/mcp`, `/rpc` and `/export` to `api:3001`. `/rpc`, `/mcp`, `/export` and `api.tabit.in` are legacy aliases until the cutoff in `docs/single-origin-plan.md`. The oRPC client lives in `apps/pwa/src/lib/orpc-client.ts`; `apps/pwa/lib/api.ts` is a compatibility facade with `{ success, error }` shape.
+## Interface
 
-**Auth**: Better Auth at `/api/auth/*` on the API. Sessions are 1 year. PWA uses `better-auth/react` via `apps/pwa/lib/auth-client.ts` with `credentials: 'include'`.
-
-**API**: No REST `/v1`. All app mutations and reads go through oRPC (`packages/rpc`) mounted at `/api/rpc/*` on `apps/api`.
-
-**Database**: Drizzle ORM with PostgreSQL. Schema in `packages/db` (`schema/auth.ts`, `schema/app.ts`). Query logic in `packages/data`; business rules in `packages/services`.
-
-**PWA data flow**: TanStack Query + IDB persistence (`apps/pwa/src/lib/query-client.ts`). Cache buster from `__APP_VERSION__` on deploy. Route loaders prefetch via `apps/pwa/src/lib/route-loaders.ts`. Zustand for UI state.
-
-**PWA routing**: TanStack Router file-based routes under `apps/pwa/src/routes/`. Page components still live in `apps/pwa/app/` (imported by route files). Navigation shim: `apps/pwa/lib/navigation.ts`.
-
-**Forms**: `@tanstack/react-form` + Zod from `models`; helper `apps/pwa/lib/form-zod.ts`.
-
-**AI feature**: oRPC `ai` procedures (Google Generative AI) for natural-language expense entry.
-
-**Real-time**: after mutations, `notificationService` enqueues BullMQ jobs (Postgres backend). The api's background consumer (`apps/api/src/background`) publishes a realtime event with `pg_notify` **and** sends web push; the api relays realtime events to the PWA over the oRPC `realtime.subscribe` stream. PWA: `apps/pwa/src/lib/realtime-manager.ts` + `use-notifications.ts`. On connect, heal gaps via `notifications.listMissed`. For **`expense_added`**, payload `fromUserId` / `fromUserName` are the **payer** (`paidById`).
-
-**Payment reminders**: Direct tab **Remind** calls oRPC `friends.sendPaymentReminder`. Push copy from `packages/models/src/notification.ts`.
-
-**Exchange rates (FX)**: Frankfurter via `packages/services/src/fx-rate.ts`. Crons run in the api's background jobs (`apps/api/src/background`; FX daily 16:00 Europe/Berlin, recurring every 15m), each behind a Postgres advisory lock.
-
-**Placeholder friends**: Merge via oRPC `tabs` procedures. PWA members UI at `/tabs/:tabId/members`.
-
-**Offline**: IndexedDB queue (`apps/pwa/lib/offline-queue.ts`) for friend/tab invite actions plus expense CRUD and settlements; sync on `online` and service worker `PROCESS_OFFLINE_QUEUE` message. Server wins on conflict (toast).
-
-### Environment Variables
-
-Prefer **Doppler** (`doppler run --`) for dev and Docker (`DOPPLER_TOKEN_*`). Fallback: root `.env` / `.env.local`. See `.env.example`.
-
-**PWA Docker**: `DOPPLER_TOKEN_PWA` / `DOPPLER_TOKEN_ADMIN` are **BuildKit build secrets** (`--secret id=doppler_token,env=…`, never `--build-arg`; Vite bakes `VITE_*` into the static bundle). `TURBO_TOKEN` is a build secret too. The API uses Doppler at **runtime**. Secrets don't change Docker's cache key, so bump `DOPPLER_CONFIG_VERSION` to rebuild the PWA/admin images after changing their Doppler token or values.
-
-- `DATABASE_URL` — PostgreSQL
-- `BETTER_AUTH_SECRET`, `BETTER_AUTH_COOKIE_DOMAIN`, `BETTER_AUTH_TRUSTED_ORIGINS`
-- `PUBLIC_URL` — the app's public origin (`https://app.tabit.in`): auth `baseURL`, OAuth issuer, MCP resource. `LEGACY_API_URL` — the old API origin (`https://api.tabit.in`), accepted until the cutoff
-- `CORS_ORIGIN`, `PWA_URL`, `WEB_URL`
-- `VAPID_*` / `VITE_VAPID_PUBLIC_KEY` — Web push
-- `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` — Rybbit analytics in the PWA (build time, off unless both are set). Never send raw URLs, ids, expense descriptions, amounts, tab names or other people's details: go through `apps/pwa/lib/analytics.ts`
-- `DISCORD_WEBHOOK_URL` — Cron/job failure alerts
-
-**OpenTelemetry**: Tracing is always enabled unless `OTEL_SDK_DISABLED=true`. Set `OTEL_EXPORTER_OTLP_ENDPOINT` (+ `OTEL_EXPORTER_OTLP_HEADERS` for SigNoz) to export traces and logs to a backend; without an endpoint, spans still run locally and `traceId` appears in console logs. `LOG_LEVEL` controls console/OTLP verbosity (`debug` | `info` | `warn` | `error`, default `info`). Slow RPCs log at `warn` when duration ≥ 1s (`SLOW_RPC_MS` in `packages/otel`).
-
-**Logging policy**: Use **spans + span events** for request timing and internal phases. Use **INFO** for business/audit events (e.g. `Expense created`, `Settlement recorded`). Use **DEBUG** for routine operational detail (RPC start/complete, cache hits, notification delivery). Use **WARN/ERROR** for validation failures, slow paths, and errors. Do not duplicate HTTP + RPC completion logs for `/api/rpc/*` happy paths.
-
-Variables: `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_SERVICE_NAME`, `OTEL_SDK_DISABLED`, `LOG_LEVEL`, `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER`.
-
-### HTTPS for PWA (local dev)
-
-The PWA runs over HTTPS by default (needed for service workers). Certs go in `certs/` at repo root. Generate with:
-
-```bash
-pnpm generate-https-certs  # requires mkcert
-```
-
-## UI Conventions
-
-**Mobile first**: PWA and web are designed mobile-first. Optimize for small screens first, then scale up.
-
-**Display names**: When showing avatar names or user names in the UI (e.g. "Parth Koshti"), always display first name + last initial only (e.g. "Parth K"). Exception: in the friends list, display full names.
-
-## Releases
-
-**User-facing changelog**: Release notes in `apps/pwa/public/changelog.json` are shown to users in the UpdateGate modal. Write for users, not developers. Focus on how changes affect them and what new features are available. Avoid implementation details (e.g. "optimistic updates", "picker trigger")—describe benefits and capabilities instead.
+- Design for a phone first.
+- Show people as first name and last initial ("Alex Morgan" becomes "Alex M"). The friends list shows full names.

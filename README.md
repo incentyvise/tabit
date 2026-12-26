@@ -142,10 +142,10 @@ Tab runs as one container built from [cloud-docker-compose.yml](cloud-docker-com
 
 ### Requirements
 
-- A Linux server with Docker and Docker Compose (BuildKit, on by default since Docker 23). 2 GB of RAM is comfortable for building the images
+- A Linux server with Docker and Docker Compose (BuildKit, on by default since Docker 23). 2 GB of RAM is comfortable for building the image
 - PostgreSQL 14+ (managed, like Neon or Supabase, or your own). Use a direct connection, not a transaction-mode pooler: queues and realtime rely on `LISTEN`/`NOTIFY`
 - A domain for the app, for example `app.example.com`
-- A [Sequenzy](https://sequenzy.com) API key to email sign-in codes. Without one, codes are printed to the API logs, which is fine for testing
+- An SMTP server or email service to send sign-in codes. You can start without one: codes are then printed in the container's log
 
 ### 1. Clone and configure
 
@@ -157,39 +157,41 @@ cp .env.example .env
 
 ### 2. Set environment variables
 
-Edit `.env`. The compose file reads it for both runtime variables and build arguments.
+Compose reads `.env` for both the build and the running container. Three values are required, and the container stops with a clear message if one is missing:
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string (direct, not through a transaction-mode pooler) |
+| `PUBLIC_URL` | The address people open, e.g. `https://app.example.com`. Links, sign-in and the MCP address (`/api/mcp`) all come from it |
+| `DATABASE_URL` | PostgreSQL connection string |
 | `BETTER_AUTH_SECRET` | Random secret, at least 32 characters (`openssl rand -base64 32`) |
-| `BETTER_AUTH_COOKIE_DOMAIN` | Leave empty: the app and API share one origin |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | Your app URL, e.g. `https://app.example.com` |
-| `CORS_ORIGIN` | Your app URL |
-| `PUBLIC_URL` | Your app URL. The OAuth issuer and the MCP address (`/api/mcp`) are built from it |
-| `LEGACY_API_URL` | Set it to empty (`LEGACY_API_URL=`). The hosted instance uses it for its old `api.` address |
-| `PWA_URL` | Your app URL, also used for invite and push notification links |
-| `SEQUENZY_API_KEY` | Sends sign-in codes by email |
-| `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
 
-The compose file defaults several of these to `tabit.in` addresses, so set every one for your domain.
+Recommended:
+
+| Variable | Description |
+| --- | --- |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Sends sign-in codes by email. The port defaults to 587; `EMAIL_FROM` is required with SMTP. TLS from the start is on for port 465, or set `SMTP_SECURE=true` |
+| `ADMIN_EMAILS` | Comma-separated emails allowed into the admin console |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Push notifications. Create the keys with `npx web-push generate-vapid-keys` and use the public key for both public values |
+| `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets. Connected apps can't register webhooks without it. See [docs/webhooks.md](docs/webhooks.md) |
 
 Optional:
 
 | Variable | Description |
 | --- | --- |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VITE_VAPID_PUBLIC_KEY` | Web push notifications (`npx web-push generate-vapid-keys`) |
+| `SEQUENZY_API_KEY` | Sends sign-in codes through [Sequenzy](https://sequenzy.com) instead of SMTP |
 | `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
-| `MCP_ENABLED` | `false` turns off the MCP server (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
-| `WEBHOOK_SECRET_ENCRYPTION_KEY` | Encrypts webhook signing secrets at rest. Required in production. See [docs/webhooks.md](docs/webhooks.md). `CHANGE_LOG_RETENTION_DAYS` (default 90) and `WEBHOOK_DELIVERY_RETENTION_DAYS` (default 14) tune retention and limits |
-| `DISCORD_WEBHOOK_URL` | Ops alerts |
-| `OTEL_*` | OpenTelemetry export (SigNoz, etc.) |
+| `MCP_ENABLED` | `false` turns off the MCP server and the REST API (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
+| `VAPID_SUBJECT` | How push services can contact you, e.g. `mailto:you@example.com`. Defaults to `PUBLIC_URL` |
+| `VITE_DONATE_URL` | Adds a Donate link to the app |
 | `VITE_RYBBIT_SCRIPT_URL`, `VITE_RYBBIT_SITE_ID` | [Rybbit](https://rybbit.io) analytics in the app (both required) |
-| `TIMEZONE_IP_LOOKUP` | `0` skips the IP-based timezone suggestion (proxy headers like `CF-Timezone` are still used) |
+| `DISCORD_WEBHOOK_URL` | Posts new sign-ups and failed jobs to Discord. Sign-up messages include the person's email |
+| `LOG_LEVEL`, `OTEL_*` | Log detail, and OpenTelemetry export (SigNoz, etc.) |
 
-**Build-time values:** the PWA and admin are static bundles in the image, so their `VITE_*` values are baked in when it's built. Change them and you need to rebuild. The api reads its environment at runtime. Compose fills `VITE_PWA_URL` from `PWA_URL`. If your `.env` still uses the old `NEXT_PUBLIC_*` names, compose falls back to them.
+[.env.example](.env.example) lists the rest, including settings for running parts of Tab on separate addresses.
 
-**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the container and its build load secrets from it. Otherwise the plain `.env` values are used. The PWA and admin tokens reach the image build as BuildKit secrets, so Docker doesn't rebuild when only Doppler changes: after changing one of those tokens or a value they load, bump `DOPPLER_CONFIG_VERSION` in `.env`.
+**Build-time values:** `PUBLIC_URL` and the `VITE_*` values are also baked into the app when the image is built, so rebuild after changing one.
+
+**Doppler is optional.** If you keep secrets in [Doppler](https://doppler.com), set `DOPPLER_TOKEN_API`, `DOPPLER_TOKEN_PWA` and `DOPPLER_TOKEN_ADMIN`, and the container and its build load secrets from it. Docker doesn't rebuild when only Doppler changes: after changing the PWA or admin token, or a value they load, raise `DOPPLER_CONFIG_VERSION` in `.env`.
 
 ### 3. Build and start
 
@@ -233,11 +235,17 @@ docker compose -f cloud-docker-compose.yml -f caddy.yml up -d --build
 
 Caddy gets TLS certificates automatically. The API serves oRPC at `/api/rpc` (including the realtime event stream), Better Auth at `/api/auth`, MCP at `/api/mcp` and the REST API at `/api/v1`. On Nginx, turn off `proxy_buffering` so events aren't held back.
 
-To try it locally without a proxy, add `ports: ["3001:3001"]` to the api service and set the URLs to `http://localhost:3001`.
+To try it locally without a proxy, add `ports: ["3001:3001"]` to the api service and set `PUBLIC_URL=http://localhost:3001`.
 
 ### 5. Sign in
 
-Open your app URL, enter your email and use the code from the email (or the API logs). Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin`.
+Open your app URL, enter your email and use the code from the email. Without an email provider, find the code in the log:
+
+```bash
+docker compose -f cloud-docker-compose.yml logs api | grep "code for"
+```
+
+Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin`.
 
 ### Updating
 
@@ -267,15 +275,17 @@ graph LR
 
 ## Local development
 
-**Prerequisites:** Node.js 26+, pnpm 10, PostgreSQL. The dev scripts run through the [Doppler CLI](https://docs.doppler.com/docs/install-cli) (`doppler run`), so either set up Doppler in each app with `doppler setup` or load the same values into your shell.
+**Prerequisites:** Node.js 26+, pnpm 10 and PostgreSQL.
 
 ```bash
 pnpm install          # install dependencies
 pnpm build:packages   # build shared packages
-cp .env.example .env  # then fill in DATABASE_URL, BETTER_AUTH_SECRET, CORS_ORIGIN...
-pnpm db:push          # push the schema to your database
-pnpm dev              # start api and pwa
+cp .env.example .env  # set the three required values, with PUBLIC_URL=http://localhost:3003
+pnpm db:migrate       # create the tables
+pnpm dev              # start the api and pwa
 ```
+
+The dev and database commands read the root `.env`. Without one, they use the [Doppler CLI](https://docs.doppler.com/docs/install-cli) if it's installed, or whatever your shell has set.
 
 | Service | URL | Command |
 | --- | --- | --- |
@@ -283,7 +293,7 @@ pnpm dev              # start api and pwa
 | API | http://localhost:3001 | `pnpm dev` |
 | Admin console | http://localhost:3004/admin/ | `pnpm dev:admin` |
 
-Without `SEQUENZY_API_KEY`, sign-in codes are printed to the API console. For HTTPS on the local PWA (needed to test install and push on some devices), run `pnpm generate-https-certs` (requires [mkcert](https://github.com/FiloSottile/mkcert)).
+Without an email provider, sign-in codes are printed in the API's output. Install and push work on `http://localhost`, so you don't need HTTPS certificates.
 
 ### Commands
 
@@ -350,7 +360,7 @@ Business logic lives in the services layer and database access in the data layer
 - **Frontend:** React 19, Vite, TanStack Router, TanStack Query (IndexedDB persistence), Zustand, service worker
 - **Backend:** Hono, oRPC, Better Auth (email one-time codes, OAuth 2.1 for MCP), Drizzle ORM, PostgreSQL, BullMQ (Postgres backend), Web Push
 - **Infrastructure:** Docker Compose (on Dokploy), Turborepo, Vitest, optional Doppler and OpenTelemetry
-- **Integrations:** OpenRouter for AI expense entry, Sequenzy for email
+- **Integrations:** OpenRouter for AI expense entry, SMTP or Sequenzy for email
 
 ## FAQ
 
@@ -384,7 +394,7 @@ Yes: Spliit, SplitPro, IHateMoney and Cospend. Tab is the one that imports Split
 
 ## Contributing
 
-Contributions are welcome. Open an [issue](https://github.com/incentyvise/tabit/issues) to report a bug or suggest a feature. Pull requests should include tests where they make sense, and pass `pnpm check`, `pnpm lint`, `pnpm test` and `pnpm build`.
+Contributions are welcome. Open an [issue](https://github.com/incentyvise/tabit/issues) to report a bug or suggest a feature. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up and what to check. Report security problems [privately](SECURITY.md).
 
 ## Shoutouts
 
