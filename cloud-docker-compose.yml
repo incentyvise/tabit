@@ -1,17 +1,16 @@
-# Single-container deployment (Dokploy compose)
-# Domains: app.tabit.in (the app, admin at /admin, and the API at /api), plus api.tabit.in
-# (the old API host) and admin.tabit.in (the admin only), kept until the cutoff in
-# docs/single-origin-plan.md. All three point at the `api` service on port 3001.
-# Set secrets via Doppler (DOPPLER_TOKEN_* per config) or Dokploy env sync.
-# DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN are build secrets (static Vite bundles baked into
-# the image); DOPPLER_TOKEN_API is used at runtime. Doppler values override this file's env.
-# Tokens needed at build time (Doppler, TURBO_TOKEN) are passed as BuildKit secrets, not build
-# args, so they never appear in the build log or the build cache.
-# The api also runs the queue consumers, crons and webhook sweep (BACKGROUND_JOBS=all). Run
-# one replica: the crons take Postgres advisory locks, so an overlapping deploy skips instead
-# of running a tick twice.
-# PWA_URL and WEB_URL are set once here and passed to the PWA build as VITE_*.
-# The old NEXT_PUBLIC_* names (and APP_URL) still work as fallbacks for existing .env files.
+# Tab in one container: the app at /, the admin at /admin and the API at /api. It also runs
+# the queue consumers, crons and webhook sweep (BACKGROUND_JOBS=all). Run one replica: the
+# crons take Postgres advisory locks, so an overlapping deploy skips instead of running twice.
+#
+# Settings come from .env (see .env.example) or your host's environment. Only PUBLIC_URL,
+# DATABASE_URL and BETTER_AUTH_SECRET are required; the api checks them when it starts, because
+# with Doppler they only exist inside the container. An unset variable arrives as an empty
+# string, which the code treats as unset.
+#
+# With Doppler, its values override this file's. DOPPLER_TOKEN_API is read at runtime;
+# DOPPLER_TOKEN_PWA and DOPPLER_TOKEN_ADMIN are for the static bundles in the image. Tokens
+# needed at build time are BuildKit secrets, not build args, so they never appear in the build
+# log or cache. The old NEXT_PUBLIC_* names (and APP_URL) still work.
 
 x-logging: &default-logging
   driver: json-file
@@ -26,14 +25,14 @@ services:
       dockerfile: docker/Dockerfile
       target: api
       args:
-        - TURBO_TEAM=${TURBO_TEAM}
+        - TURBO_TEAM=${TURBO_TEAM:-}
         # PWA and admin builds. Vite public env is baked in at build time; Doppler values win
         # when DOPPLER_TOKEN_PWA / DOPPLER_TOKEN_ADMIN is set.
-        - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-https://app.tabit.in}}
+        - VITE_PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-${PUBLIC_URL:-}}}
         - VITE_DONATE_URL=${VITE_DONATE_URL:-${NEXT_PUBLIC_DONATE_URL:-}}
-        - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}
-        - VITE_RYBBIT_SCRIPT_URL=${VITE_RYBBIT_SCRIPT_URL}
-        - VITE_RYBBIT_SITE_ID=${VITE_RYBBIT_SITE_ID}
+        - VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY:-}
+        - VITE_RYBBIT_SCRIPT_URL=${VITE_RYBBIT_SCRIPT_URL:-}
+        - VITE_RYBBIT_SITE_ID=${VITE_RYBBIT_SITE_ID:-}
         # Build secrets don't change Docker's cache key. These rebuild a bundle when Doppler is
         # turned on or off, and when DOPPLER_CONFIG_VERSION is bumped (do that after changing a
         # token or any VITE_* value in Doppler).
@@ -45,35 +44,45 @@ services:
         - doppler_token_pwa
         - doppler_token_admin
     environment:
-      - DOPPLER_TOKEN=${DOPPLER_TOKEN_API}
-      - DATABASE_URL=${DATABASE_URL}
-      - CORS_ORIGIN=${CORS_ORIGIN:-https://app.tabit.in}
-      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
-      # The public origin: OAuth issuer, MCP resource (/api/mcp) and links.
-      - PUBLIC_URL=${PUBLIC_URL:-https://app.tabit.in}
-      # The old API host. MCP clients and old PWAs still on it keep working; empty turns that off.
-      - LEGACY_API_URL=${LEGACY_API_URL-https://api.tabit.in}
-      - BETTER_AUTH_COOKIE_DOMAIN=${BETTER_AUTH_COOKIE_DOMAIN:-.tabit.in}
-      - BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-https://app.tabit.in}
-      - ADMIN_URL=${ADMIN_URL:-${NEXT_PUBLIC_ADMIN_URL:-https://admin.tabit.in}}
-      - ADMIN_EMAILS=${ADMIN_EMAILS}
-      - SEQUENZY_API_KEY=${SEQUENZY_API_KEY}
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - DOPPLER_TOKEN=${DOPPLER_TOKEN_API:-}
+      - DATABASE_URL=${DATABASE_URL:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:-}
+      # The public origin: links, OAuth issuer and MCP resource (/api/mcp).
+      - PUBLIC_URL=${PUBLIC_URL:-}
+      # An old API address that should keep working. Only the hosted instance has one.
+      - LEGACY_API_URL=${LEGACY_API_URL:-}
+      - BETTER_AUTH_COOKIE_DOMAIN=${BETTER_AUTH_COOKIE_DOMAIN:-}
+      - BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-}
+      - ADMIN_URL=${ADMIN_URL:-${NEXT_PUBLIC_ADMIN_URL:-}}
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_SECURE=${SMTP_SECURE:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      - SEQUENZY_API_KEY=${SEQUENZY_API_KEY:-}
+      - APP_NAME=${APP_NAME:-}
+      - LOG_LEVEL=${LOG_LEVEL:-}
+      - MCP_ENABLED=${MCP_ENABLED:-}
+      - MCP_RATE_LIMIT_PER_MIN=${MCP_RATE_LIMIT_PER_MIN:-}
+      - API_RATE_LIMIT_PER_MIN=${API_RATE_LIMIT_PER_MIN:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
       - AI_RATE_LIMIT_PER_MIN=${AI_RATE_LIMIT_PER_MIN:-10}
       - AI_RATE_LIMIT_PER_DAY=${AI_RATE_LIMIT_PER_DAY:-100}
-      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
-      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
-      - WEBHOOK_SECRET_ENCRYPTION_KEY=${WEBHOOK_SECRET_ENCRYPTION_KEY}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-}
+      - WEBHOOK_SECRET_ENCRYPTION_KEY=${WEBHOOK_SECRET_ENCRYPTION_KEY:-}
       - CHANGE_LOG_RETENTION_DAYS=${CHANGE_LOG_RETENTION_DAYS:-90}
       - WEBHOOK_DELIVERY_RETENTION_DAYS=${WEBHOOK_DELIVERY_RETENTION_DAYS:-14}
-      - WEBHOOK_API_RATE_LIMIT_PER_MIN=${WEBHOOK_API_RATE_LIMIT_PER_MIN:-30}
-      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-}
       - PWA_URL=${PWA_URL:-${NEXT_PUBLIC_PWA_URL:-${APP_URL:-}}}
-      - WEB_URL=${WEB_URL:-${NEXT_PUBLIC_WEB_URL:-}}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
-      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS}
-      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME}
-      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS:-}
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-}
+      - OTEL_SDK_DISABLED=${OTEL_SDK_DISABLED:-}
       # all: queue consumers, crons and webhook sweep. queues: consumers only. off: nothing.
       - BACKGROUND_JOBS=${BACKGROUND_JOBS:-all}
       # Hashed PWA chunks from earlier deploys, so installed PWAs on an older build don't 404.

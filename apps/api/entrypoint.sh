@@ -20,6 +20,10 @@ with_env() {
   fi
 }
 
+# Stops here, naming the variable, when a required setting is missing.
+with_env node /app/apps/api/dist/check-env.js
+export TAB_ENV_CHECKED=1
+
 (cd /app/packages/db && with_env ./node_modules/.bin/drizzle-kit migrate)
 
 cd /app/apps/api

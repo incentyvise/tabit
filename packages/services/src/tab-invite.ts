@@ -1,10 +1,10 @@
 import { tabInvite as tabInviteData, tab, user } from "data";
 import { log } from "otel";
+import { getAppUrl } from "shared";
 import { notificationService } from "./notification.js";
 import { ok, err, type Result } from "./types.js";
 import {
   createWithUniqueToken,
-  inviteBaseUrl,
   inviteLinkExpiry,
   isInviteLinkFresh,
 } from "./invite-link.js";
@@ -21,7 +21,7 @@ export type TabInvitePreview = {
 const PREVIEW_AVATARS = 4;
 
 function tabInviteUrl(token: string): string {
-  return `${inviteBaseUrl()}/invite?type=tab&token=${encodeURIComponent(token)}`;
+  return `${getAppUrl()}/invite?type=tab&token=${encodeURIComponent(token)}`;
 }
 
 function createTabInviteToken(tabId: string, userId: string): Promise<string> {

@@ -1,11 +1,26 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("db", () => ({ db: {}, pushSubscription: {} }));
 vi.mock("otel", () => ({ log: vi.fn() }));
 
-const { getNavigatePath, getPushBody, getPushTitle } = await import(
+const { getNavigatePath, getPushBody, getPushContact, getPushTitle } = await import(
   "./push-delivery.js"
 );
+
+describe("push contact", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  test.each([
+    ["mailto:me@example.com", "https://tab.example.com", "mailto:me@example.com"],
+    ["", "https://tab.example.com/", "https://tab.example.com"],
+    // Push services reject http addresses.
+    ["", "http://localhost:3003", "mailto:admin@example.com"],
+  ])("VAPID_SUBJECT %j with PUBLIC_URL %s gives %s", (subject, url, expected) => {
+    vi.stubEnv("VAPID_SUBJECT", subject);
+    vi.stubEnv("PUBLIC_URL", url);
+    expect(getPushContact()).toBe(expected);
+  });
+});
 
 const settlement = {
   type: "settlement_changed",
@@ -77,7 +92,7 @@ describe("expense added for someone else", () => {
     tabId: "t1",
     expenseId: "e1",
     tabName: "Trip",
-    fromUserName: "Parth",
+    fromUserName: "Alex",
     payerName: "Alice",
     description: "dinner",
     amount: "90",
@@ -85,7 +100,7 @@ describe("expense added for someone else", () => {
   };
 
   test("title names who added it", () => {
-    expect(getPushTitle(base)).toBe("Parth added $90 for dinner in Trip");
+    expect(getPushTitle(base)).toBe("Alex added $90 for dinner in Trip");
   });
 
   test("payer is told what they're owed", () => {
@@ -112,16 +127,16 @@ describe("expense added for someone else", () => {
         ...base,
         recurringRuleId: "r1",
         recurringRuleTitle: "Rent rule",
-        ruleOwnerName: "Parth",
+        ruleOwnerName: "Alex",
         description: "Rent",
         recipientOweAmount: "300",
       }),
-    ).toBe("Tab created Rent based on Rent rule by Parth. Alice paid. You owe $300.");
+    ).toBe("Tab created Rent based on Rent rule by Alex. Alice paid. You owe $300.");
   });
 
   test("bulk import: title has the total, body the recipient's count", () => {
-    const bulk = { type: "expenses_bulk_imported", tabId: "t1", tabName: "Trip", fromUserName: "Parth", count: 10, involvedCount: 2 };
-    expect(getPushTitle(bulk)).toBe("Parth imported 10 expenses to Trip");
+    const bulk = { type: "expenses_bulk_imported", tabId: "t1", tabName: "Trip", fromUserName: "Alex", count: 10, involvedCount: 2 };
+    expect(getPushTitle(bulk)).toBe("Alex imported 10 expenses to Trip");
     expect(getPushBody(bulk)).toBe("2 expenses involving you in Trip");
   });
 

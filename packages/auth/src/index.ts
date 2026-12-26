@@ -1,12 +1,11 @@
 import { betterAuth } from "better-auth";
-import { createFullId, parseCorsOrigins } from "shared";
+import { createFullId, resolveTrustedOrigins, sendDiscordWebhook } from "shared";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, admin, jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { SequenzyClient } from "sequenzy";
 import {
   db,
   user,
@@ -32,40 +31,7 @@ import {
 
 export * from "./mcp-config.js";
 export { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { debug, log } from "otel";
-import { sendDiscordWebhook } from "shared";
-
-const appName = process.env.APP_NAME ?? "Tab";
-const sequenzyApiKey = process.env.SEQUENZY_API_KEY;
-const sequenzy = sequenzyApiKey ? new SequenzyClient({ apiKey: sequenzyApiKey }) : null;
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-async function sendEmail(
-  client: SequenzyClient,
-  opts: { to: string; subject: string; text: string },
-): Promise<void> {
-  await client.transactional.send({
-    to: opts.to,
-    subject: opts.subject,
-    body: escapeHtml(opts.text).replace(/\n/g, "<br>"),
-    idempotencyKey: crypto.randomUUID(),
-  });
-}
-
-function emailDomain(email: string): string {
-  const at = email.lastIndexOf("@");
-  return at >= 0 ? email.slice(at + 1) : "unknown";
-}
-
-function logOtpToConsole(type: string, email: string, otp: string): void {
-  debug(`Auth OTP ${type} *@${emailDomain(email)}: ${otp}`, { authType: type });
-}
+import { sendSignInCode } from "./email.js";
 
 /** Emails allowed to hold the admin role (ADMIN_EMAILS, comma-separated). */
 export function getAdminEmails(): Set<string> {
@@ -175,51 +141,7 @@ export const auth = betterAuth({
       impersonationSessionDuration: 60 * 60,
     }),
     emailOTP({
-      sendVerificationOTP: async ({ email, otp, type }) => {
-        const send = async () => {
-          if (type === "sign-in") {
-            if (sequenzy) {
-              await sendEmail(sequenzy, {
-                to: email,
-                subject: `Sign in to ${appName}: ${otp}`,
-                text: `Your sign-in code for ${appName} is: ${otp}\n\nThis code expires in 5 minutes.`,
-              });
-            } else {
-              logOtpToConsole(type, email, otp);
-            }
-          } else if (type === "email-verification") {
-            if (sequenzy) {
-              await sendEmail(sequenzy, {
-                to: email,
-                subject: `Verify your email for ${appName}: ${otp}`,
-                text: `Your verification code for ${appName} is: ${otp}\n\nThis code expires in 5 minutes.`,
-              });
-            } else {
-              logOtpToConsole(type, email, otp);
-            }
-          } else {
-            if (sequenzy) {
-              await sendEmail(sequenzy, {
-                to: email,
-                subject: `Reset your password for ${appName}`,
-                text: `Your password reset code for ${appName} is: ${otp}\n\nThis code expires in 5 minutes.`,
-              });
-            } else {
-              logOtpToConsole(type, email, otp);
-            }
-          }
-        };
-        try {
-          await send();
-        } catch (err) {
-          log("error", "Failed to send OTP email", {
-            authType: type,
-            emailDomain: emailDomain(email),
-            error: err instanceof Error ? err.message : String(err),
-          });
-          logOtpToConsole(type, email, otp);
-        }
-      },
+      sendVerificationOTP: sendSignInCode,
       expiresIn: 60 * 5,
     }),
     // OAuth 2.1 authorization server for MCP clients (Claude, ChatGPT, Cursor…).
@@ -250,16 +172,5 @@ export const auth = betterAuth({
     cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
   ],
   baseURL: getApiBaseUrl(),
-  trustedOrigins: parseCorsOrigins(
-    process.env.PWA_URL,
-    process.env.BETTER_AUTH_TRUSTED_ORIGINS,
-    process.env.CORS_ORIGIN,
-    process.env.ADMIN_URL,
-    "https://app.tabit.in",
-    "https://admin.tabit.in",
-    "https://localhost:3003",
-    "http://localhost:3003",
-    "https://localhost:3004",
-    "http://localhost:3004",
-  ),
+  trustedOrigins: resolveTrustedOrigins(),
 });

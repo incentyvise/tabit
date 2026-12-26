@@ -1,4 +1,4 @@
-const AVATAR_URL = "https://app.tabit.in/icon-192x192.png";
+import { getAppUrl } from "./env.js";
 
 export function sendDiscordWebhook(content: string): void {
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
@@ -7,7 +7,7 @@ export function sendDiscordWebhook(content: string): void {
   const body = {
     content,
     username: "Tab",
-    avatar_url: AVATAR_URL,
+    avatar_url: `${getAppUrl()}/icon-192x192.png`,
   };
 
   fetch(webhookUrl, {

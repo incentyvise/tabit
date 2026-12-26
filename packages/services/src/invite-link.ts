@@ -15,14 +15,6 @@ export function isInviteLinkFresh(expiresAt: Date, now = new Date()): boolean {
   return expiresAt.getTime() - now.getTime() >= MIN_DAYS_LEFT * DAY_MS;
 }
 
-export function inviteBaseUrl(): string {
-  return (
-    process.env.PWA_URL ??
-    process.env.WEB_URL ??
-    "http://localhost:3003"
-  );
-}
-
 /** Generates a token and stores it, retrying when it collides with another. */
 export async function createWithUniqueToken(
   generate: () => string,

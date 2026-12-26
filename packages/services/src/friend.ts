@@ -1,4 +1,4 @@
-import { createShortId, formatAmount } from "shared";
+import { createShortId, formatAmount, getAppUrl } from "shared";
 import type { PaymentReminderTone } from "models";
 import { tab, friend as friendData, user as userData } from "data";
 import { log } from "otel";
@@ -6,7 +6,6 @@ import { ok, err, type Result } from "./types.js";
 import { notificationService } from "./notification.js";
 import {
   createWithUniqueToken,
-  inviteBaseUrl,
   inviteLinkExpiry,
   isInviteLinkFresh,
 } from "./invite-link.js";
@@ -68,7 +67,7 @@ function createFriendToken(userId: string): Promise<string> {
 }
 
 function friendInviteUrl(username: string, token: string): string {
-  return `${inviteBaseUrl()}/invite?user=${encodeURIComponent(username)}&qr=${encodeURIComponent(token)}`;
+  return `${getAppUrl()}/invite?user=${encodeURIComponent(username)}&qr=${encodeURIComponent(token)}`;
 }
 
 export const friendService = {
