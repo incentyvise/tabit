@@ -99,7 +99,7 @@ export function ProfileStep({
         </Button>
       }
     >
-      <PicturePicker userId={user.id} className="mx-auto mt-5" />
+      <PicturePicker userId={user.id} withLabel className="mx-auto mt-5" />
       <form
         id="profile-form"
         noValidate

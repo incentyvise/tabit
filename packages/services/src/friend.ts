@@ -39,6 +39,34 @@ async function owedInGroup(
   );
 }
 
+async function sendPoke(
+  userId: string,
+  toUserId: string,
+  /** Null when they only share group tabs. */
+  friendTabId: string | null,
+  count: number,
+): Promise<Result<void>> {
+  const sender = await userData.getById(userId);
+  await notificationService.publishPoke({
+    userId: toUserId,
+    friendTabId,
+    fromUserId: userId,
+    fromUserName: sender?.name ?? null,
+    fromUserUsername: sender?.username ?? null,
+    count,
+    createdAt: new Date(),
+  });
+
+  log("info", `Poke sent ${friendTabId ?? toUserId}`, {
+    event: "friend.poke.sent",
+    performedById: userId,
+    toUserId,
+    friendTabId,
+    count,
+  });
+  return ok(undefined);
+}
+
 function createFriendToken(userId: string): Promise<string> {
   return createWithUniqueToken(createShortId, (token) =>
     friendData.createPendingFriend(token, userId, inviteLinkExpiry()),
@@ -300,6 +328,42 @@ export const friendService = {
     return ok({ friends });
   },
 
+  /** Someone the user shares a tab with, whether or not they are friends. */
+  getPerson: async (
+    userId: string,
+    otherUserId: string,
+  ): Promise<
+    Result<{ id: string; name: string | null; username: string | null; canPoke: boolean }>
+  > => {
+    const connection =
+      otherUserId === userId ? null : await friendData.getConnection(userId, otherUserId);
+    const person = connection ? await userData.getById(otherUserId) : null;
+    if (!person) return err("Person not found", 404);
+    // Never include the email.
+    return ok({
+      id: person.id,
+      name: person.name,
+      username: person.username,
+      canPoke: connection === "member",
+    });
+  },
+
+  /** Pokes someone in any tab of the user; they don't have to be friends. */
+  pokePerson: async (
+    userId: string,
+    otherUserId: string,
+    count = 1,
+  ): Promise<Result<void>> => {
+    if (
+      otherUserId === userId ||
+      (await friendData.getConnection(userId, otherUserId)) !== "member"
+    ) {
+      return err("You can only poke people in your tabs", 404);
+    }
+    const friendTabId = await friendData.getDirectTabBetween(userId, otherUserId);
+    return sendPoke(userId, otherUserId, friendTabId, count);
+  },
+
   poke: async (
     userId: string,
     friendTabId: string,
@@ -320,25 +384,7 @@ export const friendService = {
       return err("Friend not found", 404);
     }
 
-    const sender = await userData.getById(userId);
-    await notificationService.publishPoke({
-      userId: friendUserId,
-      friendTabId: trimmed,
-      fromUserId: userId,
-      fromUserName: sender?.name ?? null,
-      fromUserUsername: sender?.username ?? null,
-      count,
-      createdAt: new Date(),
-    });
-
-    log("info", `Poke sent ${trimmed}`, {
-      event: "friend.poke.sent",
-      performedById: userId,
-      toUserId: friendUserId,
-      friendTabId: trimmed,
-      count,
-    });
-    return ok(undefined);
+    return sendPoke(userId, friendUserId, trimmed, count);
   },
 
   sendPaymentReminder: async (

@@ -157,10 +157,11 @@ describe("pokes and payment reminders", () => {
     amountDisplay: "$48.00",
   };
 
-  test("a poke says how many, and opens the friend's tab", () => {
+  test("a poke says how many, and opens the tab or page of who it was", () => {
     expect(getPushTitle(poke)).toBe("Sam poked you");
     expect(getPushTitle({ ...poke, count: 7 })).toBe("Sam poked you 7 times");
     expect(getNavigatePath(poke)).toBe("/tabs/f1");
+    expect(getNavigatePath({ ...poke, friendTabId: null, fromUserId: "u1" })).toBe("/friends/u1");
   });
 
   test("a reminder about a group names it and opens it", () => {

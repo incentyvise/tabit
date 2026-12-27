@@ -161,7 +161,7 @@ export const notificationService = {
 
   publishPoke: async (params: {
     userId: string;
-    friendTabId: string;
+    friendTabId: string | null;
     fromUserId: string;
     fromUserName: string | null;
     fromUserUsername: string | null;

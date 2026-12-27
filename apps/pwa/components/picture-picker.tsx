@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PhotoCropper } from "@/components/photo-cropper";
 import { RowCard, SettingRow } from "@/components/rows";
 import { Sheet, useSheet } from "@/components/sheet";
+import { buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/user-avatar";
 import type { Crop } from "@/lib/crop";
@@ -12,8 +13,18 @@ import { usePictureId, useSavePicture } from "@/lib/use-picture";
 import { cn } from "@/lib/utils";
 
 /** Your own picture; tap to change it. Saved right away, apart from the form around it. */
-export function PicturePicker({ userId, className }: { userId: string; className?: string }) {
+export function PicturePicker({
+  userId,
+  withLabel = false,
+  className,
+}: {
+  userId: string;
+  /** Says "Add a photo" under the picture, instead of a small camera on it. */
+  withLabel?: boolean;
+  className?: string;
+}) {
   const hasPicture = !!usePictureId(userId);
+  const label = hasPicture ? "Change photo" : "Add a photo";
   const savePicture = useSavePicture(userId);
   const menu = useSheet("picture");
   const cropper = useSheet("crop-picture");
@@ -77,18 +88,33 @@ export function PicturePicker({ userId, className }: { userId: string; className
     <>
       <button
         type="button"
-        aria-label={hasPicture ? "Change your picture" : "Add a picture"}
+        aria-label={label}
         disabled={saving}
         onClick={() => (hasPicture ? menu.show() : inputRef.current?.click())}
         className={cn(
-          "relative block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link",
+          "group block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link",
           className,
         )}
       >
-        <UserAvatar userId={userId} className={cn("size-[92px]", saving && "opacity-50")} />
-        <span className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-primary text-white ring-4 ring-background">
-          {saving ? <Spinner size="sm" /> : <Camera size={16} />}
+        <span className="relative mx-auto block w-fit">
+          <UserAvatar userId={userId} className={cn("size-[92px]", saving && "opacity-50")} />
+          {!withLabel && (
+            <span className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-primary text-white ring-4 ring-background">
+              {saving ? <Spinner size="sm" /> : <Camera size={16} />}
+            </span>
+          )}
         </span>
+        {withLabel && (
+          <span
+            className={cn(
+              buttonVariants({ variant: "quiet", size: "sm" }),
+              "mt-3 group-active:scale-[0.97]",
+            )}
+          >
+            {saving ? <Spinner size="sm" /> : <Camera />}
+            {label}
+          </span>
+        )}
       </button>
       <input
         ref={inputRef}

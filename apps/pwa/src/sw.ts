@@ -163,7 +163,7 @@ self.addEventListener("push", function (event) {
             { action: "accept", title: "Accept" },
             { action: "reject", title: "Reject" },
           ]
-        : data.type === "poke" && typeof data.friendTabId === "string"
+        : data.type === "poke" && typeof data.fromUserId === "string"
           ? [{ action: "poke_back", title: "Poke back" }]
           : undefined;
 
@@ -217,9 +217,9 @@ async function showPoke(
   );
 }
 
-async function pokeBack(friendTabId: string): Promise<void> {
+async function pokeBack(userId: string): Promise<void> {
   try {
-    await rpcCall(["friends", "poke"], { friendTabId });
+    await rpcCall(["friends", "pokePerson"], { userId });
   } catch {
     await showActionFeedback("Couldn’t poke them back", "Open Tab and try again.");
   }
@@ -442,8 +442,8 @@ self.addEventListener("notificationclick", (event) => {
     );
     return;
   }
-  if (action === "poke_back" && typeof data.friendTabId === "string") {
-    event.waitUntil(pokeBack(data.friendTabId));
+  if (action === "poke_back" && typeof data.fromUserId === "string") {
+    event.waitUntil(pokeBack(data.fromUserId));
     return;
   }
   event.waitUntil(openInApp(targetUrl));

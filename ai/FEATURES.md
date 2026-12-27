@@ -22,7 +22,7 @@ A running list of features in the app.
 
 ## Social
 
-- Poke your friends for fun, as often as you like: tap their face in their tab. Quick taps are sent as one push
+- Poke your friends for fun, as often as you like: tap their face in their tab or on their page. Quick taps are sent as one push
 - Sort friends by first name, most recent expense, or most expenses
 
 ## Tabs

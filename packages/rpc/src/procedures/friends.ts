@@ -5,6 +5,9 @@ import { friendService } from "services";
 import { authed, base } from "../auth-middleware.js";
 import { unwrap } from "../utils.js";
 
+/** How many quick pokes this stands for. */
+const pokeCount = z.number().int().min(1).max(MAX_POKES_PER_PUSH).default(1);
+
 export const friendsProcedures = {
   getPendingRequests: authed.handler(async ({ context }) => {
     const result = await friendService.getPendingRequests(context.userId!);
@@ -89,11 +92,24 @@ export const friendsProcedures = {
     .input(
       z.object({
         friendTabId: z.string(),
-        count: z.number().int().min(1).max(MAX_POKES_PER_PUSH).default(1),
+        count: pokeCount,
       }),
     )
     .handler(async ({ context, input }) => {
       unwrap(await friendService.poke(context.userId!, input.friendTabId, input.count));
+      return {};
+    }),
+
+  getPerson: authed
+    .input(z.object({ userId: z.string().min(1) }))
+    .handler(async ({ context, input }) => {
+      return { person: unwrap(await friendService.getPerson(context.userId!, input.userId)) };
+    }),
+
+  pokePerson: authed
+    .input(z.object({ userId: z.string().min(1), count: pokeCount }))
+    .handler(async ({ context, input }) => {
+      unwrap(await friendService.pokePerson(context.userId!, input.userId, input.count));
       return {};
     }),
 

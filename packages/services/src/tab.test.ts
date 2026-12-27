@@ -263,8 +263,8 @@ describe("tabService", () => {
       participants: [],
     });
 
-    test("an owner archives and unarchives", async () => {
-      vi.mocked(tab.getWithMembers).mockResolvedValue(tabWith("owner"));
+    test.each(["owner", "member"])("any %s archives and unarchives", async (role) => {
+      vi.mocked(tab.getWithMembers).mockResolvedValue(tabWith(role));
       vi.mocked(tab.archive).mockResolvedValue("archived");
       expect((await tabService.setArchived("tab1", "user1", true)).success).toBe(true);
       expect(tab.archive).toHaveBeenCalledWith("tab1");
@@ -273,7 +273,6 @@ describe("tabService", () => {
     });
 
     test.each([
-      ["someone who isn't an owner", tabWith("member"), "user1", 403],
       ["someone outside the tab", tabWith("owner"), "user2", 403],
       ["a direct tab", tabWith("member", true), "user1", 400],
       ["an unknown tab", null, "user1", 404],

@@ -87,7 +87,7 @@ The same form: an unknown email creates an account, a known one signs in.
 - Expired or reset link, and your own link, say so.
 
 ### `/onboarding` (`app/(app)/onboarding/page.tsx`)
-1. **Profile** (required): optional picture, name, username suggested from the name and checked live, detected currency and time zone.
+1. **Profile** (required): **Add a photo** (optional), name, username suggested from the name and checked live, detected currency and time zone.
 2. **Invited:** joins the tab or friend, then step 5.
 3. **Not invited:** what are you splitting first: trip, home, one friend, moving from Splitwise, or just exploring.
 4. **First tab**, then who's in (link and QR, username search, add by name). Skippable.
@@ -113,7 +113,7 @@ Friends and groups in one list.
 2. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
 3. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
 4. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
-5. **Archived**: collapsed; put away by an owner, for everyone. Left out of the tab picker unless searched for.
+5. **Archived**: collapsed; put away by any member, for everyone. Left out of the tab picker unless searched for.
 
 When the per-person total and the list disagree (tabs that cancel each other out), a line says so. With nothing yet, the page shows first steps instead, and a line to Activity if an invite or request is waiting.
 
@@ -130,7 +130,7 @@ When the per-person total and the list disagree (tabs that cancel each other out
 
 A conversation: expenses are messages, yours on the right, newest at the bottom, days in between, older ones load on scrolling up. Payments are a strip in the middle. Reactions sit under each expense; tap to add or see who.
 - **Group header**: name, people, manage; your balance, which opens **Balances** (`balances-sheet.tsx`): the simplified debts, yours first.
-- **Friend header** (`friend-panel.tsx`): what's owed between you over all shared tabs, with a breakdown per tab. **Settle up**, **Remind** (when they owe you in this tab), Poke.
+- **Friend header** (`friend-panel.tsx`): what's owed between you over all shared tabs, with a breakdown per tab. **Settle up**, **Remind** (when they owe you in this tab). Tap their face to poke them.
 - **Quick links**: **Spending**, **Search**.
 - **Bottom**: write an expense ("50 dinner…") or open the form.
 - **Alone**: invite people or add someone by name.
@@ -141,7 +141,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 **Remind** (`remind-sheet.tsx`): six tones from gentle to overkill, with a preview of the notification.
 
 ## 5. Settling up
-- **Settle up sheet** (groups, `settle-sheet.tsx`): the payments that clear the tab, already worked out. **I’ve paid** / **Mark as paid** records it at once, with **Undo**. Poke or **Other amount** next to it. Payments between the others are listed separately.
+- **Settle up sheet** (groups, `settle-sheet.tsx`): the payments that clear the tab, already worked out. **I’ve paid** / **Mark as paid** records it at once, with **Undo**. **Remind** (when they owe you) or **Other amount** next to it. Payments between the others are listed separately.
 - **Record a payment** (`/tabs/:tabId/settle/record`, `payment-form.tsx`): who paid whom, amount on the app's own number pad, currency with conversion preview, date.
 
 ## 6. Expense and payment
@@ -153,7 +153,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 - `/tabs/:tabId/members`: people with an account (**Remove**, asks first), people without one, and adding someone by name.
 - `/tabs/:tabId/people/:participantId`: someone without an account: rename, or merge into the member they joined as (owner only, permanent).
 - `/tabs/:tabId/invite`: link, QR, username search.
-- `/tabs/:tabId/manage`: name, members, currency (amounts aren't converted; asks first), import, **Download as a spreadsheet**. Group owners also get **Archive tab** / **Unarchive tab**: only when everyone is settled up, and any new, changed or deleted expense or payment brings the tab back.
+- `/tabs/:tabId/manage`: name, members, currency (amounts aren't converted; asks first), import, **Download as a spreadsheet**. Groups also get **Archive tab** / **Unarchive tab**, for any member: only when everyone is settled up, and any new, changed or deleted expense or payment brings the tab back.
 - `/tabs/:tabId/import` (groups): Splitwise CSV → match people → check rows and duplicates → add.
 
 ## 8. Add an expense
@@ -213,7 +213,7 @@ Copy and deep links: `apps/api/src/background/push-delivery.ts`. Payloads: `pack
 | expense_added | "{name} paid {amt} for {desc} in {tab}" / body "You owe {x}" | expense detail |
 | expense_updated / deleted / restored | "{name} edited/deleted/restored …" | expense detail |
 | expenses_bulk_imported | "{name} imported N expenses to {tab}" | `/tabs/{tabId}` |
-| poke | "{name} poked you 7 times" / "Poke them back!"; one per friend that counts up where the browser allows it, with a **Poke back** action | `/tabs/{friendTabId}` |
+| poke | "{name} poked you 7 times" / "Poke them back!"; one per friend that counts up where the browser allows it, with a **Poke back** action | `/tabs/{friendTabId}`, or `/friends/{userId}` for someone who isn't a friend |
 | payment_reminder | tone-specific; names the group when it's about one | `/tabs/{groupTabId}`, else `/tabs/{friendTabId}` |
 | expense_reaction | "{name} reacted {emoji} to {desc}" | expense detail |
 | recurring_rule_needs_fix | "Recurring rule needs attention: {tab}" | `/expense/recurring/{ruleId}` |

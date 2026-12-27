@@ -7,6 +7,7 @@ import {
   friendsQuery,
   pendingFriendRequestsQuery,
   pendingTabInviteRequestsQuery,
+  personQuery,
   recurringExpenseQuery,
   settlementQuery,
   settlementsQuery,
@@ -41,6 +42,12 @@ export function prefetchTab(queryClient: QueryClient, tabId: string) {
 export function prefetchFriends(queryClient: QueryClient) {
   void queryClient.prefetchQuery(friendsQuery());
   void queryClient.prefetchQuery(pendingFriendRequestsQuery());
+}
+
+export function prefetchPerson(queryClient: QueryClient, userId: string) {
+  void queryClient.prefetchQuery(personQuery(userId));
+  void queryClient.prefetchQuery(tabsQuery());
+  void queryClient.prefetchQuery(friendsQuery());
 }
 
 export function prefetchActivity(queryClient: QueryClient) {

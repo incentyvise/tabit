@@ -84,12 +84,11 @@ export function TabManagePage() {
               onClick={() => void exportCsv()}
             />
           </RowCard>
-          {!tab.isDirect &&
-            tab.members.some((m) => m.userId === view.userId && m.role === "owner") && (
-              <RowCard className="mt-4">
-                <ArchiveRow tabId={tabId} archived={!!tab.archivedAt} />
-              </RowCard>
-            )}
+          {!tab.isDirect && (
+            <RowCard className="mt-4">
+              <ArchiveRow tabId={tabId} archived={!!tab.archivedAt} />
+            </RowCard>
+          )}
           <p className="px-1 pt-3 text-sm text-muted-foreground">
             Changing the {tab.isDirect ? "currency affects you both" : "name or currency affects everyone in this tab"}.
           </p>
@@ -121,7 +120,7 @@ export function TabManagePage() {
   );
 }
 
-/** Only for an owner. The server checks both that and the balances again. */
+/** For any member of a group. The server checks the balances again. */
 function ArchiveRow({ tabId, archived }: { tabId: string; archived: boolean }) {
   const { data: balances } = useQuery(balancesQuery(tabId));
   const [saving, setSaving] = useState(false);

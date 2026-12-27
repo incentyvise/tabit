@@ -3,7 +3,7 @@ export const SETTLED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type SectionableTab = {
   isSettled?: boolean;
-  /** Put away by an owner, for everyone. */
+  /** Put away by a member, for everyone. */
   archived?: boolean;
   expenseCount?: number;
   /** Latest expense or settlement, whichever is newer. */

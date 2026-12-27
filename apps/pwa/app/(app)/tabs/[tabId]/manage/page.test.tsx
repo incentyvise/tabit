@@ -51,8 +51,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("an owner archives a settled tab", async () => {
-  show();
+test.each(["owner", "member"])("a group %s archives a settled tab", async (role) => {
+  show({}, role);
   await waitFor(() => expect(button(/^Archive tab/)!.disabled).toBe(false));
   fireEvent.click(button(/^Archive tab/)!);
   await waitFor(() => expect(mocks.setArchived).toHaveBeenCalledWith("t1", true));
@@ -71,10 +71,7 @@ test("an archived tab can be brought back", async () => {
   await waitFor(() => expect(mocks.setArchived).toHaveBeenCalledWith("t1", false));
 });
 
-test("only for the owner of a group", () => {
-  show({}, "member");
-  expect(button(/archive tab/i)).toBeNull();
-  cleanup();
+test("not for a direct tab", () => {
   show({ isDirect: true });
   expect(button(/archive tab/i)).toBeNull();
 });

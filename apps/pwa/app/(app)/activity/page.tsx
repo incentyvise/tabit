@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Activity } from "lucide-react";
+import { Bell } from "lucide-react";
 import useInfiniteScroll from "react-infinite-scroll-hook";
 import { EmptyState } from "@/components/empty-state";
 import { RowsSkeleton } from "@/components/page-skeletons";
@@ -96,7 +96,7 @@ export function ActivityPage() {
         <RowsSkeleton className="mt-3" />
       ) : days.length === 0 && requests.length > 0 ? null : days.length === 0 ? (
         <EmptyState
-          icon={Activity}
+          icon={Bell}
           title="Nothing here yet"
           action={
             <Button asChild size="lg">

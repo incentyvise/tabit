@@ -378,7 +378,9 @@ export function getNavigatePath(payload: {
   type: string;
   tabId?: string;
   expenseId?: string;
-  friendTabId?: string;
+  /** Null for a poke from someone you only share group tabs with. */
+  friendTabId?: string | null;
+  fromUserId?: string;
   groupTabId?: string;
   editRulePath?: string;
 }): string {
@@ -416,8 +418,9 @@ export function getNavigatePath(payload: {
   if (payload.type === "placeholder_merged" && payload.tabId) {
     return `/tabs/${payload.tabId}`;
   }
-  if (payload.type === "poke" && payload.friendTabId) {
-    return `/tabs/${payload.friendTabId}`;
+  if (payload.type === "poke") {
+    if (payload.friendTabId) return `/tabs/${payload.friendTabId}`;
+    if (payload.fromUserId) return `/friends/${payload.fromUserId}`;
   }
   if (payload.type === "payment_reminder" && (payload.groupTabId ?? payload.friendTabId)) {
     return `/tabs/${payload.groupTabId ?? payload.friendTabId}`;

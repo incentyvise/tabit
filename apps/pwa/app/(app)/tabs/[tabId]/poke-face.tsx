@@ -10,17 +10,17 @@ const PAUSE_MS = 900;
 
 type FlyingHand = { id: number; x: number; turn: number };
 
-/** A friend's face to poke, as often as you like. */
+/** The face of someone in your tabs, to poke as often as you like. */
 export function PokeFace({
-  friendTabId,
+  userId,
   person,
   name,
 }: {
-  friendTabId: string;
+  userId: string;
   person: Person;
   name: string;
 }) {
-  const { poke, count } = usePoke(friendTabId);
+  const { poke, count } = usePoke(userId);
   const face = useRef<HTMLSpanElement>(null);
   const nextId = useRef(0);
   const [hands, setHands] = useState<FlyingHand[]>([]);
@@ -89,7 +89,7 @@ export function PokeFace({
 }
 
 /** Counts quick taps and sends them together, so a burst is one notification. */
-export function usePoke(friendTabId: string) {
+export function usePoke(userId: string) {
   const pending = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [count, setCount] = useState(0);
@@ -100,10 +100,10 @@ export function usePoke(friendTabId: string) {
     pending.current = 0;
     setCount(0);
     if (pokes === 0) return;
-    void api.friends.poke(friendTabId, pokes).then((result) => {
+    void api.friends.pokePerson(userId, pokes).then((result) => {
       if (!result.success) toast.error(result.error ?? "Couldn’t poke them");
     });
-  }, [friendTabId]);
+  }, [userId]);
 
   const poke = useCallback(() => {
     pending.current += 1;

@@ -26,7 +26,7 @@ export type TabWithBalance = {
   name: string;
   currency: string;
   createdAt: Date;
-  /** Null unless an owner archived the tab. */
+  /** Null unless a member archived the tab. */
   archivedAt: Date | null;
   balance?: number;
   /** Every participant (members and placeholders) is at zero. Set with includeBalance. */
@@ -94,7 +94,7 @@ export type TabWithMembers = {
   name: string;
   currency: string;
   createdAt: Date;
-  /** Null or absent unless an owner archived the tab. */
+  /** Null or absent unless a member archived the tab. */
   archivedAt?: Date | null;
   isDirect?: boolean;
   members: Array<{
