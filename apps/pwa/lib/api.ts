@@ -173,6 +173,11 @@ export const api = {
     poke: (friendTabId: string) =>
       call(() => orpcClient.friends.poke({ friendTabId }), "friend_poked"),
 
+    getPerson: (userId: string) => call(() => orpcClient.friends.getPerson({ userId })),
+
+    pokePerson: (userId: string) =>
+      call(() => orpcClient.friends.pokePerson({ userId }), "friend_poked"),
+
     sendPaymentReminder: (friendTabId: string, tone: string) =>
       call(
         () =>

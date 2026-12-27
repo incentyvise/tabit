@@ -34,13 +34,13 @@ const DAY_SEC = 24 * 60 * 60;
 async function checkNudgeLimits(
   kind: "poke" | "reminder",
   userId: string,
-  friendTabId: string,
+  targetId: string,
 ): Promise<string | null> {
   const daily = await peekRateLimit(`nudge:${userId}`, NUDGE_LIMITS.perSenderDaily);
   if (!daily.allowed) {
     return `You've sent too many pokes and reminders today. Try again in ${formatWait(daily.retryAfterSec)}.`;
   }
-  const cooldown = await peekCooldown(`${kind}:${userId}:${friendTabId}`);
+  const cooldown = await peekCooldown(`${kind}:${userId}:${targetId}`);
   if (!cooldown.allowed) {
     return kind === "poke"
       ? `You already poked this friend recently. Try again in ${formatWait(cooldown.retryAfterSec)}.`
@@ -50,14 +50,45 @@ async function checkNudgeLimits(
 }
 
 /** Counts a nudge that was sent: starts the per-friend cooldown and the daily tally. */
-async function recordNudge(kind: "poke" | "reminder", userId: string, friendTabId: string): Promise<void> {
+async function recordNudge(kind: "poke" | "reminder", userId: string, targetId: string): Promise<void> {
   await Promise.all([
     consumeCooldown(
-      `${kind}:${userId}:${friendTabId}`,
+      `${kind}:${userId}:${targetId}`,
       kind === "poke" ? NUDGE_LIMITS.pokeCooldownSec : NUDGE_LIMITS.reminderCooldownSec,
     ),
     consumeRateLimit(`nudge:${userId}`, NUDGE_LIMITS.perSenderDaily, DAY_SEC),
   ]);
+}
+
+async function sendPoke(
+  userId: string,
+  toUserId: string,
+  /** Null when they only share group tabs. */
+  friendTabId: string | null,
+): Promise<Result<void>> {
+  // One cooldown per person, wherever the poke was sent from.
+  const target = friendTabId ?? toUserId;
+  const limited = await checkNudgeLimits("poke", userId, target);
+  if (limited) return err(limited, 429);
+
+  const sender = await userData.getById(userId);
+  await notificationService.publishPoke({
+    userId: toUserId,
+    friendTabId,
+    fromUserId: userId,
+    fromUserName: sender?.name ?? null,
+    fromUserUsername: sender?.username ?? null,
+    createdAt: new Date(),
+  });
+  await recordNudge("poke", userId, target);
+
+  log("info", `Poke sent ${target}`, {
+    event: "friend.poke.sent",
+    performedById: userId,
+    toUserId,
+    friendTabId,
+  });
+  return ok(undefined);
 }
 
 function createFriendToken(userId: string): Promise<string> {
@@ -321,6 +352,38 @@ export const friendService = {
     return ok({ friends });
   },
 
+  /** Someone the user shares a tab with, whether or not they are friends. */
+  getPerson: async (
+    userId: string,
+    otherUserId: string,
+  ): Promise<
+    Result<{ id: string; name: string | null; username: string | null; canPoke: boolean }>
+  > => {
+    const connection =
+      otherUserId === userId ? null : await friendData.getConnection(userId, otherUserId);
+    const person = connection ? await userData.getById(otherUserId) : null;
+    if (!person) return err("Person not found", 404);
+    // Never include the email.
+    return ok({
+      id: person.id,
+      name: person.name,
+      username: person.username,
+      canPoke: connection === "member",
+    });
+  },
+
+  /** Pokes someone in any tab of the user; they don't have to be friends. */
+  pokePerson: async (userId: string, otherUserId: string): Promise<Result<void>> => {
+    if (
+      otherUserId === userId ||
+      (await friendData.getConnection(userId, otherUserId)) !== "member"
+    ) {
+      return err("You can only poke people in your tabs", 404);
+    }
+    const friendTabId = await friendData.getDirectTabBetween(userId, otherUserId);
+    return sendPoke(userId, otherUserId, friendTabId);
+  },
+
   poke: async (
     userId: string,
     friendTabId: string,
@@ -340,27 +403,7 @@ export const friendService = {
       return err("Friend not found", 404);
     }
 
-    const limited = await checkNudgeLimits("poke", userId, trimmed);
-    if (limited) return err(limited, 429);
-
-    const sender = await userData.getById(userId);
-    await notificationService.publishPoke({
-      userId: friendUserId,
-      friendTabId: trimmed,
-      fromUserId: userId,
-      fromUserName: sender?.name ?? null,
-      fromUserUsername: sender?.username ?? null,
-      createdAt: new Date(),
-    });
-    await recordNudge("poke", userId, trimmed);
-
-    log("info", `Poke sent ${trimmed}`, {
-      event: "friend.poke.sent",
-      performedById: userId,
-      toUserId: friendUserId,
-      friendTabId: trimmed,
-    });
-    return ok(undefined);
+    return sendPoke(userId, friendUserId, trimmed);
   },
 
   sendPaymentReminder: async (

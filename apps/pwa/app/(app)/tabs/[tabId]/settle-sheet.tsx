@@ -182,10 +182,19 @@ export function PokeButton({ friendTabId }: { friendTabId: string }) {
 }
 
 export function usePoke(friendTabId: string) {
+  return usePokeWith(() => api.friends.poke(friendTabId));
+}
+
+/** Someone in any of your tabs, friend or not. */
+export function usePokePerson(userId: string) {
+  return usePokeWith(() => api.friends.pokePerson(userId));
+}
+
+function usePokeWith(send: () => Promise<{ success: boolean; error?: string }>) {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   async function poke() {
     setState("sending");
-    const result = await api.friends.poke(friendTabId);
+    const result = await send();
     setState(result.success ? "sent" : "idle");
     if (!result.success) toast.error(result.error ?? "Couldn’t poke them");
     return result.success;
