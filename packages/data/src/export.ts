@@ -1,6 +1,7 @@
 import {
   db,
   user,
+  userPicture,
   account,
   session,
   userPreference,
@@ -65,6 +66,7 @@ async function loadUserExport(userId: string) {
     friendRequests,
     connectedApps,
     memberships,
+    pictures,
   ] = await Promise.all([
     db
       .select({
@@ -132,6 +134,10 @@ async function loadUserExport(userId: string) {
       .select({ tabId: tabMember.tabId, role: tabMember.role })
       .from(tabMember)
       .where(eq(tabMember.userId, userId)),
+    db
+      .select({ data: userPicture.data })
+      .from(userPicture)
+      .where(eq(userPicture.userId, userId)),
   ]);
 
   const tabIds = memberships.map((m) => m.tabId);
@@ -167,6 +173,8 @@ async function loadUserExport(userId: string) {
 
   return {
     profile,
+    /** The profile picture, a JPEG. */
+    picture: (pictures[0]?.data ?? null) as Uint8Array | null,
     preferences,
     signInMethods,
     sessions,

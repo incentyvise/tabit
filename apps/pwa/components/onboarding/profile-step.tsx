@@ -3,12 +3,12 @@ import { useForm, useStore } from "@tanstack/react-form";
 import { Banknote, Globe } from "lucide-react";
 import { CurrencyPicker } from "@/components/currency-picker";
 import { FlowError, FlowShell } from "@/components/onboarding/flow-shell";
+import { PicturePicker } from "@/components/picture-picker";
 import { NameField, profileSchema, UsernameField } from "@/components/profile-fields";
 import { RowCard, SettingRow } from "@/components/rows";
 import { useSheet } from "@/components/sheet";
 import { TimeZonePicker, zoneCity } from "@/components/time-zones";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api-client";
 import { detectLocale } from "@/lib/detect-locale";
 import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
@@ -99,7 +99,7 @@ export function ProfileStep({
         </Button>
       }
     >
-      <UserAvatar userId={user.id} className="mx-auto mt-5 size-[92px] rounded-full" />
+      <PicturePicker userId={user.id} className="mx-auto mt-5" />
       <form
         id="profile-form"
         noValidate

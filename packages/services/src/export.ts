@@ -430,6 +430,9 @@ tabit-data.json
   currency; "originalAmount" and "originalCurrency" are what was entered.
   Other people appear by name and username only, never their email address.
 
+profile-picture.jpg
+  Your profile picture, if you have set one.
+
 tabs/*.csv
   One spreadsheet per tab, in the same layout as a Splitwise export: one row
   per expense or payment, and one column per person showing what they paid
@@ -464,6 +467,7 @@ export function buildExportZip(rows: UserExportRows, exportedAt: Date = new Date
     "README.txt": strToU8(README.replace("{{date}}", exportedAt.toISOString().slice(0, 10))),
     "tabit-data.json": strToU8(JSON.stringify(doc, null, 2)),
   };
+  if (rows.picture) files["profile-picture.jpg"] = rows.picture;
   const used = new Set<string>();
   for (const tab of rows.tabs) {
     const title = safeFileName(tabTitle(rows, tab.id, rows.profile.id, people));

@@ -218,6 +218,13 @@
       "when": 1798169266972,
       "tag": "0030_tab_archived_at",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798381635724,
+      "tag": "0031_user_picture",
+      "breakpoints": true
     }
   ]
 }

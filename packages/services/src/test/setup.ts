@@ -81,6 +81,12 @@ vi.mock("data", () => ({
     updateProfile: vi.fn(),
     updateUsername: vi.fn(),
   },
+  picture: {
+    getIds: vi.fn(),
+    getData: vi.fn(),
+    set: vi.fn(),
+    remove: vi.fn(),
+  },
   friend: {
     getDirectTabBetween: vi.fn(),
     getPendingRequests: vi.fn(),

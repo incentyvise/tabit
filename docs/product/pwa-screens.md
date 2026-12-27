@@ -87,7 +87,7 @@ The same form: an unknown email creates an account, a known one signs in.
 - Expired or reset link, and your own link, say so.
 
 ### `/onboarding` (`app/(app)/onboarding/page.tsx`)
-1. **Profile** (required): name, username suggested from the name and checked live, detected currency and time zone.
+1. **Profile** (required): optional picture, name, username suggested from the name and checked live, detected currency and time zone.
 2. **Invited:** joins the tab or friend, then step 5.
 3. **Not invited:** what are you splitting first: trip, home, one friend, moving from Splitwise, or just exploring.
 4. **First tab**, then who's in (link and QR, username search, add by name). Skippable.
@@ -181,7 +181,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 
 | Page | What |
 | --- | --- |
-| `/me/profile` | name, username (checked live), email (read-only) |
+| `/me/profile` | profile picture (moved and zoomed inside a circle first, then saved right away), name, username (checked live), email (read-only) |
 | `/me/region` | currency for new tabs, time zone |
 | `/me/voice` | language, start listening right away (this device) |
 | `/me/notifications` | on/off state and how to fix it, what you hear about, send yourself a test |

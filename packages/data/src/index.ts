@@ -58,6 +58,8 @@ export type {
 export { user } from "./user.js";
 export type { User } from "./user.js";
 
+export { picture } from "./picture.js";
+
 export { friend } from "./friend.js";
 export type { FriendRequest, PendingFriend } from "./friend.js";
 

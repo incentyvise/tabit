@@ -12,9 +12,11 @@ import { SLOW_RPC_MS } from "otel";
 import { log } from "./lib/logger.js";
 import { mountMcp } from "./mcp.js";
 import { mountExport } from "./export.js";
+import { mountPictures } from "./pictures.js";
 import { API_V1_PREFIX, mountV1 } from "./v1/index.js";
 import { registerWebhookFanoutListener } from "services";
 import { startBackground } from "./background/index.js";
+import { rpcBodyLimit } from "./lib/rpc-body-limit.js";
 import { isLegacyHost } from "./lib/access-token.js";
 import { mountStatic } from "./static.js";
 import { getBackgroundStatus } from "queue";
@@ -122,6 +124,7 @@ registerWebhookFanoutListener();
 // Realtime events from background jobs arrive over Postgres LISTEN and stream out via `realtime.subscribe`.
 const realtime = startRealtime();
 mountExport(app);
+mountPictures(app);
 
 // Sign-in for MCP clients that cached the old authorization endpoint
 // (api.tabit.in): send the browser to the app's origin, where the session
@@ -156,6 +159,7 @@ type BodyParserMethod = (typeof BODY_PARSER_METHODS extends Set<infer T>
  * an older build (they call https://api.tabit.in/rpc) until the cutoff.
  */
 for (const prefix of ["/api/rpc", "/rpc"] as const) {
+  app.use(`${prefix}/*`, rpcBodyLimit);
   app.use(`${prefix}/*`, async (c, next) => {
     const request = new Proxy(c.req.raw, {
       get(target, prop) {
