@@ -95,7 +95,7 @@ export function BottomNavbar() {
             <span className="size-5 rounded-full bg-quiet" />
           )}
         </span>,
-        needsPush || undefined,
+        needsPush ? "fix" : undefined,
       )}
     </nav>
   );
