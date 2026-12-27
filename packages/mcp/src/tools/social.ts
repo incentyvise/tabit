@@ -294,7 +294,7 @@ export const socialTools = [
     name: "poke_friend",
     title: "Poke a friend",
     description:
-      "Sends a friend a playful poke notification on their phone. Only when the user explicitly asks. Limited to one poke per friend every 10 minutes.",
+      "Sends a friend a playful poke notification on their phone. Only when the user explicitly asks.",
     scope: "write",
     input: z.object({ friend: friendRef }),
     annotations: { openWorldHint: true },
@@ -309,7 +309,7 @@ export const socialTools = [
     name: "send_payment_reminder",
     title: "Remind a friend to pay",
     description:
-      "Sends a friend a push notification reminding them what they owe the user. Only works when the friend owes the user in your 1:1 tab, and only when the user explicitly asks. Limited to one reminder per friend per day.",
+      "Sends a friend a push notification reminding them what they owe the user. Only works when the friend owes the user in your 1:1 tab, and only when the user explicitly asks. Limited to one reminder per friend per hour.",
     scope: "write",
     input: z.object({
       friend: friendRef,

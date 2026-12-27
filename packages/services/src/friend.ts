@@ -1,4 +1,4 @@
-import { createShortId, formatAmount, getAppUrl } from "shared";
+import { createShortId, formatAmount, getAppUrl, simplifyDebts } from "shared";
 import type { PaymentReminderTone } from "models";
 import { tab, friend as friendData, user as userData } from "data";
 import { log } from "otel";
@@ -9,55 +9,62 @@ import {
   inviteLinkExpiry,
   isInviteLinkFresh,
 } from "./invite-link.js";
-import { consumeCooldown, consumeRateLimit, peekCooldown, peekRateLimit } from "queue";
+import { consumeCooldown, peekCooldown } from "queue";
 
-/** Pokes and payment reminders push-notify someone else, so they are throttled. */
-export const NUDGE_LIMITS = {
-  pokeCooldownSec: 10 * 60,
-  reminderCooldownSec: 24 * 60 * 60,
-  perSenderDaily: 30,
-} as const;
+/** One payment reminder per friend, however many tabs they owe you in. Pokes have no limit. */
+const REMINDER_COOLDOWN_SEC = 60 * 60;
 
 function formatWait(sec: number): string {
-  if (sec < 90) return `${sec} seconds`;
-  if (sec < 90 * 60) return `${Math.ceil(sec / 60)} minutes`;
-  return `${Math.ceil(sec / 3600)} hours`;
+  const [n, unit] = sec < 90 ? [sec, "second"] : [Math.ceil(sec / 60), "minute"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
-const DAY_SEC = 24 * 60 * 60;
-
-/**
- * Checks (without consuming) the daily cap, then the per-friend cooldown.
- * Nothing is counted until the nudge is actually sent (`recordNudge`), so a
- * rejected or failed nudge never burns a cooldown.
- */
-async function checkNudgeLimits(
-  kind: "poke" | "reminder",
+/** What `debtorId` should pay `userId` in a group, with the debts simplified as the app shows them. */
+async function owedInGroup(
+  tabId: string,
+  currency: string,
   userId: string,
-  friendTabId: string,
-): Promise<string | null> {
-  const daily = await peekRateLimit(`nudge:${userId}`, NUDGE_LIMITS.perSenderDaily);
-  if (!daily.allowed) {
-    return `You've sent too many pokes and reminders today. Try again in ${formatWait(daily.retryAfterSec)}.`;
-  }
-  const cooldown = await peekCooldown(`${kind}:${userId}:${friendTabId}`);
-  if (!cooldown.allowed) {
-    return kind === "poke"
-      ? `You already poked this friend recently. Try again in ${formatWait(cooldown.retryAfterSec)}.`
-      : `You already sent this friend a reminder recently. Try again in ${formatWait(cooldown.retryAfterSec)}.`;
-  }
-  return null;
+  debtorId: string,
+): Promise<number> {
+  const balances = await tab.getBalancesForTab(tabId);
+  const idOf = (id: string) => balances.find((b) => b.userId === id)?.participantId;
+  const from = idOf(debtorId);
+  const to = idOf(userId);
+  const { transfers } = simplifyDebts(
+    balances.map((b) => ({ participantId: b.participantId, amount: b.amount })),
+    { currency },
+  );
+  return (
+    transfers.find((t) => t.fromParticipantId === from && t.toParticipantId === to)?.amount ?? 0
+  );
 }
 
-/** Counts a nudge that was sent: starts the per-friend cooldown and the daily tally. */
-async function recordNudge(kind: "poke" | "reminder", userId: string, friendTabId: string): Promise<void> {
-  await Promise.all([
-    consumeCooldown(
-      `${kind}:${userId}:${friendTabId}`,
-      kind === "poke" ? NUDGE_LIMITS.pokeCooldownSec : NUDGE_LIMITS.reminderCooldownSec,
-    ),
-    consumeRateLimit(`nudge:${userId}`, NUDGE_LIMITS.perSenderDaily, DAY_SEC),
-  ]);
+async function sendPoke(
+  userId: string,
+  toUserId: string,
+  /** Null when they only share group tabs. */
+  friendTabId: string | null,
+  count: number,
+): Promise<Result<void>> {
+  const sender = await userData.getById(userId);
+  await notificationService.publishPoke({
+    userId: toUserId,
+    friendTabId,
+    fromUserId: userId,
+    fromUserName: sender?.name ?? null,
+    fromUserUsername: sender?.username ?? null,
+    count,
+    createdAt: new Date(),
+  });
+
+  log("info", `Poke sent ${friendTabId ?? toUserId}`, {
+    event: "friend.poke.sent",
+    performedById: userId,
+    toUserId,
+    friendTabId,
+    count,
+  });
+  return ok(undefined);
 }
 
 function createFriendToken(userId: string): Promise<string> {
@@ -321,9 +328,46 @@ export const friendService = {
     return ok({ friends });
   },
 
+  /** Someone the user shares a tab with, whether or not they are friends. */
+  getPerson: async (
+    userId: string,
+    otherUserId: string,
+  ): Promise<
+    Result<{ id: string; name: string | null; username: string | null; canPoke: boolean }>
+  > => {
+    const connection =
+      otherUserId === userId ? null : await friendData.getConnection(userId, otherUserId);
+    const person = connection ? await userData.getById(otherUserId) : null;
+    if (!person) return err("Person not found", 404);
+    // Never include the email.
+    return ok({
+      id: person.id,
+      name: person.name,
+      username: person.username,
+      canPoke: connection === "member",
+    });
+  },
+
+  /** Pokes someone in any tab of the user; they don't have to be friends. */
+  pokePerson: async (
+    userId: string,
+    otherUserId: string,
+    count = 1,
+  ): Promise<Result<void>> => {
+    if (
+      otherUserId === userId ||
+      (await friendData.getConnection(userId, otherUserId)) !== "member"
+    ) {
+      return err("You can only poke people in your tabs", 404);
+    }
+    const friendTabId = await friendData.getDirectTabBetween(userId, otherUserId);
+    return sendPoke(userId, otherUserId, friendTabId, count);
+  },
+
   poke: async (
     userId: string,
     friendTabId: string,
+    count = 1,
   ): Promise<Result<void>> => {
     const trimmed = friendTabId.trim();
     if (!trimmed) {
@@ -340,33 +384,15 @@ export const friendService = {
       return err("Friend not found", 404);
     }
 
-    const limited = await checkNudgeLimits("poke", userId, trimmed);
-    if (limited) return err(limited, 429);
-
-    const sender = await userData.getById(userId);
-    await notificationService.publishPoke({
-      userId: friendUserId,
-      friendTabId: trimmed,
-      fromUserId: userId,
-      fromUserName: sender?.name ?? null,
-      fromUserUsername: sender?.username ?? null,
-      createdAt: new Date(),
-    });
-    await recordNudge("poke", userId, trimmed);
-
-    log("info", `Poke sent ${trimmed}`, {
-      event: "friend.poke.sent",
-      performedById: userId,
-      toUserId: friendUserId,
-      friendTabId: trimmed,
-    });
-    return ok(undefined);
+    return sendPoke(userId, friendUserId, trimmed, count);
   },
 
   sendPaymentReminder: async (
     userId: string,
     friendTabId: string,
     tone: PaymentReminderTone,
+    /** A group both are in, to remind them of what they owe there instead. */
+    groupTabId?: string,
   ): Promise<Result<void>> => {
     const trimmed = friendTabId.trim();
     if (!trimmed) {
@@ -391,24 +417,48 @@ export const friendService = {
       return err("Friend not found", 404);
     }
 
-    const balances = await tab.getBalancesForTab(trimmed);
-    const mine = balances.find((b) => b.userId === userId);
-    let myNet = mine?.amount ?? 0;
-    if (mine === undefined && balances.length === 1) {
-      const only = balances[0];
-      if (only && only.userId !== userId) {
-        myNet = -only.amount;
+    let group: { id: string; name: string } | undefined;
+    let owed: number;
+    let currency = tabData.currency;
+    if (groupTabId) {
+      const groupData = await tab.getWithMembers(groupTabId);
+      const isMember = (id: string) => groupData?.members.some((m) => m.userId === id) ?? false;
+      if (!groupData || groupData.isDirect || !isMember(userId)) {
+        return err("Tab not found or you are not a member", 404);
+      }
+      if (!isMember(friendUserId)) {
+        return err("This friend is not in the tab any more", 400);
+      }
+      group = { id: groupData.id, name: groupData.name };
+      currency = groupData.currency;
+      owed = await owedInGroup(groupData.id, currency, userId, friendUserId);
+    } else {
+      const balances = await tab.getBalancesForTab(trimmed);
+      const mine = balances.find((b) => b.userId === userId);
+      owed = mine?.amount ?? 0;
+      if (mine === undefined && balances.length === 1) {
+        const only = balances[0];
+        if (only && only.userId !== userId) {
+          owed = -only.amount;
+        }
       }
     }
-    if (myNet <= 0) {
+    if (owed <= 0) {
       return err("You are not owed on this tab", 400);
     }
 
-    const limited = await checkNudgeLimits("reminder", userId, trimmed);
-    if (limited) return err(limited, 429);
+    // Counted only once it's sent, so a failed one can be tried again.
+    const cooldownKey = `reminder:${userId}:${trimmed}`;
+    const cooldown = await peekCooldown(cooldownKey);
+    if (!cooldown.allowed) {
+      return err(
+        `You already reminded this friend. Try again in ${formatWait(cooldown.retryAfterSec)}.`,
+        429,
+      );
+    }
 
     const sender = await userData.getById(userId);
-    const amountDisplay = formatAmount(myNet, tabData.currency ?? "USD");
+    const amountDisplay = formatAmount(owed, currency ?? "USD");
 
     await notificationService.publishPaymentReminder({
       userId: friendUserId,
@@ -418,15 +468,18 @@ export const friendService = {
       fromUserUsername: sender?.username ?? null,
       tone,
       amountDisplay,
+      groupTabId: group?.id,
+      groupName: group?.name,
       createdAt: new Date(),
     });
-    await recordNudge("reminder", userId, trimmed);
+    await consumeCooldown(cooldownKey, REMINDER_COOLDOWN_SEC);
 
     log("info", `Payment reminder sent ${trimmed}`, {
       event: "friend.payment_reminder.sent",
       performedById: userId,
       toUserId: friendUserId,
       friendTabId: trimmed,
+      groupTabId: group?.id,
       tone,
     });
     return ok(undefined);

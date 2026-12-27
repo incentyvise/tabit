@@ -45,7 +45,7 @@ export function EveryoneSheet({
                 currency={currency}
               />
             }
-            to={`/tabs/${p.tabId}`}
+            to={p.href}
           />
         ))}
         {(side === "owed" ? owed : owe).length === 0 && (

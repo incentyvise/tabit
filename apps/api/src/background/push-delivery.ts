@@ -4,7 +4,7 @@ import { eq, and, desc } from "drizzle-orm";
 import { log as otelLog } from "otel";
 import { getPaymentReminderPushCopy } from "models";
 import type { NotificationPayload } from "models";
-import { envValue, getAppUrl, getPublicUrl } from "shared";
+import { envValue, getAppUrl, getPublicUrl, pokeTitle } from "shared";
 
 const LOG_PREFIX = "[background]";
 
@@ -161,10 +161,7 @@ export function getPushTitle(payload: {
     const who = payload.fromUserName ?? "Someone";
     return `${who} imported ${payload.count} expense${payload.count !== 1 ? "s" : ""} to ${payload.tabName}`;
   }
-  if (payload.type === "poke" && payload.fromUserName) {
-    return `${payload.fromUserName} poked you`;
-  }
-  if (payload.type === "poke") return "Someone poked you";
+  if (payload.type === "poke") return pokeTitle(payload.fromUserName, payload.count);
   if (payload.type === "payment_reminder") {
     const { title } = getPaymentReminderPushCopy(
       typeof payload.tone === "string" ? payload.tone : "gentle",
@@ -253,6 +250,7 @@ function getBasePushBody(payload: {
   amountDisplay?: string;
   tone?: string;
   tabName?: string;
+  groupName?: string;
   count?: number;
   forcePush?: boolean;
   recipientOweAmount?: string;
@@ -349,6 +347,7 @@ function getBasePushBody(payload: {
       typeof payload.tone === "string" ? payload.tone : "gentle",
       payload.fromUserName ?? null,
       typeof payload.amountDisplay === "string" ? payload.amountDisplay : "",
+      payload.groupName,
     );
     return body;
   }
@@ -383,7 +382,10 @@ export function getNavigatePath(payload: {
   type: string;
   tabId?: string;
   expenseId?: string;
-  friendTabId?: string;
+  /** Null for a poke from someone you only share group tabs with. */
+  friendTabId?: string | null;
+  fromUserId?: string;
+  groupTabId?: string;
   editRulePath?: string;
   changeId?: string;
 }): string {
@@ -425,9 +427,12 @@ export function getNavigatePath(payload: {
   if (payload.type === "placeholder_merged" && payload.tabId) {
     return `/tabs/${payload.tabId}`;
   }
-  if (payload.type === "poke") return "/friends";
-  if (payload.type === "payment_reminder" && payload.friendTabId) {
-    return `/tabs/${payload.friendTabId}`;
+  if (payload.type === "poke") {
+    if (payload.friendTabId) return `/tabs/${payload.friendTabId}`;
+    if (payload.fromUserId) return `/friends/${payload.fromUserId}`;
+  }
+  if (payload.type === "payment_reminder" && (payload.groupTabId ?? payload.friendTabId)) {
+    return `/tabs/${payload.groupTabId ?? payload.friendTabId}`;
   }
   return "/friends";
 }

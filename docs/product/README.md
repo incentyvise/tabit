@@ -32,8 +32,8 @@ It ships as a single installable PWA (iOS, Android, desktop). There are no nativ
 | **Settlement** | A recorded payment from one participant to another ("A paid B"). Hard-deleted. |
 | **Balance** | Net position per person; group tabs show simplified debts ("A owes B"). |
 | **Recurring rule** | A template that auto-posts an expense on a schedule (monthly day, every N days, weekdays), evaluated in the owner's timezone. |
-| **Poke** | A playful push to a friend. |
-| **Payment reminder** | A push to a friend who owes you on a direct tab, in one of six tones from gentle to "overkill". |
+| **Poke** | A playful push to a friend, as often as you like. Never about money. |
+| **Payment reminder** | A push to a friend who owes you, on a direct tab or in a group, at most once an hour, in one of six tones from gentle to "overkill". |
 | **Invite link / QR** | Tokens that add a friend (`/invite?user=…&qr=…`) or join a group tab (`/invite?type=tab&token=…`). Anyone can use a link until it expires (30 days) or is reset. |
 
 ## Feature map

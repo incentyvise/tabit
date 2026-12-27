@@ -10,8 +10,8 @@ import { Sheet, useSheet } from "@/components/sheet";
 import { RowsSkeleton } from "@/components/page-skeletons";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
-import { formatEntryDate } from "@/lib/format-date";
 import {
+  itemSummary,
   sectionHomeItems,
   sortHomeItems,
   type HomeItem,
@@ -202,14 +202,6 @@ function renderItem(item: HomeItem) {
       right={<SignedAmount amount={item.balance} currency={item.currency} />}
     />
   );
-}
-
-function itemSummary({ expenseCount, lastExpenseDate }: HomeItem): string {
-  if (expenseCount === 0) return "No expenses yet";
-  const count = `${expenseCount} ${expenseCount === 1 ? "expense" : "expenses"}`;
-  if (!lastExpenseDate) return count;
-  const day = formatEntryDate(lastExpenseDate);
-  return `${count}, active ${/\d{4}$/.test(day) ? `on ${day}` : day.toLowerCase()}`;
 }
 
 /** Folded away: settled with nothing new for a week, or archived. */

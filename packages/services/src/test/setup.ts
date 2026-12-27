@@ -89,6 +89,7 @@ vi.mock("data", () => ({
   },
   friend: {
     getDirectTabBetween: vi.fn(),
+    getConnection: vi.fn(),
     getPendingRequests: vi.fn(),
     checkExistingRequest: vi.fn(),
     checkReverseRequest: vi.fn(),

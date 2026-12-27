@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
 import { friendService } from "./friend.js";
 import { friend as friendData, user as userData, tab } from "data";
 import { notificationService } from "./notification.js";
-import { consumeCooldown, peekCooldown, peekRateLimit } from "queue";
+import { consumeCooldown, peekCooldown } from "queue";
 
 describe("friendService", () => {
   beforeEach(() => {
@@ -318,54 +318,70 @@ describe("friendService", () => {
       }
     });
 
-    test("sends a poke when not rate limited", async () => {
+    test("sends every poke, without a limit", async () => {
       vi.mocked(friendData.isUserInDirectTab).mockResolvedValue(true);
       vi.mocked(friendData.getOtherMemberOfDirectTab).mockResolvedValue("user2");
       vi.mocked(userData.getById).mockResolvedValue(null);
 
-      const result = await friendService.poke("user1", "tab1");
-
-      expect(result.success).toBe(true);
-      expect(notificationService.publishPoke).toHaveBeenCalled();
-      expect(consumeCooldown).toHaveBeenCalledWith("poke:user1:tab1", 600);
-    });
-
-    test("returns 429 and skips the push during the cooldown", async () => {
-      vi.mocked(friendData.isUserInDirectTab).mockResolvedValue(true);
-      vi.mocked(friendData.getOtherMemberOfDirectTab).mockResolvedValue("user2");
-      vi.mocked(peekCooldown).mockResolvedValueOnce({ allowed: false, retryAfterSec: 300 });
-
-      const result = await friendService.poke("user1", "tab1");
-
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.status).toBe(429);
-        expect(result.error).toContain("5 minutes");
+      for (const count of [1, 7]) {
+        expect((await friendService.poke("user1", "tab1", count)).success).toBe(true);
+        expect(notificationService.publishPoke).toHaveBeenLastCalledWith(
+          expect.objectContaining({ userId: "user2", friendTabId: "tab1", count }),
+        );
       }
-      expect(notificationService.publishPoke).not.toHaveBeenCalled();
+      expect(peekCooldown).not.toHaveBeenCalled();
       expect(consumeCooldown).not.toHaveBeenCalled();
     });
+  });
 
-    test("does not start a cooldown when sending fails", async () => {
-      vi.mocked(friendData.isUserInDirectTab).mockResolvedValue(true);
-      vi.mocked(friendData.getOtherMemberOfDirectTab).mockResolvedValue("user2");
-      vi.mocked(notificationService.publishPoke).mockRejectedValueOnce(new Error("queue down"));
+  describe("people in your tabs", () => {
+    const sam = { id: "user2", name: "Sam", username: "sam", email: "u2@test.com", defaultCurrency: "USD" };
 
-      await expect(friendService.poke("user1", "tab1")).rejects.toThrow("queue down");
-      expect(consumeCooldown).not.toHaveBeenCalled();
+    test("shows someone from a shared tab, without their email", async () => {
+      vi.mocked(friendData.getConnection).mockResolvedValue("member");
+      vi.mocked(userData.getById).mockResolvedValue(sam);
+      expect(await friendService.getPerson("user1", "user2")).toEqual({
+        success: true,
+        data: { id: "user2", name: "Sam", username: "sam", canPoke: true },
+      });
     });
 
-    test("returns 429 when the daily nudge cap is reached", async () => {
-      vi.mocked(friendData.isUserInDirectTab).mockResolvedValue(true);
-      vi.mocked(friendData.getOtherMemberOfDirectTab).mockResolvedValue("user2");
-      vi.mocked(peekRateLimit).mockResolvedValueOnce({ allowed: false, retryAfterSec: 7200 });
-
-      const result = await friendService.poke("user1", "tab1");
-
-      expect(result.success).toBe(false);
-      if (!result.success) expect(result.status).toBe(429);
+    test("someone who left a tab is shown but can't be poked", async () => {
+      vi.mocked(friendData.getConnection).mockResolvedValue("past");
+      vi.mocked(userData.getById).mockResolvedValue(sam);
+      expect(await friendService.getPerson("user1", "user2")).toMatchObject({
+        data: { canPoke: false },
+      });
+      expect(await friendService.pokePerson("user1", "user2")).toMatchObject({ status: 404 });
       expect(notificationService.publishPoke).not.toHaveBeenCalled();
-      // A rejected nudge must not start the per-friend cooldown.
+    });
+
+    test("strangers and yourself are not found", async () => {
+      vi.mocked(friendData.getConnection).mockResolvedValue(null);
+      vi.mocked(userData.getById).mockResolvedValue(sam);
+      expect(await friendService.getPerson("user1", "user2")).toMatchObject({ status: 404 });
+      expect(await friendService.pokePerson("user1", "user2")).toMatchObject({ status: 404 });
+      vi.mocked(friendData.getConnection).mockResolvedValue("member");
+      expect(await friendService.getPerson("user1", "user1")).toMatchObject({ status: 404 });
+      expect(await friendService.pokePerson("user1", "user1")).toMatchObject({ status: 404 });
+    });
+
+    test("pokes someone who isn't a friend", async () => {
+      vi.mocked(friendData.getConnection).mockResolvedValue("member");
+      vi.mocked(friendData.getDirectTabBetween).mockResolvedValue(null);
+      expect(await friendService.pokePerson("user1", "user2")).toMatchObject({ success: true });
+      expect(notificationService.publishPoke).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user2", friendTabId: null }),
+      );
+    });
+
+    test("poking a friend knows their tab and has no limit", async () => {
+      vi.mocked(friendData.getConnection).mockResolvedValue("member");
+      vi.mocked(friendData.getDirectTabBetween).mockResolvedValue("tab1");
+      await friendService.pokePerson("user1", "user2", 7);
+      expect(notificationService.publishPoke).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "user2", friendTabId: "tab1", count: 7 }),
+      );
       expect(consumeCooldown).not.toHaveBeenCalled();
     });
   });
@@ -522,6 +538,96 @@ describe("friendService", () => {
           tone: "firm",
         }),
       );
+      expect(consumeCooldown).toHaveBeenCalledWith("reminder:user1:t1", 3600);
+    });
+
+    describe("about a group", () => {
+      const person = (id: string) => ({ id, email: "", name: id, username: null });
+      const balance = (userId: string, amount: number) => ({
+        participantId: `pid-${userId}`,
+        userId,
+        kind: "member",
+        displayName: userId,
+        amount,
+        user: person(userId),
+      });
+      const group = (memberIds: string[]) =>
+        ({
+          id: "g1",
+          name: "Trip",
+          currency: "EUR",
+          isDirect: false,
+          createdAt: new Date(),
+          members: memberIds.map((id) => ({ userId: id, role: "member", user: person(id) })),
+          participants: [],
+        }) as unknown as Awaited<ReturnType<typeof tab.getWithMembers>>;
+
+      function setup(memberIds: string[]) {
+        vi.mocked(friendData.isUserInDirectTab).mockResolvedValue(true);
+        vi.mocked(friendData.getOtherMemberOfDirectTab).mockResolvedValue("user2");
+        vi.mocked(userData.getById).mockResolvedValue(null);
+        vi.mocked(tab.getWithMembers).mockImplementation(async (id) =>
+          id === "g1"
+            ? group(memberIds)
+            : ({ id: "t1", currency: "USD", isDirect: true, members: [] } as never),
+        );
+      }
+      const remind = () => friendService.sendPaymentReminder("user1", "t1", "gentle", "g1");
+
+      test("sends what the friend should pay there", async () => {
+        setup(["user1", "user2", "user3"]);
+        vi.mocked(tab.getBalancesForTab).mockResolvedValue([
+          balance("user1", 78),
+          balance("user2", -48),
+          balance("user3", -30),
+        ]);
+
+        expect((await remind()).success).toBe(true);
+        expect(notificationService.publishPaymentReminder).toHaveBeenCalledWith(
+          expect.objectContaining({
+            userId: "user2",
+            friendTabId: "t1",
+            groupTabId: "g1",
+            groupName: "Trip",
+            amountDisplay: "€48.00",
+          }),
+        );
+      });
+
+      test("refuses when the friend owes someone else, not you", async () => {
+        setup(["user1", "user2", "user3"]);
+        vi.mocked(tab.getBalancesForTab).mockResolvedValue([
+          balance("user1", 0),
+          balance("user2", -30),
+          balance("user3", 30),
+        ]);
+
+        expect(await remind()).toMatchObject({ success: false, status: 400 });
+      });
+
+      test.each([
+        ["you", ["user2"], 404],
+        ["the friend", ["user1"], 400],
+      ])("refuses when %s isn't in it", async (_, memberIds, status) => {
+        setup(memberIds);
+
+        expect(await remind()).toMatchObject({ success: false, status });
+        expect(notificationService.publishPaymentReminder).not.toHaveBeenCalled();
+      });
+
+      test("waits an hour between reminders", async () => {
+        setup(["user1", "user2"]);
+        vi.mocked(tab.getBalancesForTab).mockResolvedValue([
+          balance("user1", 5),
+          balance("user2", -5),
+        ]);
+        vi.mocked(peekCooldown).mockResolvedValueOnce({ allowed: false, retryAfterSec: 1500 });
+
+        const result = await remind();
+        expect(result).toMatchObject({ success: false, status: 429 });
+        if (!result.success) expect(result.error).toContain("25 minutes");
+        expect(consumeCooldown).not.toHaveBeenCalled();
+      });
     });
   });
 });

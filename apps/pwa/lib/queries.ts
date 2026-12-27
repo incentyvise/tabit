@@ -49,6 +49,9 @@ export type ExpenseListFilter = "all" | "involved" | "owed" | "owe";
 export const queryKeys = {
   tabs: ["tabs"] as const,
   friends: ["friends"] as const,
+  /** Prefix of everyone's friend page. */
+  people: ["person"] as const,
+  person: (userId: string) => ["person", userId] as const,
   pendingFriendRequests: ["pendingFriendRequests"] as const,
   pendingTabInviteRequests: ["pendingTabInviteRequests"] as const,
   activity: ["activity"] as const,
@@ -101,6 +104,14 @@ export const friendsQuery = () =>
   queryOptions({
     queryKey: queryKeys.friends,
     queryFn: async () => unwrap(await api.friends.list()).friends ?? [],
+  });
+
+/** Someone in one of your tabs. */
+export const personQuery = (userId: string) =>
+  queryOptions({
+    queryKey: queryKeys.person(userId),
+    queryFn: async () => unwrap(await api.friends.getPerson(userId)).person,
+    enabled: !!userId,
   });
 
 export const pendingFriendRequestsQuery = () =>
@@ -381,6 +392,7 @@ export function invalidateMembership(queryClient: QueryClient) {
   return Promise.all(
     [
       queryKeys.friends,
+      queryKeys.people,
       queryKeys.tabs,
       queryKeys.pendingFriendRequests,
       queryKeys.pendingTabInviteRequests,

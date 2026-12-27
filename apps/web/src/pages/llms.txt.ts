@@ -32,7 +32,7 @@ const about = `# Tab
 - Multi-currency: each tab has a home currency; expenses and settlements can be recorded in any currency and are converted at the rate for the transaction date
 - Recurring expenses (weekly, monthly, or chosen weekdays), with pause and resume
 - Voice expense entry: say "Alex paid 30 for pizza in Roomies" and the expense is created
-- Payment reminders on one-on-one tabs with a selectable tone
+- Payment reminders with a selectable tone
 - Placeholder friends for people who haven't signed up yet, mergeable into their real account later
 - QR code and link invites
 - Real-time sync and push notifications
