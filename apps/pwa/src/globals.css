@@ -168,57 +168,68 @@ body {
   }
 }
 
-/* Emoji picker - match app design tokens, constrain to container */
+/*
+ * Emoji picker, inside a sheet. It scrolls its own list, so it needs a fixed
+ * height; that shrinks with the visible part of the page (keyboard).
+ */
 .emoji-picker-app-theme {
-  max-width: 100%;
-  overflow: hidden;
+  container-type: inline-size;
+  --emoji-columns: 8;
+  height: min(26rem, calc(var(--app-height, 100dvh) - var(--safe-top) - 7rem));
 }
 .emoji-picker-app-theme .EmojiPickerReact {
-  max-width: 100%;
-  width: 100% !important;
-  --epr-bg-color: var(--card);
+  --epr-bg-color: var(--sheet);
   --epr-text-color: var(--foreground);
-  --epr-hover-bg-color: var(--accent);
-  --epr-hover-bg-color-reduced-opacity: var(--accent);
-  --epr-focus-bg-color: var(--accent);
-  --epr-picker-border-color: var(--border);
-  --epr-picker-border-radius: var(--radius-lg);
-  --epr-category-label-bg-color: var(--muted);
-  --epr-category-label-text-color: var(--foreground);
-  --epr-category-icon-active-color: var(--primary);
+  --epr-hover-bg-color: var(--quiet);
+  --epr-hover-bg-color-reduced-opacity: var(--quiet);
+  --epr-focus-bg-color: var(--quiet);
   --epr-highlight-color: var(--primary);
-  --epr-search-input-bg-color: var(--muted);
-  --epr-search-input-bg-color-active: var(--muted);
+  /*
+   * Whole columns across the full width. The picker counts how many fit from the
+   * rounded size, so the 8px leaves room for that; the padding centres the rest.
+   */
+  --epr-emoji-fullsize: calc((100cqw - 8px) / var(--emoji-columns));
+  --epr-category-padding: 0 4px;
+  --epr-header-padding: 8px var(--epr-horizontal-padding);
+  --epr-category-navigation-button-size: 26px;
+  --epr-category-label-bg-color: var(--sheet);
+  --epr-category-label-height: 32px;
+  --epr-search-input-height: 46px;
+  --epr-search-input-border-radius: 14px;
+  --epr-search-input-padding: 0 36px;
+  --epr-search-input-bg-color: var(--field);
+  --epr-search-input-bg-color-active: var(--field);
   --epr-search-input-text-color: var(--foreground);
   --epr-search-input-placeholder-color: var(--muted-foreground);
-  --epr-search-border-color: var(--border);
+  --epr-search-border-color: var(--field-border);
   --epr-search-border-color-active: var(--ring);
-  --epr-preview-text-color: var(--muted-foreground);
-  --epr-preview-border-color: var(--border);
   --epr-emoji-variation-picker-bg-color: var(--card);
-  --epr-skin-tone-picker-menu-color: var(--card);
-  --epr-skin-tone-inner-border-color: var(--border);
-  --epr-skin-tone-outer-border-color: var(--border);
+  --epr-skin-tone-picker-menu-color: var(--sheet);
+  --epr-skin-tone-inner-border-color: var(--sheet);
+  --epr-skin-tone-outer-border-color: var(--field-border);
+  border: 0;
+  border-radius: 0;
+}
+@container (min-width: 480px) {
+  .emoji-picker-app-theme .EmojiPickerReact {
+    --emoji-columns: 12;
+  }
+}
+.emoji-picker-app-theme .EmojiPickerReact :is(input, .epr-emoji-category-label) {
+  font-family: var(--font-sans);
+}
+/* The list runs to the bottom of the screen, its last row above the home bar. */
+.emoji-picker-app-theme .epr-body {
+  padding-bottom: max(1rem, var(--safe-bottom));
+}
+.emoji-picker-app-theme .epr-skin-tones {
+  --epr-skin-tone-size: 22px;
+}
+.emoji-picker-app-theme .epr-tone {
+  border-radius: 9999px;
 }
 .emoji-picker-app-theme .epr-emoji-category-label {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--muted-foreground);
-}
-.emoji-picker-app-theme .EmojiPickerReact.epr-dark-theme {
-  /* --epr-dark-bg-color: var(--card); */
-  --epr-dark-text-color: var(--foreground);
-  --epr-dark-hover-bg-color: var(--accent);
-  --epr-dark-hover-bg-color-reduced-opacity: var(--accent);
-  --epr-dark-focus-bg-color: var(--accent);
-  --epr-dark-picker-border-color: var(--border);
-  --epr-dark-category-label-bg-color: var(--muted);
-  --epr-dark-category-icon-active-color: var(--primary);
-  --epr-dark-highlight-color: var(--primary);
-  --epr-dark-search-input-bg-color: var(--muted);
-  --epr-dark-search-input-bg-color-active: var(--muted);
-  --epr-dark-emoji-variation-picker-bg-color: var(--card);
-  --epr-dark-skin-tone-picker-menu-color: var(--card);
-  --epr-dark-skin-tone-inner-border-color: var(--border);
-  --epr-dark-skin-tone-outer-border-color: var(--border);
+  color: var(--soft);
 }
