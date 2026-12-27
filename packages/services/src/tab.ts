@@ -184,7 +184,7 @@ export const tabService = {
     return ok(undefined);
   },
 
-  /** For everyone in the tab. Only an owner can, and only once nobody owes anything. */
+  /** For everyone in the tab. Any member can, but only once nobody owes anything. */
   setArchived: async (
     tabId: string,
     userId: string,
@@ -194,15 +194,11 @@ export const tabService = {
     if (!tabData) {
       return err("Tab not found", 404);
     }
-    const requester = tabData.members.find((m) => m.userId === userId);
-    if (!requester) {
+    if (!tabData.members.some((m) => m.userId === userId)) {
       return err("Not a member", 403);
     }
     if (tabData.isDirect) {
       return err("Direct tabs cannot be archived", 400);
-    }
-    if (requester.role !== "owner") {
-      return err(`Only tab owners can ${archived ? "archive" : "unarchive"} a tab`, 403);
     }
 
     if (archived) {

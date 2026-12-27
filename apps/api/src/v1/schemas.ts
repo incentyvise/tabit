@@ -68,7 +68,7 @@ const tabSummaryShape = {
   expenseCount: z.number().int().min(0),
   lastActivity: timestamp.nullable().describe("Newest expense or settlement; null for an empty tab."),
   balance: money.describe("The caller's net in this tab. Positive: they are owed. Negative: they owe."),
-  archived: z.boolean().describe("An owner put this settled tab away for everyone. A new, changed or deleted expense or settlement sets it back to false."),
+  archived: z.boolean().describe("A member put this settled tab away for everyone. A new, changed or deleted expense or settlement sets it back to false."),
 };
 
 export const TabSummary = named("TabSummary", z.strictObject(tabSummaryShape));
