@@ -83,6 +83,7 @@ export const GET: APIRoute = async () => {
       link("Home", "/"),
       link("Open the app", site.appUrl),
       link("All guides", "/guides"),
+      link("What's new", "/changelog", "New features and fixes, newest first"),
       link("Support the project", "/support"),
       link("Source code", site.githubUrl),
     ]),

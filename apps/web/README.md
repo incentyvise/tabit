@@ -16,6 +16,7 @@ pnpm start:web    # serves dist in Cloudflare's local runtime, with the real hea
 - `src/lib/competitors.ts`: what other apps offer. Every comparison table reads from it. Recheck the sources every quarter and move `checkedAt`.
 - `src/lib/tools.ts`, `src/components/tools`, `src/lib/calculators.ts`: the calculators' copy, forms (Preact) and maths. The trip calculator imports `simplifyDebts` from `packages/shared/src`, so no package build is needed first.
 - `src/content/blog`: posts as MDX. Set `updated` when you change one; it feeds the page, structured data, and sitemap.
+- `src/pages/changelog.astro` and `changelog.xml.ts`: what's new, as a page and an RSS feed. Both read `packages/shared/src/changelog.ts`, which the app shows too.
 - `src/pages/sitemap.xml.ts`: guides, tools and posts are added by themselves. Add other pages here, and update their `lastmod` when the content changes.
 - `src/pages/og`: draws a share image for each guide, calculator and post from its heading. The homepage and support page use `public/opengraph.png`.
 - `src/pages/llms.txt.ts`: summary for AI assistants. Guides, tools and posts are added by themselves.

@@ -5,6 +5,7 @@ import { Link, useLocation } from "@/lib/navigation";
 import { useNeedsPushResubscription } from "@/app/(app)/context/push-resubscription-context";
 import { pendingFriendRequestsQuery, pendingTabInviteRequestsQuery } from "@/lib/queries";
 import { ADD_EXPENSE_FROM } from "@/lib/expense-added";
+import { useWhatsNew } from "@/lib/whats-new";
 import { rememberedQuery } from "@/lib/global-search";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export function BottomNavbar() {
   const { data: tabInvites } = useQuery(pendingTabInviteRequestsQuery());
   const waiting = (friendRequests?.length ?? 0) + (tabInvites?.length ?? 0);
   const needsPush = useNeedsPushResubscription();
+  const { unseen } = useWhatsNew();
 
   function onSearch(e: MouseEvent) {
     if (!pathname.startsWith("/search")) {
@@ -30,7 +32,7 @@ export function BottomNavbar() {
     document.getElementById("global-search")?.focus();
   }
 
-  const item = (href: string, label: string, Icon: LucideIcon, badge?: number | true) => (
+  const item = (href: string, label: string, Icon: LucideIcon, badge?: number | "fix" | "new") => (
     <Link
       to={href}
       onClick={href === "/search" ? onSearch : undefined}
@@ -42,14 +44,19 @@ export function BottomNavbar() {
       {badge && (
         <span
           className={cn(
-            "absolute left-1/2 top-0 rounded-full bg-[#d43f3f] text-center text-xs font-semibold leading-[18px] text-white",
-            badge === true ? "ml-1 top-1 size-2.5" : "ml-1 h-[18px] min-w-[18px] px-1",
+            "absolute left-1/2 top-0 ml-1 rounded-full text-center text-xs font-semibold leading-[18px] text-white",
+            badge === "new" ? "bg-sunny" : "bg-[#d43f3f]",
+            typeof badge === "number" ? "h-[18px] min-w-[18px] px-1" : "top-1 size-2.5",
           )}
         >
           <span className="sr-only">
-            {badge === true ? "Needs attention" : "Waiting for a reply:"}{" "}
+            {badge === "fix"
+              ? "Needs attention"
+              : badge === "new"
+                ? "Something new"
+                : "Waiting for a reply:"}{" "}
           </span>
-          {badge === true ? null : badge > 9 ? "9+" : badge}
+          {typeof badge === "string" ? null : badge > 9 ? "9+" : badge}
         </span>
       )}
     </Link>
@@ -57,7 +64,7 @@ export function BottomNavbar() {
 
   return (
     <nav className="app-bottom-nav flex shrink-0 items-center border-t border-border bg-background px-2.5 pb-[max(0.5rem,calc(var(--safe-bottom)-0.75rem))] pt-2">
-      {item("/tabs", "Tabs", ReceiptText)}
+      {item("/tabs", "Tabs", ReceiptText, unseen ? "new" : undefined)}
       {item("/activity", "Activity", Activity, waiting || undefined)}
       {/* Remembered so saving can go back to this page instead of stacking a copy. */}
       <Link
@@ -69,7 +76,7 @@ export function BottomNavbar() {
         <Plus size={26} aria-hidden />
       </Link>
       {item("/search", "Search", Search)}
-      {item("/me", "You", User, needsPush || undefined)}
+      {item("/me", "You", User, needsPush ? "fix" : undefined)}
     </nav>
   );
 }

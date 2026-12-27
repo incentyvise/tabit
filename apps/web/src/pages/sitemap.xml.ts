@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { CHANGELOG } from "@shared/changelog";
 import { getPosts, isoDate } from "@/lib/blog";
 import { site } from "@/lib/config";
 import { docPath, getDocs, referencePath } from "@/lib/docs";
@@ -40,6 +41,7 @@ export const GET: APIRoute = async () => {
     ...docs,
     { path: referencePath, lastmod: "2026-12-21" },
     ...withIndex("/blog", posts),
+    { path: "/changelog", lastmod: CHANGELOG[0]!.date },
   ];
 
   const body = entries

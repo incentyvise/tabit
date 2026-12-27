@@ -12,6 +12,7 @@ const preferencesUpdateSchema = z.object({
   addExpensePreference: z.enum(["ai", "manual"]).nullable().optional(),
   timezone: z.string().nullable().optional(),
   onboarding: onboardingStateSchema.optional(),
+  changelogSeen: z.string().min(1).max(60).optional(),
 });
 
 export const preferencesProcedures = {
@@ -27,8 +28,10 @@ export const preferencesProcedures = {
         addExpensePreference?: "ai" | "manual" | null;
         timezone?: string | null;
         onboarding?: OnboardingState;
+        changelogSeen?: string;
       } = {};
       if (input.onboarding) updates.onboarding = input.onboarding;
+      if (input.changelogSeen) updates.changelogSeen = input.changelogSeen;
       if ("addExpensePreference" in input) {
         const val = input.addExpensePreference;
         updates.addExpensePreference =

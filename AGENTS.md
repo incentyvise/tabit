@@ -12,6 +12,10 @@ Run all of these from the repo root. Open the PR only when every one passes:
 
 Fix failures first. If one can't be fixed or run, say so in the PR description. Run them again before pushing more changes to an open PR.
 
+## Changelog
+
+When a pull request changes something people will notice, add it to `packages/shared/src/changelog.ts` in the same pull request. The app (You → What's new) and tabit.in/changelog both show it. The rules are at the top of that file; `announce` is only for big features, about once a month.
+
 ## Design
 
 The app, website and admin share `packages/design`: colours, fonts, corner radius, button styles, faces and the logo. Change those there, and use its names (`bg-card`, `text-soft`) instead of hex values.

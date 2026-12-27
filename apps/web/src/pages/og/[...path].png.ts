@@ -10,6 +10,7 @@ export async function getStaticPaths() {
   const cards = [
     { path: "/guides", title: "Guides to splitting bills", label: "Guides" },
     { path: "/tools", title: "Free calculators for bills, rent and trips", label: "Tools" },
+    { path: "/changelog", title: "What's new in Tab", label: "Changelog" },
     ...(await getGuides()).map(({ id, data }) => ({
       path: `/${id}`,
       title: data.heading,

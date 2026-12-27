@@ -6,7 +6,8 @@ A running list of features in the app.
 
 - Profile IANA timezone (Me): full zone list with suggested option at the top (from this device; no IP lookup); auto-saves on change; used for recurring rule calendar dates and date pickers; UTC when unset
 - PWA on iOS, Android, web, macOS, Windows
-- Release mismatch banner: When a new version is available, a banner appears with changelog and Update button
+- Updates install by themselves; a toast says so afterwards
+- What's new: a card on Tabs and a dot in the bottom bar after a big feature (once per account), and the full list under You → What's new and at tabit.in/changelog, with an RSS feed. Entries are in `packages/shared/src/changelog.ts`
 - Blog (MDX file-based, routes /blog and /blog/[slug])
 - Onboarding: welcome screen, one email-code form for sign-up and sign-in, invite previews before signing up, profile with detected currency and timezone, guided first tab, install and notification steps per device, and a getting-started checklist
 - Self-hosting: one container, three required settings, sign-in codes by SMTP or Sequenzy (or printed in the log)

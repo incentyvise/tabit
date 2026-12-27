@@ -22,6 +22,7 @@ pnpm build:web
 
 - Add tests for behaviour you change.
 - Add a line to [ai/FEATURES.md](ai/FEATURES.md) for a new feature.
+- If people will notice the change, add it to [the changelog](packages/shared/src/changelog.ts).
 - Include a screenshot when you change the interface.
 - Use made-up names and `example.com` addresses in tests and screenshots.
 - Never commit secrets, `.env` files or real people's data.

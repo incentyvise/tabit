@@ -2,6 +2,7 @@ import {
   Bell,
   Bot,
   Download,
+  Gift,
   Github,
   Globe,
   Heart,
@@ -97,6 +98,13 @@ export const SHORTCUTS: Shortcut[] = [
     icon: Bot,
     keywords: "settings claude chatgpt mcp access integrations",
     to: "/me/apps",
+  },
+  {
+    title: "What’s new",
+    subtitle: "New features and fixes",
+    icon: Gift,
+    keywords: "changelog updates changes release version news",
+    to: "/me/whats-new",
   },
   {
     title: "Download my data",

@@ -55,7 +55,8 @@ headers, `index.html` from the precache, old chunks kept on the server.
    good moment, as the app may be in use by then.
 9. After an update, a toast says "App updated to the latest version", once the app
    is on screen (`src/lib/updated-notice.ts`). It compares the build with the one
-   this device last ran.
+   this device last ran. When the update brings an announced feature the account
+   hasn't seen, the What's new card on Tabs says so instead.
 
 ### Why this way (checked against current guidance, December 2026)
 
