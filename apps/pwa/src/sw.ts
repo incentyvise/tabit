@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import {
+  addPlugins,
   cleanupOutdatedCaches,
   createHandlerBoundToURL,
   precacheAndRoute,
@@ -33,6 +34,8 @@ const PERIODIC_SYNC_TAG = "check-notifications";
 const SYNC_TAG = "sync-notifications";
 /** Generous: a suspended app has to wake up before it can answer. */
 const NAVIGATE_ANSWER_MS = 5_000;
+/** Longest a single file may take while a new build downloads. */
+const PRECACHE_FETCH_MS = 60_000;
 
 clientsClaim();
 
@@ -42,6 +45,25 @@ self.addEventListener("message", (event) => {
   }
 });
 
+// A request that never ends (iOS suspends the app mid-download) would keep this
+// worker installing forever, and no newer build can start until it's done. Failing
+// instead lets the next check try again; files already downloaded are kept.
+addPlugins([
+  {
+    requestWillFetch: async ({ request, event }) => {
+      if (event?.type !== "install") return request;
+      const controller = new AbortController();
+      const limited = new Request(request, { signal: controller.signal });
+      // WebKit forgets a request's signal when nothing refers to it, and then the
+      // abort does nothing. The timer keeps it (AbortSignal.timeout() wouldn't).
+      const { signal } = limited;
+      setTimeout(() => {
+        if (!signal.aborted) controller.abort();
+      }, PRECACHE_FETCH_MS);
+      return limited;
+    },
+  } satisfies WorkboxPlugin,
+]);
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 

@@ -283,6 +283,17 @@ export function initServiceWorker(options: {
   });
 }
 
+export type UpdateStatus = "downloading" | "ready" | null;
+
+/** Whether a newer build is on its way, for the You screen. */
+export async function getUpdateStatus(): Promise<UpdateStatus> {
+  const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+  // Without an active worker this is the first install, not an update.
+  if (!reg?.active) return null;
+  if (reg.installing) return "downloading";
+  return reg.waiting ? "ready" : null;
+}
+
 /**
  * Ask the browser not to evict the offline cache. Safari and Chromium grant it
  * silently for installed apps; skipped in a regular browser tab (Firefox would

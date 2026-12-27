@@ -34,6 +34,7 @@ import {
   useSpeechRecognitionSettings,
 } from "@/lib/use-speech-recognition-settings";
 import { appConfig } from "@/src/config";
+import { getUpdateStatus, type UpdateStatus } from "@/src/lib/sw-update";
 
 type Question = "clear" | "logout";
 
@@ -204,6 +205,7 @@ export function MePage() {
           timeZone: "UTC",
         })}{" "}
         UTC
+        <UpdateNote />
       </p>
 
       <ConfirmDialog
@@ -220,5 +222,22 @@ export function MePage() {
         onConfirm={answer}
       />
     </Screen>
+  );
+}
+
+/** Says when a newer build is waiting, so an update that got stuck can be seen. */
+function UpdateNote() {
+  const [status, setStatus] = useState<UpdateStatus>(null);
+  useEffect(() => {
+    const read = () => void getUpdateStatus().then(setStatus);
+    read();
+    const timer = window.setInterval(read, 2_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (!status) return null;
+  return (
+    <span className="block">
+      {status === "downloading" ? "Downloading a newer version" : "A newer version is ready"}
+    </span>
   );
 }
