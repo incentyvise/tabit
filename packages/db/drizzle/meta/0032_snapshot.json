@@ -1,5 +1,5 @@
 {
-  "id": "a577b71a-0ace-47e0-bf74-f8405e09df39",
+  "id": "dbf7505b-0305-4799-8950-8d32beebe1be",
   "prevId": "4624316a-74c6-4fc9-b636-9c40bb7f0cc3",
   "version": "7",
   "dialect": "postgresql",
@@ -759,34 +759,52 @@
           "primaryKey": true,
           "notNull": true
         },
-        "sentBy": {
-          "name": "sentBy",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "sentAt": {
-          "name": "sentAt",
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updatedAt": {
+          "name": "updatedAt",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
+        "publishedAt": {
+          "name": "publishedAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "publishedBy": {
+          "name": "publishedBy",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "recipients": {
           "name": "recipients",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "changelog_announcement_sentBy_user_id_fk": {
-          "name": "changelog_announcement_sentBy_user_id_fk",
+        "changelog_announcement_publishedBy_user_id_fk": {
+          "name": "changelog_announcement_publishedBy_user_id_fk",
           "tableFrom": "changelog_announcement",
           "tableTo": "user",
           "columnsFrom": [
-            "sentBy"
+            "publishedBy"
           ],
           "columnsTo": [
             "id"

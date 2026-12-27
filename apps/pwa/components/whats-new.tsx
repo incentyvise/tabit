@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronRight, Gift, X } from "lucide-react";
 import { faceUrl } from "design/face";
 import { samplePhotoUrl } from "design/photo";
-import { announcedChanges, CHANGELOG, type ChangelogDay } from "shared";
+import { CHANGELOG, type ChangelogDay } from "shared";
 import { IconButton } from "@/components/screen";
 import { Sheet, type SheetControl } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function WhatsNewCard({
       >
         {ART[unseen.id]?.small ?? <Gift size={26} className="mx-1 shrink-0" aria-hidden />}
         <span className="min-w-0 leading-snug">
-          <span className="block font-semibold">New: {unseen.announce}</span>
+          <span className="block font-semibold">New: {unseen.name}</span>
           <span className="block text-sm text-sunny-label">See what changed</span>
         </span>
       </button>
@@ -81,9 +81,9 @@ export function WhatsNewCard({
   );
 }
 
-/** The day of the newest announced change. */
+/** The day of the change announced last. */
 export function WhatsNewSheet({ sheet }: { sheet: SheetControl }) {
-  const latest = announcedChanges()[0];
+  const { latest } = useWhatsNew();
   const day = CHANGELOG.find((d) => d.date === latest?.date);
   if (!day) return null;
   return (

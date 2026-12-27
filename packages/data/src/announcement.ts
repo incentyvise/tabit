@@ -1,8 +1,8 @@
 import { changelogAnnouncement, db, pushSubscription, user, userPreference } from "db";
-import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
+import { and, desc, eq, exists, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-export type SentAnnouncement = typeof changelogAnnouncement.$inferSelect;
+export type AnnouncementRow = typeof changelogAnnouncement.$inferSelect;
 
 /** Someone with a device that gets notifications. */
 export type AnnouncementCandidate = {
@@ -14,24 +14,41 @@ export type AnnouncementCandidate = {
   push: string | null;
 };
 
-export const announcement = {
-  /** Newest first. */
-  listSent: (): Promise<SentAnnouncement[]> =>
-    db.select().from(changelogAnnouncement).orderBy(desc(changelogAnnouncement.sentAt)),
+type Words = { changeId: string; name: string; text: string };
 
-  /** False when it was sent before, also by someone else at this moment. */
-  claim: async (row: { changeId: string; sentBy: string; recipients: number }): Promise<boolean> => {
-    const rows = await db
-      .insert(changelogAnnouncement)
-      .values(row)
-      .onConflictDoNothing()
-      .returning({ changeId: changelogAnnouncement.changeId });
-    return rows.length > 0;
+export const announcement = {
+  /** Drafts and published ones, last changed first. */
+  list: (): Promise<AnnouncementRow[]> =>
+    db.select().from(changelogAnnouncement).orderBy(desc(changelogAnnouncement.updatedAt)),
+
+  /** The one published last. */
+  latest: async (): Promise<{ changeId: string; name: string } | null> => {
+    const [row] = await db
+      .select({ changeId: changelogAnnouncement.changeId, name: changelogAnnouncement.name })
+      .from(changelogAnnouncement)
+      .where(isNotNull(changelogAnnouncement.publishedAt))
+      .orderBy(desc(changelogAnnouncement.publishedAt))
+      .limit(1);
+    return row ?? null;
   },
 
-  /** Undo a claim whose notifications couldn't be queued. */
-  release: async (changeId: string): Promise<void> => {
-    await db.delete(changelogAnnouncement).where(eq(changelogAnnouncement.changeId, changeId));
+  /** False when it's published already, so its words are final. */
+  saveDraft: ({ changeId, name, text }: Words): Promise<boolean> =>
+    write(changeId, { name, text }),
+
+  /** False when it was published before, also by someone else at this moment. */
+  publish: (
+    { changeId, name, text }: Words,
+    { by, recipients }: { by: string; recipients: number | null },
+  ): Promise<boolean> =>
+    write(changeId, { name, text, publishedAt: new Date(), publishedBy: by, recipients }),
+
+  /** Back to a draft, when its notifications couldn't be queued. */
+  unpublish: async (changeId: string): Promise<void> => {
+    await db
+      .update(changelogAnnouncement)
+      .set({ publishedAt: null, publishedBy: null, recipients: null })
+      .where(eq(changelogAnnouncement.changeId, changeId));
   },
 
   /** Everyone a notification can reach, or just `userId`. */
@@ -66,3 +83,21 @@ export const announcement = {
       );
   },
 };
+
+/** Writes a draft's row, unless it's published. */
+async function write(
+  changeId: string,
+  values: Omit<typeof changelogAnnouncement.$inferInsert, "changeId">,
+): Promise<boolean> {
+  const set = { ...values, updatedAt: new Date() };
+  const rows = await db
+    .insert(changelogAnnouncement)
+    .values({ changeId, ...set })
+    .onConflictDoUpdate({
+      target: changelogAnnouncement.changeId,
+      set,
+      setWhere: isNull(changelogAnnouncement.publishedAt),
+    })
+    .returning({ changeId: changelogAnnouncement.changeId });
+  return rows.length > 0;
+}

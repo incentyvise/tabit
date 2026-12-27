@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { announcedChanges } from "shared";
+import { allChanges } from "shared";
 import { beforeEach, expect, test, vi } from "vitest";
 
 const { api, session } = vi.hoisted(() => ({
@@ -15,7 +15,8 @@ vi.mock("@/lib/auth-client", () => ({ authClient: { useSession: () => session } 
 import { queryKeys } from "./queries";
 import { formatChangelogDate, useWhatsNew } from "./whats-new";
 
-const latest = announcedChanges()[0]!;
+const change = allChanges()[0]!;
+const announcement = { changeId: change.id, name: "something big" };
 
 function render(preferences: object) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
@@ -32,16 +33,25 @@ beforeEach(() => {
   session.data = { user: { id: "me", createdAt: new Date("2025-01-01") } };
 });
 
-test("shows the newest feature until it's marked as seen", async () => {
-  const result = render({ changelogSeen: null });
-  expect(result.current.unseen?.id).toBe(latest.id);
+test("shows the announced feature until it's marked as seen", async () => {
+  const result = render({ changelogSeen: null, announcement });
+  expect(result.current.unseen).toMatchObject({ id: change.id, name: "something big" });
 
   await act(async () => result.current.markSeen());
   await waitFor(() => expect(result.current.unseen).toBeNull());
-  expect(api.preferences.update).toHaveBeenCalledWith({ changelogSeen: latest.id });
+  // The open sheet still needs it.
+  expect(result.current.latest?.id).toBe(change.id);
+  expect(api.preferences.update).toHaveBeenCalledWith({ changelogSeen: change.id });
 
   await act(async () => result.current.markSeen());
   expect(api.preferences.update).toHaveBeenCalledTimes(1);
+});
+
+test("shows nothing when nothing is announced, or something this build doesn't have", () => {
+  const none = render({ changelogSeen: null, announcement: null });
+  expect(none.current).toMatchObject({ unseen: null, loaded: true });
+  const newer = render({ changelogSeen: null, announcement: { changeId: "future", name: "x" } });
+  expect(newer.current).toMatchObject({ unseen: null, loaded: true });
 });
 
 test("waits for the server when the saved preferences are from an older version", () => {

@@ -11,7 +11,7 @@ Every merge to `main` ships, so there is no release step. The entry goes in the 
 2. Use today's date. Add to that day if it's already there, otherwise put a new day at the top.
 3. Something new goes in `changes`, something repaired in `fixes`. Skip work people won't notice.
 4. Write what people can do now, in one or two plain sentences. No version numbers, no "we're excited".
-5. Set `announce` only for a big feature, about once a month. It shows a card and a dot on the Tabs page to everyone who hasn't seen it. Ask the user if you're unsure.
+5. For a big feature, offer to draft an announcement (a card on the Tabs page and a notification) with Tab's `draft_announcement` tool once it's live. Only an admin can publish it, on the admin page.
 6. A picture is optional: add one by `id` to `ART` in `apps/pwa/components/whats-new.tsx`, and to `apps/web/src/pages/changelog.astro`.
 7. Run `pnpm --filter shared test`.
 

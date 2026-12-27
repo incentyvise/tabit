@@ -1,98 +1,237 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send, Smartphone } from "lucide-react";
+import { Megaphone, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { adminRpc, orpc } from "@/lib/orpc";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
-import { ErrorState, LoadingBlock, PageHeader, Pill, Section } from "@/components/common";
+import { DataTable, ErrorState, LoadingBlock, PageHeader, Section } from "@/components/common";
 import { ConfirmButton } from "@/components/confirm";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_admin/announcements")({
   component: AnnouncementsPage,
 });
 
-const people = (n: number | null) => `${fmtNumber(n ?? 0)} ${n === 1 ? "person" : "people"}`;
+type Overview = Awaited<ReturnType<typeof adminRpc.announcements.overview>>;
+type Announcement = Overview["changes"][number];
+
+const people = (n: number) => `${fmtNumber(n)} ${n === 1 ? "person" : "people"}`;
 
 function AnnouncementsPage() {
-  const queryClient = useQueryClient();
-  const query = useQuery(orpc.announcements.list.queryOptions());
+  const query = useQuery(orpc.announcements.overview.queryOptions());
+  const [chosen, setChosen] = useState<string>();
   if (query.isError) return <ErrorState error={query.error} />;
   if (!query.data) return <LoadingBlock rows={3} />;
 
-  async function sendTest(changeId: string) {
-    try {
-      await adminRpc.announcements.sendTest({ changeId });
-      toast.success("Test sent to your devices");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  async function send(changeId: string) {
-    try {
-      const { recipients } = await adminRpc.announcements.send({ changeId });
-      toast.success(`On its way to ${people(recipients)}`);
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: orpc.announcements.key() });
-    }
-  }
+  const { changes, notifyBlocked } = query.data;
+  const open = changes.filter((c) => c.status !== "published");
+  const published = changes
+    .filter((c) => c.status === "published")
+    .sort((a, b) => Number(b.publishedAt) - Number(a.publishedAt));
+  // Drafts come first, so one written in Claude is ready to go.
+  const current = open.find((c) => c.changeId === chosen) ?? open[0];
 
   return (
     <>
       <PageHeader
         title="Announcements"
-        description="Notify people about a big new feature. The words come from the changelog in the code."
+        description="Tell everyone about a big change. Every change is in What’s new anyway; this adds a card on their Tabs page and a notification."
       />
-      <div className="space-y-4">
-        {query.data.length === 0 && (
-          <p className="text-sm text-muted-foreground">No change has been marked as big yet.</p>
-        )}
-        {query.data.map((a) => (
-          <Section
-            key={a.changeId}
-            title={a.title}
-            description={a.body}
-            actions={
-              a.sentAt ? (
-                <Pill tone="positive">Sent to {people(a.recipients)}</Pill>
-              ) : (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => void sendTest(a.changeId)}>
-                    <Smartphone /> Send me a test
-                  </Button>
-                  <ConfirmButton
-                    size="sm"
-                    disabled={a.blocked !== null}
-                    title={`Notify ${people(a.recipients)}?`}
-                    description={
-                      <>
-                        <p className="font-medium text-foreground">{a.title}</p>
-                        <p>{a.body}</p>
-                        <p className="mt-3">
-                          It arrives between 10:00 and 20:00 where they are. You can’t take it back,
-                          and the next one has to wait 28 days.
-                        </p>
-                      </>
-                    }
-                    confirmLabel="Send"
-                    onConfirm={() => send(a.changeId)}
-                  >
-                    <Send /> Send{a.blocked === null && ` to ${people(a.recipients)}`}
-                  </ConfirmButton>
-                </>
-              )
-            }
-          >
-            <p className="text-sm text-muted-foreground">
-              {a.sentAt
-                ? `Sent ${fmtDateTime(a.sentAt)}`
-                : (a.blocked ??
-                  "Goes to everyone with notifications on who hasn’t seen it yet and didn’t turn these off.")}
-            </p>
-          </Section>
-        ))}
+      <div className="space-y-6">
+        <Section title="New announcement">
+          {current ? (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="change">Change</Label>
+                <Select value={current.changeId} onValueChange={setChosen}>
+                  <SelectTrigger id="change">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {open.map((c) => (
+                      <SelectItem key={c.changeId} value={c.changeId}>
+                        {c.changeTitle}
+                        {c.status === "draft" && " (draft)"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Editor key={current.changeId} change={current} notifyBlocked={notifyBlocked} />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Every recent change has been announced.</p>
+          )}
+        </Section>
+
+        <Section title="Published" bodyClassName="p-0">
+          <DataTable
+            rows={published}
+            rowKey={(a) => a.changeId}
+            empty="Nothing yet."
+            columns={[
+              {
+                key: "what",
+                header: "Announcement",
+                cell: (a) => (
+                  <>
+                    <div className="font-medium">New: {a.name}</div>
+                    <div className="text-xs text-muted-foreground">{a.text}</div>
+                  </>
+                ),
+              },
+              {
+                key: "to",
+                header: "Notified",
+                cell: (a) => (a.recipients === null ? "Card only" : people(a.recipients)),
+                className: "whitespace-nowrap",
+              },
+              {
+                key: "at",
+                header: "Published",
+                cell: (a) => fmtDateTime(a.publishedAt),
+                className: "whitespace-nowrap",
+              },
+            ]}
+          />
+        </Section>
       </div>
     </>
+  );
+}
+
+function Editor({ change, notifyBlocked }: { change: Announcement; notifyBlocked: string | null }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(change.name);
+  const [text, setText] = useState(change.text);
+  const [wantsPush, setWantsPush] = useState(true);
+  const notify = wantsPush && notifyBlocked === null;
+  const words = { changeId: change.changeId, name, text };
+  const incomplete = !name.trim() || !text.trim();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.announcements.key() });
+
+  async function run(action: () => Promise<unknown>, done: string) {
+    try {
+      await action();
+      toast.success(done);
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function publish() {
+    try {
+      const { recipients } = await adminRpc.announcements.publish({ ...words, notify });
+      toast.success(
+        recipients === null ? "The card is live" : `The card is live. Notifying ${people(recipients)}`,
+      );
+    } finally {
+      await refresh();
+    }
+  }
+
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="name">What’s new, in a few words</Label>
+            <Input id="name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="text">One sentence for the notification</Label>
+            <Textarea
+              id="text"
+              rows={2}
+              value={text}
+              maxLength={110}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="space-y-3">
+          <Preview label="Notification">
+            <div className="font-semibold">New in Tab: {name}</div>
+            <div className="text-muted-foreground">{text}</div>
+          </Preview>
+          <Preview label="Card">
+            <div className="font-semibold">New: {name}</div>
+            <div className="text-muted-foreground">See what changed</div>
+          </Preview>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <Switch
+          id="notify"
+          checked={notify}
+          disabled={notifyBlocked !== null}
+          onCheckedChange={setWantsPush}
+        />
+        <Label htmlFor="notify" className="leading-snug">
+          Send a notification too
+          <span className="block font-normal text-muted-foreground">
+            {notifyBlocked ??
+              `${people(change.reach)} would get it, between 10:00 and 20:00 where they are`}
+          </span>
+        </Label>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <ConfirmButton
+          disabled={incomplete}
+          title={notify ? `Publish and notify ${people(change.reach)}?` : "Publish the card?"}
+          description={
+            <>
+              <p className="font-medium text-foreground">New in Tab: {name}</p>
+              {notify && <p>{text}</p>}
+              <p className="mt-3">You can’t change it or take it back afterwards.</p>
+            </>
+          }
+          confirmLabel="Publish"
+          onConfirm={publish}
+        >
+          <Megaphone /> Publish
+        </ConfirmButton>
+        <Button
+          variant="outline"
+          disabled={incomplete}
+          onClick={() =>
+            void run(() => adminRpc.announcements.sendTest(words), "Test sent to your devices")
+          }
+        >
+          <Smartphone /> Send me a test
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={incomplete}
+          onClick={() => void run(() => adminRpc.announcements.saveDraft(words), "Draft saved")}
+        >
+          <Save /> Save draft
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Preview({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-1.5 text-sm font-medium">{label}</div>
+      <div className="rounded-lg border border-border bg-background px-3 py-2 text-sm">{children}</div>
+    </div>
   );
 }

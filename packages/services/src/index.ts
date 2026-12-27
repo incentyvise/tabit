@@ -5,7 +5,7 @@ export { tabService } from "./tab.js";
 export { settlementService } from "./settlement.js";
 export { friendService } from "./friend.js";
 export { userService } from "./user.js";
-export { announcementService, type Announcement } from "./announcement.js";
+export { announcementService, type Announcement, type AnnouncementOverview } from "./announcement.js";
 export { pictureService } from "./picture.js";
 export { notificationService } from "./notification.js";
 export { tabInviteService } from "./tab-invite.js";

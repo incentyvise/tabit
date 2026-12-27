@@ -38,7 +38,7 @@ graph LR
 | `tab` | `name`, `isDirect`, `currency` (default USD) |
 | `tab_member` | PK (`tabId`,`userId`), `role` owner/member |
 | `tab_participant` | ledger identity: `kind` member/placeholder, `userId` (null for placeholders), `displayName`, `mergedIntoParticipantId`, `mergedAt` |
-| `changelog_announcement` | changes sent as a notification: when, by whom, to how many |
+| `changelog_announcement` | big changes shown with a card and usually a notification: words, draft or published, how many people were notified |
 | `tab_event` | tab activity; only `placeholder_merged` today |
 | `recurring_expense_rule` | `status` active/paused_user/paused_needs_fix, `schedule` jsonb, `template` jsonb, `startsOn`, `endsOn`, `maxCount`, `postedCount`, `nextDueKey` |
 | `recurring_expense_occurrence` | unique (`ruleId`,`occurrenceKey`) for idempotent posting |
@@ -106,7 +106,7 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 16 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`, `new_feature`.
 - Expense notifications go to other user-backed participants (added/updated: all members except actor; deleted/restored/reaction: payer + split users).
 - `settlement_changed` goes to all members over the realtime stream; push only to payer/payee.
-- `new_feature` announces a big change (`announce` in `packages/shared/src/changelog.ts`): push only, normal urgency, dropped after 4 h. An admin sends it from the admin or over MCP; deploys never do. `announcementService` (`packages/services/src/announcement.ts`) allows only the newest change, once each (`changelog_announcement`), 28 days apart. It goes to people with a device who haven't seen the change, had joined before it and didn't switch it off (`changelog_push` = `off`), between 10:00 and 20:00 in their time zone (UTC without one). That is checked again on delivery.
+- `new_feature` announces a big change: push only, normal urgency, dropped after 4 h. An admin publishes it on the admin page; deploys never do. `announcementService` (`packages/services/src/announcement.ts`) allows each change once and one notification every 24 h (`changelog_announcement`). It goes to people with a device who haven't seen the change, had joined before it and didn't switch it off (`changelog_push` = `off`), between 10:00 and 20:00 in their time zone (UTC without one). That is checked again on delivery.
 - Background jobs also emit client-only `push_resubscription_required` after pruning dead subscriptions.
 
 ## 10. Queue and background jobs
@@ -156,9 +156,9 @@ AI in the app is only for recording expenses, because the project pays for each 
 - **Examples:** `pnpm --filter rpc eval:ai [model]` runs about 100 sentences against the real model and fails under 95% or on any unflagged wrong amount. It costs money, so it isn't part of `pnpm test`.
 
 ## 13. Admin (`apps/admin`)
-Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), announcements (test on your own devices, then send), AI usage, system health.
+Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), announcements (pick a change, edit the words, test on your own devices, publish with or without a notification), AI usage, system health.
 
-Admins also get three MCP tools, `list_announcements`, `send_test_announcement` and `send_announcement` (`packages/mcp/src/tools/admin.ts`). They are registered only when the token's user is in `ADMIN_EMAILS`, checked on every request; nobody else sees them. `send_announcement` returns a preview unless called with `confirm: true`. The wording can't be set over MCP.
+Admins also get two MCP tools, `list_announcements` and `draft_announcement` (`packages/mcp/src/tools/admin.ts`). They are registered only when the token's user is in `ADMIN_EMAILS`, checked on every request; nobody else sees them. Testing, publishing and notifying are only on the admin page.
 
 ## 14. Landing site (`apps/web`)
 - Astro, built to static HTML and served by Cloudflare Workers with no server code. Setup and deployment: `apps/web/README.md`.

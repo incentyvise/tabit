@@ -129,9 +129,11 @@ vi.mock("data", () => ({
     delete: vi.fn(),
   },
   announcement: {
-    listSent: vi.fn(),
-    claim: vi.fn(),
-    release: vi.fn(),
+    list: vi.fn(),
+    latest: vi.fn().mockResolvedValue(null),
+    saveDraft: vi.fn(),
+    publish: vi.fn(),
+    unpublish: vi.fn(),
     candidates: vi.fn(),
   },
   fxRate: {

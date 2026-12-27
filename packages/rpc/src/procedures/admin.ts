@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
+import { announcementWordsSchema } from "models";
 import { announcementService, webhookService } from "services";
 import { getBackgroundStatus, getKvPool, getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
@@ -221,19 +222,23 @@ export const adminProcedures = {
   },
 
   announcements: {
-    list: adminProc.handler(() => announcementService.list()),
+    overview: adminProc.handler(() => announcementService.overview()),
 
-    sendTest: adminProc
-      .input(z.object({ changeId: z.string() }))
-      .handler(async ({ context, input }) => {
-        unwrap(await announcementService.sendTest(context.userId, input.changeId));
-        return { ok: true };
-      }),
+    saveDraft: adminProc.input(announcementWordsSchema).handler(async ({ input }) => {
+      unwrap(await announcementService.saveDraft(input));
+      return { ok: true };
+    }),
 
-    send: adminProc
-      .input(z.object({ changeId: z.string() }))
+    sendTest: adminProc.input(announcementWordsSchema).handler(async ({ context, input }) => {
+      unwrap(await announcementService.sendTest(context.userId, input));
+      return { ok: true };
+    }),
+
+    // Only here, never over MCP: a person has to press the button.
+    publish: adminProc
+      .input(announcementWordsSchema.extend({ notify: z.boolean() }))
       .handler(async ({ context, input }) =>
-        unwrap(await announcementService.send(context.userId, input.changeId)),
+        unwrap(await announcementService.publish(context.userId, input)),
       ),
   },
 

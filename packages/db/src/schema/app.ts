@@ -600,12 +600,19 @@ export const webhookAnnounced = pgTable(
   (t) => [index("webhook_announced_expiresAt_idx").on(t.expiresAt)],
 );
 
-/** Changes from the changelog sent as a notification. A row means it can't be sent again. */
+/**
+ * Big changes shown with a card and, usually, a notification. A draft until it
+ * is published, which happens once.
+ */
 export const changelogAnnouncement = pgTable("changelog_announcement", {
   /** `id` in `packages/shared/src/changelog.ts`. */
   changeId: text("changeId").primaryKey(),
-  sentBy: text("sentBy").references(() => user.id, { onDelete: "set null" }),
-  sentAt: timestamp("sentAt", { withTimezone: true }).notNull().defaultNow(),
-  /** How many people it was queued for. */
-  recipients: integer("recipients").notNull(),
+  /** The feature in a few words, after "New: ". */
+  name: text("name").notNull(),
+  text: text("text").notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp("publishedAt", { withTimezone: true }),
+  publishedBy: text("publishedBy").references(() => user.id, { onDelete: "set null" }),
+  /** How many people a notification was queued for. Null when it's only the card. */
+  recipients: integer("recipients"),
 });

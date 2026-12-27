@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { userService } from "./user.js";
-import { user as userData, preference as preferenceData } from "data";
+import { announcement as announcementData, user as userData, preference as preferenceData } from "data";
 
 describe("userService", () => {
   beforeEach(() => {
@@ -137,6 +137,7 @@ describe("userService", () => {
   describe("getPreferences", () => {
     test("returns preferences", async () => {
       vi.mocked(preferenceData.getByUserId).mockResolvedValue([]);
+      vi.mocked(announcementData.latest).mockResolvedValue({ changeId: "new-look", name: "a new look" });
       vi.mocked(userData.getById).mockResolvedValue({
         id: "user1",
         name: null,
@@ -155,6 +156,7 @@ describe("userService", () => {
           onboarding: null,
           changelogSeen: null,
           changelogPush: true,
+          announcement: { changeId: "new-look", name: "a new look" },
         });
       }
     });

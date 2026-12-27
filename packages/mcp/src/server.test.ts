@@ -650,51 +650,42 @@ describe("get_settle_up", () => {
 });
 
 describe("announcements", () => {
-  const ADMIN_TOOLS = ["list_announcements", "send_test_announcement", "send_announcement"];
-  const item = {
-    changeId: "pictures", date: "2026-12-27", title: "New in Tab: profile pictures", body: "Swap your face.",
-    sentAt: null, recipients: 41, blocked: null as string | null,
-  };
+  const draft = { changeId: "profile-pictures", name: "profile  pictures", text: "Swap your face." };
+  const names = async (client: Awaited<ReturnType<typeof connect>>) =>
+    (await client.listTools()).tools.map((t) => t.name).filter((n) => n.includes("announcement"));
 
-  it("exist only for whoever runs the server", async () => {
+  it("can only be prepared, and only by whoever runs the server", async () => {
+    const admin = await connect(undefined, true);
+    expect(await names(admin)).toEqual(["list_announcements", "draft_announcement"]);
+    expect(admin.getInstructions()).toContain("draft_announcement");
+    expect(await names(await connect(["tab:read"], true))).toEqual(["list_announcements"]);
+
     const user = await connect();
-    const names = (await user.listTools()).tools.map((t) => t.name);
-    for (const name of ADMIN_TOOLS) expect(names).not.toContain(name);
-    expect(user.getInstructions()).not.toContain("send_announcement");
+    expect(await names(user)).toEqual([]);
+    expect(user.getInstructions()).not.toContain("announcement");
     const call = await user
-      .callTool({ name: "send_announcement", arguments: { changeId: "pictures", confirm: true } })
+      .callTool({ name: "draft_announcement", arguments: draft })
       .catch(() => ({ isError: true }));
     expect(call.isError).toBe(true);
-    expect(announcementService.send).not.toHaveBeenCalled();
-
-    const admin = await connect(undefined, true);
-    expect((await admin.listTools()).tools.map((t) => t.name)).toEqual(expect.arrayContaining(ADMIN_TOOLS));
-    expect(admin.getInstructions()).toContain("send_announcement");
-
-    const readOnly = await connect(["tab:read"], true);
-    expect((await readOnly.listTools()).tools.map((t) => t.name)).not.toContain("send_announcement");
+    expect(announcementService.saveDraft).not.toHaveBeenCalled();
   });
 
-  it("previews first and sends only with confirm", async () => {
-    vi.mocked(announcementService.list).mockResolvedValue([item]);
-    vi.mocked(announcementService.send).mockResolvedValue({ success: true, data: { recipients: 41 } });
+  it("saves a draft and points to the admin page", async () => {
+    vi.mocked(announcementService.saveDraft).mockResolvedValue({ success: true, data: undefined });
     const client = await connect(undefined, true);
-
-    const preview = await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures" } });
-    expect(text(preview)).toContain("Nothing sent yet");
-    expect(text(preview)).toContain('"recipients":41');
-    expect(announcementService.send).not.toHaveBeenCalled();
-
-    await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures", confirm: true } });
-    expect(announcementService.send).toHaveBeenCalledWith(ME, "pictures");
+    const result = await client.callTool({ name: "draft_announcement", arguments: draft });
+    expect(announcementService.saveDraft).toHaveBeenCalledWith({ ...draft, name: "profile pictures" });
+    expect(text(result)).toContain("/admin/announcements");
+    expect(announcementService.publish).not.toHaveBeenCalled();
   });
 
-  it("says why one can't be sent", async () => {
-    vi.mocked(announcementService.list).mockResolvedValue([{ ...item, blocked: "Already sent" }]);
+  it("refuses words that don't fit on a lock screen", async () => {
     const client = await connect(undefined, true);
-    const result = await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures" } });
+    const result = await client
+      .callTool({ name: "draft_announcement", arguments: { ...draft, name: "x".repeat(41) } })
+      .catch(() => ({ isError: true }));
     expect(result.isError).toBe(true);
-    expect(text(result)).toContain("Already sent");
+    expect(announcementService.saveDraft).not.toHaveBeenCalled();
   });
 });
 

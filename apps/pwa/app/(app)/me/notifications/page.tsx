@@ -205,7 +205,7 @@ function NewFeatures() {
       <Card>
         <SwitchRow
           label="New features in Tab"
-          description="Once a month at most"
+          description="Only the big ones"
           // On unless they turned it off, also before the answer is here.
           checked={preferences?.changelogPush ?? true}
           disabled={!preferences}

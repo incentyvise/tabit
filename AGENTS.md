@@ -14,7 +14,7 @@ Fix failures first. If one can't be fixed or run, say so in the PR description. 
 
 ## Changelog
 
-When a pull request changes something people will notice, add it to `packages/shared/src/changelog.ts` in the same pull request. The app (You → What's new) and tabit.in/changelog both show it. The rules are at the top of that file; `announce` is only for big features, about once a month.
+When a pull request changes something people will notice, add it to `packages/shared/src/changelog.ts` in the same pull request. The app (You → What's new) and tabit.in/changelog both show it. The rules are at the top of that file. A card and notification for a big feature are separate: an admin publishes them on the admin page.
 
 ## Design
 

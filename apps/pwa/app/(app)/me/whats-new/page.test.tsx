@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
-import { announcedChanges } from "shared";
+import { allChanges } from "shared";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const { nav, markSeen, recover } = vi.hoisted(() => ({
@@ -25,7 +25,7 @@ vi.mock("@/components/screen", () => ({
 
 import { WhatsNewPage } from "./page";
 
-const latest = announcedChanges()[0]!;
+const latest = allChanges()[0]!;
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);

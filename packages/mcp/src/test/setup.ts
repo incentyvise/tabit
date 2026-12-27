@@ -70,6 +70,6 @@ vi.mock("services", () => ({
     update: vi.fn(),
     deleteRule: vi.fn(),
   },
-  announcementService: { list: vi.fn(), sendTest: vi.fn(), send: vi.fn() },
+  announcementService: { overview: vi.fn(), saveDraft: vi.fn(), sendTest: vi.fn(), publish: vi.fn() },
   convertToTabCurrency: vi.fn(),
 }));

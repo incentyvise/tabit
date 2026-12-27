@@ -54,14 +54,25 @@ describe.skipIf(!url)("announcement", () => {
     expect((await data.announcement.candidates(KEYS, plain)).map((c) => c.userId)).toEqual([plain]);
   });
 
-  test("can be claimed once, until it's released", async () => {
+  test("is a draft until it's published, once", async () => {
     const admin = await mkUser();
-    const row = { changeId: uid("change"), sentBy: admin, recipients: 3 };
-    expect(await data.announcement.claim(row)).toBe(true);
-    expect(await data.announcement.claim(row)).toBe(false);
-    expect((await data.announcement.listSent()).find((s) => s.changeId === row.changeId)).toMatchObject({ recipients: 3 });
-    await data.announcement.release(row.changeId);
-    expect(await data.announcement.claim(row)).toBe(true);
-    await data.announcement.release(row.changeId);
+    const words = { changeId: uid("change"), name: "pictures", text: "Swap your face." };
+    const row = async () => (await data.announcement.list()).find((a) => a.changeId === words.changeId);
+
+    expect(await data.announcement.saveDraft(words)).toBe(true);
+    expect(await data.announcement.saveDraft({ ...words, name: "photos" })).toBe(true);
+    expect(await row()).toMatchObject({ name: "photos", publishedAt: null });
+    expect((await data.announcement.latest())?.changeId).not.toBe(words.changeId);
+
+    expect(await data.announcement.publish(words, { by: admin, recipients: 3 })).toBe(true);
+    expect(await row()).toMatchObject({ name: "pictures", recipients: 3, publishedBy: admin });
+    expect(await data.announcement.latest()).toEqual({ changeId: words.changeId, name: "pictures" });
+
+    expect(await data.announcement.publish(words, { by: admin, recipients: 3 })).toBe(false);
+    expect(await data.announcement.saveDraft({ ...words, name: "too late" })).toBe(false);
+    expect(await row()).toMatchObject({ name: "pictures" });
+
+    await data.announcement.unpublish(words.changeId);
+    expect(await row()).toMatchObject({ publishedAt: null, recipients: null });
   });
 });

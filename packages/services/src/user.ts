@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import { CURRENCY_CODES } from "shared";
-import { user as userData, preference as preferenceData } from "data";
+import { announcement as announcementData, user as userData, preference as preferenceData } from "data";
 import {
   isAddExpensePreference,
   parseOnboardingState,
@@ -139,11 +139,18 @@ export const userService = {
       addExpensePreference?: AddExpensePreference;
       timezone?: string | null;
       onboarding: OnboardingState | null;
-      /** Id of the last announced change they saw (see `unseenChange`). */
+      /** Id of the last announced change they saw (see `isNewsTo`). */
       changelogSeen: string | null;
       /** Whether they want a notification about big new features. */
       changelogPush: boolean;
-    } = { onboarding: null, changelogSeen: null, changelogPush: true };
+      /** The big change announced last, seen or not. */
+      announcement: { changeId: string; name: string } | null;
+    } = {
+      onboarding: null,
+      changelogSeen: null,
+      changelogPush: true,
+      announcement: await announcementData.latest(),
+    };
     for (const row of rows) {
       if (row.key === CHANGELOG_SEEN_KEY) prefs.changelogSeen = row.value;
       if (row.key === CHANGELOG_PUSH_KEY) prefs.changelogPush = row.value !== "off";
