@@ -113,7 +113,7 @@ Friends and groups in one list.
 2. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
 3. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
 4. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
-5. **Archived**: collapsed; put away by an owner, for everyone. Left out of the tab picker unless searched for.
+5. **Archived**: collapsed; put away by any member, for everyone. Left out of the tab picker unless searched for.
 
 When the per-person total and the list disagree (tabs that cancel each other out), a line says so. With nothing yet, the page shows first steps instead, and a line to Activity if an invite or request is waiting.
 
@@ -153,7 +153,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 - `/tabs/:tabId/members`: people with an account (**Remove**, asks first), people without one, and adding someone by name.
 - `/tabs/:tabId/people/:participantId`: someone without an account: rename, or merge into the member they joined as (owner only, permanent).
 - `/tabs/:tabId/invite`: link, QR, username search.
-- `/tabs/:tabId/manage`: name, members, currency (amounts aren't converted; asks first), import, **Download as a spreadsheet**. Group owners also get **Archive tab** / **Unarchive tab**: only when everyone is settled up, and any new, changed or deleted expense or payment brings the tab back.
+- `/tabs/:tabId/manage`: name, members, currency (amounts aren't converted; asks first), import, **Download as a spreadsheet**. Groups also get **Archive tab** / **Unarchive tab**, for any member: only when everyone is settled up, and any new, changed or deleted expense or payment brings the tab back.
 - `/tabs/:tabId/import` (groups): Splitwise CSV → match people → check rows and duplicates → add.
 
 ## 8. Add an expense

@@ -66,7 +66,7 @@ export const tab = pgTable("tab", {
   isDirect: boolean("isDirect").notNull().default(false),
   currency: text("currency").notNull().default("USD"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
-  /** Set by an owner once the tab is settled. Any later entry clears it (see `recordChanges`). */
+  /** Set by a member once the tab is settled. Any later entry clears it (see `recordChanges`). */
   archivedAt: timestamp("archivedAt"),
 });
 
