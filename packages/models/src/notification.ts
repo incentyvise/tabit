@@ -196,7 +196,8 @@ export type ExpensesBulkImportedNotificationPayload = z.infer<
 
 export const pokeNotificationPayloadSchema = z.object({
   type: z.literal("poke"),
-  friendTabId: z.string(),
+  /** Null when they only share group tabs. */
+  friendTabId: z.string().nullable(),
   fromUserId: z.string(),
   fromUserName: z.string().nullable(),
   fromUserUsername: z.string().nullable(),
@@ -644,7 +645,7 @@ export function createExpensesBulkImportedNotificationPayload(data: {
 }
 
 export function createPokeNotificationPayload(data: {
-  friendTabId: string;
+  friendTabId: string | null;
   fromUserId: string;
   fromUserName: string | null;
   fromUserUsername: string | null;

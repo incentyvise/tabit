@@ -91,6 +91,19 @@ export const friendsProcedures = {
       return {};
     }),
 
+  getPerson: authed
+    .input(z.object({ userId: z.string().min(1) }))
+    .handler(async ({ context, input }) => {
+      return { person: unwrap(await friendService.getPerson(context.userId!, input.userId)) };
+    }),
+
+  pokePerson: authed
+    .input(z.object({ userId: z.string().min(1) }))
+    .handler(async ({ context, input }) => {
+      unwrap(await friendService.pokePerson(context.userId!, input.userId));
+      return {};
+    }),
+
   sendPaymentReminder: authed
     .input(paymentReminderRequestSchema)
     .handler(async ({ context, input }) => {

@@ -35,15 +35,15 @@ describe("homeTotals", () => {
     );
     const t = homeTotals(debts, "EUR", {});
     expect(t.owed).toEqual([
-      { id: "maya", name: "maya", placeholder: false, amount: 85.42, tabId: "tab-maya" },
+      { id: "maya", name: "maya", placeholder: false, amount: 85.42, href: "/friends/maya" },
     ]);
     expect(t.owe.map((p) => [p.id, p.amount])).toEqual([["jonas", 40.68]]);
     expect([t.owedTotal, t.oweTotal, t.approximate]).toEqual([85.42, 40.68, false]);
   });
 
-  it("opens a person's own tab even when that one is settled", () => {
-    const debts = collectDebts([group("trip", [["maya", 5]])], [friend("maya", 0)]);
-    expect(homeTotals(debts, "EUR", {}).owed[0]!.tabId).toBe("tab-maya");
+  it("opens a person's page, not one of the tabs you share", () => {
+    const debts = collectDebts([group("trip", [["maya", 5]]), group("flat", [["maya", 9]])], []);
+    expect(homeTotals(debts, "EUR", {}).owed.map((p) => p.href)).toEqual(["/friends/maya"]);
   });
 
   it("drops people who come out even", () => {
@@ -57,6 +57,8 @@ describe("homeTotals", () => {
     expect(homeTotals(debts, "EUR", {}).owed[0]).toMatchObject({
       id: "p-ph1",
       placeholder: true,
+      // They only exist in that tab.
+      href: "/tabs/trip",
     });
   });
 
@@ -90,7 +92,7 @@ describe("splitFaces", () => {
       name: String(i),
       placeholder: false,
       amount: n - i,
-      tabId: "t",
+      href: "/friends/t",
     }));
   it("shows up to three people", () => {
     expect(splitFaces(people(3)).rest).toEqual([]);

@@ -1,3 +1,5 @@
+import { formatAmount } from "@/lib/format-amount";
+import { formatEntryDate } from "@/lib/format-date";
 import { currencyDecimals } from "@/lib/number-pad";
 
 /** Below this an amount is rounding, not money owed. */
@@ -12,8 +14,6 @@ export type HomeDebt = {
   amount: number;
   currency: string;
   tabId: string;
-  /** Their own tab with you, which is where a tap on them should lead. */
-  direct: boolean;
 };
 
 type GroupTab = {
@@ -35,7 +35,7 @@ type FriendTab = {
   friend: { id: string; name: string | null; username: string | null };
 };
 
-function firstName(name: string | null, username: string | null): string {
+export function firstName(name: string | null, username: string | null): string {
   return name?.trim().split(/\s+/)[0] || username || "Someone";
 }
 
@@ -51,7 +51,6 @@ export function collectDebts(
       amount: f.balance,
       currency: f.currency,
       tabId: f.id,
-      direct: true,
     })),
     ...groups.flatMap((g) =>
       (g.debts ?? []).map((d) => ({
@@ -61,10 +60,9 @@ export function collectDebts(
         amount: d.amount,
         currency: g.currency,
         tabId: g.id,
-        direct: false,
       })),
     ),
-  ].filter((d) => Math.abs(d.amount) >= EPSILON || d.direct);
+  ].filter((d) => Math.abs(d.amount) >= EPSILON);
 }
 
 export type PersonTotal = {
@@ -73,7 +71,8 @@ export type PersonTotal = {
   placeholder: boolean;
   /** Always positive; the side it's on says who owes. */
   amount: number;
-  tabId: string;
+  /** Where a tap leads: their page, or the one tab of someone without an account. */
+  href: string;
 };
 
 export type HomeTotals = {
@@ -117,10 +116,7 @@ export function homeTotals(
 ): HomeTotals {
   const scale = 10 ** currencyDecimals(currency);
   const round = (n: number) => Math.round(n * scale) / scale;
-  const people = new Map<
-    string,
-    { debt: HomeDebt; net: number; biggest: number }
-  >();
+  const people = new Map<string, { debt: HomeDebt; net: number }>();
   const unconverted = new Map<string, { owed: number; owe: number }>();
   let approximate = false;
 
@@ -137,19 +133,8 @@ export function homeTotals(
     if (d.currency !== currency && Math.abs(d.amount) >= EPSILON) approximate = true;
     const value = d.amount * rate;
     const person = people.get(d.personId);
-    if (!person) {
-      people.set(d.personId, { debt: d, net: value, biggest: Math.abs(value) });
-      continue;
-    }
-    person.net += value;
-    // Their own tab wins, otherwise the tab with the most money in it.
-    if (
-      !person.debt.direct &&
-      (d.direct || Math.abs(value) > person.biggest)
-    ) {
-      person.debt = d;
-      person.biggest = Math.abs(value);
-    }
+    if (person) person.net += value;
+    else people.set(d.personId, { debt: d, net: value });
   }
 
   const side = (sign: 1 | -1): PersonTotal[] =>
@@ -159,7 +144,7 @@ export function homeTotals(
         name: p.debt.name,
         placeholder: p.debt.placeholder,
         amount: round(p.net * sign),
-        tabId: p.debt.tabId,
+        href: p.debt.placeholder ? `/tabs/${p.debt.tabId}` : `/friends/${id}`,
       }))
       .filter((p) => p.amount > 0)
       .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
@@ -179,6 +164,15 @@ export function homeTotals(
       ...sides,
     })),
   };
+}
+
+/** "Maya owes you €5.00"; just the name while the amount isn't known. */
+export function betweenHeadline(name: string, total: number | undefined, currency: string): string {
+  if (total === undefined) return name;
+  if (Math.abs(total) < EPSILON) return `You and ${name} are even`;
+  return total > 0
+    ? `${name} owes you ${formatAmount(total, currency)}`
+    : `You owe ${name} ${formatAmount(-total, currency)}`;
 }
 
 /** Three faces fit on a card. More than that: the two biggest, and a count of the rest. */
@@ -208,6 +202,15 @@ export type HomeItem = {
   isSettled: boolean;
   archived: boolean;
 };
+
+/** "15 expenses, active today" */
+export function itemSummary({ expenseCount, lastExpenseDate }: Pick<HomeItem, "expenseCount" | "lastExpenseDate">): string {
+  if (expenseCount === 0) return "No expenses yet";
+  const count = `${expenseCount} ${expenseCount === 1 ? "expense" : "expenses"}`;
+  if (!lastExpenseDate) return count;
+  const day = formatEntryDate(lastExpenseDate);
+  return `${count}, active ${/\d{4}$/.test(day) ? `on ${day}` : day.toLowerCase()}`;
+}
 
 const time = (i: HomeItem) =>
   i.lastExpenseDate ? new Date(i.lastExpenseDate).getTime() : 0;

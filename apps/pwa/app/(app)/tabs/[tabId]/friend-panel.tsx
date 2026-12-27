@@ -9,7 +9,7 @@ import { Sheet, useSheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { formatAmount } from "@/lib/format-amount";
-import { collectDebts, homeTotals, totalsCurrency } from "@/lib/home-balances";
+import { betweenHeadline, collectDebts, homeTotals, totalsCurrency } from "@/lib/home-balances";
 import { Link } from "@/lib/navigation";
 import { fxRatesQuery, sharedGroupTabsQuery, tabsQuery } from "@/lib/queries";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
@@ -42,14 +42,7 @@ export function FriendPanel({
   const short = friend.name;
   const owed = net !== undefined && net > 0;
 
-  const headline =
-    together.total === undefined
-      ? short
-      : Math.abs(together.total) < 0.005
-        ? `You and ${short} are even`
-        : together.total > 0
-          ? `${short} owes you ${formatAmount(together.total, together.currency)}`
-          : `You owe ${short} ${formatAmount(-together.total, together.currency)}`;
+  const headline = betweenHeadline(short, together.total, together.currency);
 
   return (
     <>
