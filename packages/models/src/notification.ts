@@ -196,10 +196,13 @@ export type ExpensesBulkImportedNotificationPayload = z.infer<
 
 export const pokeNotificationPayloadSchema = z.object({
   type: z.literal("poke"),
-  friendTabId: z.string(),
+  /** Null when they only share group tabs. */
+  friendTabId: z.string().nullable(),
   fromUserId: z.string(),
   fromUserName: z.string().nullable(),
   fromUserUsername: z.string().nullable(),
+  /** Quick pokes are sent together. */
+  count: z.number().optional(),
   createdAt: z.string(),
 });
 export type PokeNotificationPayload = z.infer<
@@ -219,10 +222,23 @@ export type PaymentReminderTone = z.infer<typeof paymentReminderToneSchema>;
 export const paymentReminderRequestSchema = z.object({
   friendTabId: z.string().min(1),
   tone: paymentReminderToneSchema,
+  /** About what they owe in this group instead of in the friend tab. */
+  groupTabId: z.string().min(1).optional(),
 });
 
 /** Copy for push title/body (recipient sees sender as `fromUserName`). */
 export function getPaymentReminderPushCopy(
+  tone: PaymentReminderTone | string,
+  fromUserName: string | null,
+  amountDisplay: string,
+  /** The group it's about; none for the tab between the two. */
+  groupName?: string | null,
+): { title: string; body: string } {
+  const { title, body } = reminderCopy(tone, fromUserName, amountDisplay);
+  return { title, body: groupName ? `${body}\nIn ${groupName}` : body };
+}
+
+function reminderCopy(
   tone: PaymentReminderTone | string,
   fromUserName: string | null,
   amountDisplay: string,
@@ -304,6 +320,9 @@ export const paymentReminderNotificationPayloadSchema = z.object({
   fromUserUsername: z.string().nullable(),
   tone: paymentReminderToneSchema,
   amountDisplay: z.string(),
+  /** Set when it's about a group. */
+  groupTabId: z.string().optional(),
+  groupName: z.string().optional(),
   createdAt: z.string(),
 });
 export type PaymentReminderNotificationPayload = z.infer<
@@ -644,10 +663,11 @@ export function createExpensesBulkImportedNotificationPayload(data: {
 }
 
 export function createPokeNotificationPayload(data: {
-  friendTabId: string;
+  friendTabId: string | null;
   fromUserId: string;
   fromUserName: string | null;
   fromUserUsername: string | null;
+  count: number;
   createdAt: Date;
 }): PokeNotificationPayload {
   return {
@@ -656,6 +676,7 @@ export function createPokeNotificationPayload(data: {
     fromUserId: data.fromUserId,
     fromUserName: data.fromUserName,
     fromUserUsername: data.fromUserUsername,
+    count: data.count,
     createdAt: data.createdAt.toISOString(),
   };
 }
@@ -667,6 +688,8 @@ export function createPaymentReminderNotificationPayload(data: {
   fromUserUsername: string | null;
   tone: PaymentReminderTone;
   amountDisplay: string;
+  groupTabId?: string;
+  groupName?: string;
   createdAt: Date;
 }): PaymentReminderNotificationPayload {
   return {
@@ -677,6 +700,8 @@ export function createPaymentReminderNotificationPayload(data: {
     fromUserUsername: data.fromUserUsername,
     tone: data.tone,
     amountDisplay: data.amountDisplay,
+    groupTabId: data.groupTabId,
+    groupName: data.groupName,
     createdAt: data.createdAt.toISOString(),
   };
 }

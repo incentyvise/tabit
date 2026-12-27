@@ -22,3 +22,4 @@ export * from "./mcp-clients.js";
 export * from "./involvement.js";
 export * from "./scopes.js";
 export * from "./changelog.js";
+export * from "./poke.js";

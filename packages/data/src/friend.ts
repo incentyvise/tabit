@@ -4,8 +4,10 @@ import {
   pendingFriend,
   tab as tabTable,
   tabMember,
+  tabParticipant,
   user as userTable,
 } from "db";
+import { alias } from "drizzle-orm/pg-core";
 import { eq, and, desc, inArray, ne, sql, ilike, gt } from "drizzle-orm";
 
 export type FriendRequest = {
@@ -47,6 +49,34 @@ export const friend = {
       )
       .limit(1);
     return existing?.tabId ?? null;
+  },
+
+  /**
+   * How two people know each other: "member" when both are in the same tab now,
+   * "past" when the other one left but still has entries in a tab of the user.
+   */
+  getConnection: async (
+    userId: string,
+    otherUserId: string,
+  ): Promise<"member" | "past" | null> => {
+    const other = alias(tabMember, "other_member");
+    const [together] = await db
+      .select({ tabId: tabMember.tabId })
+      .from(tabMember)
+      .innerJoin(other, and(eq(other.tabId, tabMember.tabId), eq(other.userId, otherUserId)))
+      .where(eq(tabMember.userId, userId))
+      .limit(1);
+    if (together) return "member";
+    const [past] = await db
+      .select({ tabId: tabMember.tabId })
+      .from(tabMember)
+      .innerJoin(
+        tabParticipant,
+        and(eq(tabParticipant.tabId, tabMember.tabId), eq(tabParticipant.userId, otherUserId)),
+      )
+      .where(eq(tabMember.userId, userId))
+      .limit(1);
+    return past ? "past" : null;
   },
 
   getMissedFriendRequests: async (

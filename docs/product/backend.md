@@ -76,7 +76,8 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 - **Search everything:** `packages/data/src/search.ts`. Every word must match the entry's description, amount, currency, people (name or username, never email) or tab.
 - **Requests:** `sendRequest({username})` (errors: not found, self, already friends, duplicate, reverse pending) → `friend_request` notification. `acceptRequest` creates the direct tab (accepter's currency) and notifies the sender. `rejectRequest` is silent. Requests never expire.
 - **QR/link:** `getToken` requires a username; reuses a token with at least 7 days left or mints a 5-char token valid 30 days → `${PWA_URL}/invite?user=<username>&qr=<token>`. `addByToken` creates the direct tab (scanner's currency), leaves the token usable, and notifies the owner (`friend_request_accepted` with `viaLink`). `resetToken` revokes all the user's links and returns a new one. `previewToken` is **public** (name and username, never email).
-- `poke({friendTabId})`; `sendPaymentReminder({friendTabId, tone})` only when the caller is owed on that direct tab.
+- `poke({friendTabId, count})`, and `pokePerson({userId, count})` for anyone in your tabs: for fun, no limit. `count` is how many quick taps one push stands for.
+- `sendPaymentReminder({friendTabId, tone, groupTabId?})`: only when the friend owes the caller, on their direct tab or, with `groupTabId`, in that group (simplified debts). One per friend an hour.
 
 ## 6. Tab invites (`packages/services/src/tab-invite.ts`)
 - **Link/QR:** `getToken({tabId})` (members only) reuses a token with at least 7 days left or mints an 8-char token valid 30 days; each member has their own → `${PWA_URL}/invite?type=tab&token=…`. `getByToken` is **public** (tab name, inviter, member count, up to 4 member ids for avatars). `joinByToken` adds the user, leaves the token usable, and notifies the link's creator (`tab_invite_accepted`).

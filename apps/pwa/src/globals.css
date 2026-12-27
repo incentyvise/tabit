@@ -162,6 +162,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes poke-fly {
+  to {
+    transform: translate(var(--poke-x), -80px) rotate(var(--poke-turn));
+    opacity: 0;
+  }
+}
+
 @keyframes caret-blink {
   50% {
     opacity: 0;

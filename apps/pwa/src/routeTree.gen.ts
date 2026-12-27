@@ -32,6 +32,7 @@ import { Route as AuthenticatedMeNotificationsRouteImport } from './routes/_auth
 import { Route as AuthenticatedMeAppsRouteImport } from './routes/_authenticated/me/apps'
 import { Route as AuthenticatedFriendsAddFriendRouteImport } from './routes/_authenticated/friends/addFriend'
 import { Route as AuthenticatedFriendsAddByQrRouteImport } from './routes/_authenticated/friends/add-by-qr'
+import { Route as AuthenticatedFriendsUserIdRouteImport } from './routes/_authenticated/friends/$userId'
 import { Route as AuthenticatedExpenseNewRouteImport } from './routes/_authenticated/expense/new'
 import { Route as AuthenticatedTabsTabIdIndexRouteImport } from './routes/_authenticated/tabs/$tabId/index'
 import { Route as AuthenticatedTabsTabIdSpendingRouteImport } from './routes/_authenticated/tabs/$tabId/spending'
@@ -166,6 +167,12 @@ const AuthenticatedFriendsAddByQrRoute =
     path: '/friends/add-by-qr',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedFriendsUserIdRoute =
+  AuthenticatedFriendsUserIdRouteImport.update({
+    id: '/friends/$userId',
+    path: '/friends/$userId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedExpenseNewRoute = AuthenticatedExpenseNewRouteImport.update({
   id: '/expense/new',
   path: '/expense/new',
@@ -268,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof AuthenticatedSearchRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
+  '/friends/$userId': typeof AuthenticatedFriendsUserIdRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/me/apps': typeof AuthenticatedMeAppsRoute
@@ -307,6 +315,7 @@ export interface FileRoutesByTo {
   '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AuthenticatedIndexRoute
   '/expense/new': typeof AuthenticatedExpenseNewRoute
+  '/friends/$userId': typeof AuthenticatedFriendsUserIdRoute
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/me/apps': typeof AuthenticatedMeAppsRoute
@@ -348,6 +357,7 @@ export interface FileRoutesById {
   '/oauth/consent': typeof OauthConsentRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/expense/new': typeof AuthenticatedExpenseNewRoute
+  '/_authenticated/friends/$userId': typeof AuthenticatedFriendsUserIdRoute
   '/_authenticated/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/_authenticated/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/_authenticated/me/apps': typeof AuthenticatedMeAppsRoute
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/oauth/consent'
     | '/expense/new'
+    | '/friends/$userId'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
     | '/me/apps'
@@ -428,6 +439,7 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/'
     | '/expense/new'
+    | '/friends/$userId'
     | '/friends/add-by-qr'
     | '/friends/addFriend'
     | '/me/apps'
@@ -468,6 +480,7 @@ export interface FileRouteTypes {
     | '/oauth/consent'
     | '/_authenticated/'
     | '/_authenticated/expense/new'
+    | '/_authenticated/friends/$userId'
     | '/_authenticated/friends/add-by-qr'
     | '/_authenticated/friends/addFriend'
     | '/_authenticated/me/apps'
@@ -669,6 +682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFriendsAddByQrRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/friends/$userId': {
+      id: '/_authenticated/friends/$userId'
+      path: '/friends/$userId'
+      fullPath: '/friends/$userId'
+      preLoaderRoute: typeof AuthenticatedFriendsUserIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/expense/new': {
       id: '/_authenticated/expense/new'
       path: '/expense/new'
@@ -783,6 +803,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedExpenseNewRoute: typeof AuthenticatedExpenseNewRoute
+  AuthenticatedFriendsUserIdRoute: typeof AuthenticatedFriendsUserIdRoute
   AuthenticatedFriendsAddByQrRoute: typeof AuthenticatedFriendsAddByQrRoute
   AuthenticatedFriendsAddFriendRoute: typeof AuthenticatedFriendsAddFriendRoute
   AuthenticatedMeAppsRoute: typeof AuthenticatedMeAppsRoute
@@ -817,6 +838,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedExpenseNewRoute: AuthenticatedExpenseNewRoute,
+  AuthenticatedFriendsUserIdRoute: AuthenticatedFriendsUserIdRoute,
   AuthenticatedFriendsAddByQrRoute: AuthenticatedFriendsAddByQrRoute,
   AuthenticatedFriendsAddFriendRoute: AuthenticatedFriendsAddFriendRoute,
   AuthenticatedMeAppsRoute: AuthenticatedMeAppsRoute,
