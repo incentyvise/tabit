@@ -7,6 +7,7 @@ import {
   getLegacyMcpResource,
   getMcpResource,
   getPwaUrl,
+  isAllowlistedAdmin,
   issuerFor,
   isMcpEnabled,
   MCP_READ_SCOPE,
@@ -25,7 +26,7 @@ const MCP_RATE_LIMIT_PER_MIN = (() => {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 120;
 })();
 
-type McpAuthExtra = { userId: string; clientName: string };
+type McpAuthExtra = { userId: string; clientName: string; isAdmin: boolean };
 
 /**
  * Label stamped on writes ("via MCP · <label>") and shown in other people's
@@ -170,6 +171,7 @@ export function mountMcp(app: Hono): void {
         clientId: authInfo.clientId,
         clientName: extra.clientName,
         scopes: authInfo.scopes,
+        isAdmin: extra.isAdmin,
       });
     },
     {
@@ -187,9 +189,10 @@ export function mountMcp(app: Hono): void {
 
     // Disconnecting an app in Tab deletes its consent; reject its still-valid
     // JWTs right away instead of waiting for them to expire.
-    const [hasConsent, account] = await Promise.all([
+    const [hasConsent, account, user] = await Promise.all([
       oauthApp.hasConsent(userId, clientId),
       userData.getAccessStatus(userId),
+      userData.getById(userId),
     ]);
     if (!hasConsent || account === "missing") {
       return jsonRpcError(401, "This app was disconnected from Tab. Reconnect to continue.", {
@@ -216,7 +219,11 @@ export function mountMcp(app: Hono): void {
       scopes,
       expiresAt: typeof claims.exp === "number" ? claims.exp : undefined,
       resource: new URL(endpointResource),
-      extra: { userId, clientName: await clientLabel(clientId) } satisfies McpAuthExtra,
+      extra: {
+        userId,
+        clientName: await clientLabel(clientId),
+        isAdmin: isAllowlistedAdmin(user?.email),
+      } satisfies McpAuthExtra,
     };
     return mcpHandler.fetch(request, { authInfo });
   };

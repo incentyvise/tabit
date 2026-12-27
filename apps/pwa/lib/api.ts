@@ -604,6 +604,7 @@ export const api = {
       timezone?: string | null;
       onboarding?: OnboardingState;
       changelogSeen?: string;
+      changelogPush?: boolean;
     }) =>
       mutate(() => orpcClient.preferences.update(data), {
         kind: "preferences",

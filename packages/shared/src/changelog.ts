@@ -6,7 +6,9 @@
  * - Write what people can do now, in plain words. Leave out work they won't notice.
  * - Something new goes in `changes`, something repaired in `fixes`.
  * - Set `announce` only for something worth interrupting people for, about once
- *   a month. It puts a card and a dot on the Tabs page until they've seen it.
+ *   a month. It puts a card and a dot on the Tabs page until they've seen it,
+ *   and an admin can send it as a notification, so the first sentence of `text`
+ *   has to make sense there on its own.
  * - `id`s are saved with accounts, so never change or reuse one.
  */
 export type Change = {
@@ -36,6 +38,11 @@ export const CHANGELOG: ChangelogDay[] = [
         text: "Swap your drawn face for a photo. It shows up everywhere in Tab, so friends spot you faster.",
         announce: "profile pictures",
         action: { label: "Add a picture", to: "/me/profile" },
+      },
+      {
+        id: "feature-notifications",
+        title: "Hear about big new features",
+        text: "Tab can notify you when something big is new, once a month at most. You can turn it off under You → Notifications.",
       },
     ],
     fixes: [
@@ -101,4 +108,15 @@ export function unseenChange(
   if (new Date(joinedAt).toISOString().slice(0, 10) >= latest.date) return null;
   if (seenId !== null && announced.findIndex((c) => c.id === seenId) <= 0) return null;
   return latest;
+}
+
+/** The notification for an announced change: the title and first sentence of its text. */
+export function announcementCopy(change: Pick<AnnouncedChange, "announce" | "text">): {
+  title: string;
+  body: string;
+} {
+  return {
+    title: `New in Tab: ${change.announce}`,
+    body: change.text.split(/(?<=[.!?])\s/)[0]!,
+  };
 }

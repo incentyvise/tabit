@@ -599,3 +599,13 @@ export const webhookAnnounced = pgTable(
   },
   (t) => [index("webhook_announced_expiresAt_idx").on(t.expiresAt)],
 );
+
+/** Changes from the changelog sent as a notification. A row means it can't be sent again. */
+export const changelogAnnouncement = pgTable("changelog_announcement", {
+  /** `id` in `packages/shared/src/changelog.ts`. */
+  changeId: text("changeId").primaryKey(),
+  sentBy: text("sentBy").references(() => user.id, { onDelete: "set null" }),
+  sentAt: timestamp("sentAt", { withTimezone: true }).notNull().defaultNow(),
+  /** How many people it was queued for. */
+  recipients: integer("recipients").notNull(),
+});

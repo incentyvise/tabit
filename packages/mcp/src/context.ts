@@ -9,6 +9,8 @@ export type McpUserContext = {
   clientName: string;
   /** Scopes granted to the access token. */
   scopes: readonly string[];
+  /** Runs this Tab server (`ADMIN_EMAILS`). Decided by the API on every request. */
+  isAdmin?: boolean;
 };
 
 export const READ_SCOPE = "tab:read";

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { CHANGELOG, unseenChange, type ChangelogDay } from "./changelog.js";
+import {
+  announcedChanges,
+  announcementCopy,
+  CHANGELOG,
+  unseenChange,
+  type ChangelogDay,
+} from "./changelog.js";
 
 const change = (id: string, announce?: string) => ({ id, title: id, text: id, announce });
 
@@ -49,5 +55,21 @@ describe("unseenChange", () => {
 
   test("is nothing when nothing was announced", () => {
     expect(unseenChange({ seenId: null, joinedAt: "2026-01-01" }, days.slice(0, 1))).toBeNull();
+  });
+});
+
+describe("announcementCopy", () => {
+  test("is the feature and the first sentence", () => {
+    expect(
+      announcementCopy({ announce: "profile pictures", text: "Swap your face. It shows up everywhere." }),
+    ).toEqual({ title: "New in Tab: profile pictures", body: "Swap your face." });
+  });
+
+  test("fits on a lock screen for every announced change", () => {
+    for (const change of announcedChanges()) {
+      const { title, body } = announcementCopy(change);
+      expect(title.length).toBeLessThanOrEqual(45);
+      expect(body.length).toBeLessThanOrEqual(110);
+    }
   });
 });

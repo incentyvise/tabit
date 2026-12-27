@@ -14,7 +14,9 @@ const NAME_MAX_LENGTH = 64;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{5,12}$/;
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 const ONBOARDING_KEY = "onboarding";
-const CHANGELOG_SEEN_KEY = "changelog_seen";
+export const CHANGELOG_SEEN_KEY = "changelog_seen";
+/** Saved only as "off": notifications about new features are on for everyone else. */
+export const CHANGELOG_PUSH_KEY = "changelog_push";
 
 export const userService = {
   updateProfile: async (
@@ -139,9 +141,12 @@ export const userService = {
       onboarding: OnboardingState | null;
       /** Id of the last announced change they saw (see `unseenChange`). */
       changelogSeen: string | null;
-    } = { onboarding: null, changelogSeen: null };
+      /** Whether they want a notification about big new features. */
+      changelogPush: boolean;
+    } = { onboarding: null, changelogSeen: null, changelogPush: true };
     for (const row of rows) {
       if (row.key === CHANGELOG_SEEN_KEY) prefs.changelogSeen = row.value;
+      if (row.key === CHANGELOG_PUSH_KEY) prefs.changelogPush = row.value !== "off";
       if (row.key === ONBOARDING_KEY) {
         prefs.onboarding = parseOnboardingState(row.value);
       }
@@ -163,10 +168,16 @@ export const userService = {
       addExpensePreference?: AddExpensePreference | null;
       onboarding?: OnboardingState;
       changelogSeen?: string;
+      changelogPush?: boolean;
     },
   ): Promise<Result<void>> => {
     if (updates.changelogSeen) {
       await preferenceData.upsert(userId, CHANGELOG_SEEN_KEY, updates.changelogSeen);
+    }
+    if (updates.changelogPush === true) {
+      await preferenceData.delete(userId, CHANGELOG_PUSH_KEY);
+    } else if (updates.changelogPush === false) {
+      await preferenceData.upsert(userId, CHANGELOG_PUSH_KEY, "off");
     }
     if (updates.onboarding) {
       await preferenceData.upsert(

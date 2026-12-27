@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Moon,
   Receipt,
@@ -41,6 +42,7 @@ const NAV = [
   { to: "/audit", label: "Audit log", icon: History },
   { to: "/recurring", label: "Recurring & FX", icon: Repeat },
   { to: "/queue", label: "Queue & push", icon: Inbox },
+  { to: "/announcements", label: "Announcements", icon: Megaphone },
   { to: "/ai", label: "AI usage", icon: Bot },
   { to: "/system", label: "System", icon: Cpu },
 ] as const;

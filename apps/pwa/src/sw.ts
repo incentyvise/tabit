@@ -154,7 +154,9 @@ self.addEventListener("push", function (event) {
             ? "poke"
             : data.type === "payment_reminder"
               ? "payment_reminder"
-              : "default";
+              : data.type === "new_feature"
+                ? "new_feature"
+                : "default";
 
     const actions =
       data.type === "friend_request" || data.type === "tab_invite"

@@ -3,6 +3,7 @@ export {
   type NotificationJobData,
   type NotificationDeliverProcessor,
   enqueueNotification,
+  enqueueNotifications,
   getNotificationsQueue,
   createNotificationsWorker,
 } from "./notifications.js";

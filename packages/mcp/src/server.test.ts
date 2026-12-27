@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { tab, user, runWithWriteSource } from "data";
-import { expenseService, settlementService, tabService, friendService } from "services";
+import { announcementService, expenseService, settlementService, tabService, friendService } from "services";
 import { createTabMcpServer } from "./server.js";
 import { dateRange, categoryKey, similarDescriptions } from "./expense-query.js";
 
@@ -36,8 +36,8 @@ const goaTab = {
   ],
 };
 
-async function connect(scopes = ["tab:read", "tab:write"]) {
-  const server = await createTabMcpServer({ userId: ME, clientId: "c1", clientName: "Claude", scopes });
+async function connect(scopes = ["tab:read", "tab:write"], isAdmin = false) {
+  const server = await createTabMcpServer({ userId: ME, clientId: "c1", clientName: "Claude", scopes, isAdmin });
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();
   await server.connect(serverT);
   const client = new Client({ name: "test", version: "1.0.0" });
@@ -646,6 +646,55 @@ describe("get_settle_up", () => {
     const result = await client.callTool({ name: "get_settle_up", arguments: {} });
     expect(result.isError).toBeFalsy();
     expect(text(result)).toContain("you pay Sam Lee 250 INR (You & Sam Lee)");
+  });
+});
+
+describe("announcements", () => {
+  const ADMIN_TOOLS = ["list_announcements", "send_test_announcement", "send_announcement"];
+  const item = {
+    changeId: "pictures", date: "2026-12-27", title: "New in Tab: profile pictures", body: "Swap your face.",
+    sentAt: null, recipients: 41, blocked: null as string | null,
+  };
+
+  it("exist only for whoever runs the server", async () => {
+    const user = await connect();
+    const names = (await user.listTools()).tools.map((t) => t.name);
+    for (const name of ADMIN_TOOLS) expect(names).not.toContain(name);
+    expect(user.getInstructions()).not.toContain("send_announcement");
+    const call = await user
+      .callTool({ name: "send_announcement", arguments: { changeId: "pictures", confirm: true } })
+      .catch(() => ({ isError: true }));
+    expect(call.isError).toBe(true);
+    expect(announcementService.send).not.toHaveBeenCalled();
+
+    const admin = await connect(undefined, true);
+    expect((await admin.listTools()).tools.map((t) => t.name)).toEqual(expect.arrayContaining(ADMIN_TOOLS));
+    expect(admin.getInstructions()).toContain("send_announcement");
+
+    const readOnly = await connect(["tab:read"], true);
+    expect((await readOnly.listTools()).tools.map((t) => t.name)).not.toContain("send_announcement");
+  });
+
+  it("previews first and sends only with confirm", async () => {
+    vi.mocked(announcementService.list).mockResolvedValue([item]);
+    vi.mocked(announcementService.send).mockResolvedValue({ success: true, data: { recipients: 41 } });
+    const client = await connect(undefined, true);
+
+    const preview = await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures" } });
+    expect(text(preview)).toContain("Nothing sent yet");
+    expect(text(preview)).toContain('"recipients":41');
+    expect(announcementService.send).not.toHaveBeenCalled();
+
+    await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures", confirm: true } });
+    expect(announcementService.send).toHaveBeenCalledWith(ME, "pictures");
+  });
+
+  it("says why one can't be sent", async () => {
+    vi.mocked(announcementService.list).mockResolvedValue([{ ...item, blocked: "Already sent" }]);
+    const client = await connect(undefined, true);
+    const result = await client.callTool({ name: "send_announcement", arguments: { changeId: "pictures" } });
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("Already sent");
   });
 });
 

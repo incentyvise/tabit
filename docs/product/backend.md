@@ -38,6 +38,7 @@ graph LR
 | `tab` | `name`, `isDirect`, `currency` (default USD) |
 | `tab_member` | PK (`tabId`,`userId`), `role` owner/member |
 | `tab_participant` | ledger identity: `kind` member/placeholder, `userId` (null for placeholders), `displayName`, `mergedIntoParticipantId`, `mergedAt` |
+| `changelog_announcement` | changes sent as a notification: when, by whom, to how many |
 | `tab_event` | tab activity; only `placeholder_merged` today |
 | `recurring_expense_rule` | `status` active/paused_user/paused_needs_fix, `schedule` jsonb, `template` jsonb, `startsOn`, `endsOn`, `maxCount`, `postedCount`, `nextDueKey` |
 | `recurring_expense_occurrence` | unique (`ruleId`,`occurrenceKey`) for idempotent posting |
@@ -101,9 +102,10 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 - **FX** (`fx-rate.ts`, `integrations/frankfurter.ts`): cached snapshots; EUR/USD warmed daily.
 
 ## 9. Notifications (`packages/models/src/notification.ts`)
-15 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`.
+16 types: `friend_request`, `tab_invite`, `friend_request_accepted`, `tab_invite_accepted`, `expense_added`, `expense_updated`, `expense_deleted`, `expense_restored`, `expenses_bulk_imported`, `poke`, `payment_reminder`, `expense_reaction`, `recurring_rule_needs_fix`, `placeholder_merged`, `settlement_changed`, `new_feature`.
 - Expense notifications go to other user-backed participants (added/updated: all members except actor; deleted/restored/reaction: payer + split users).
 - `settlement_changed` goes to all members over the realtime stream; push only to payer/payee.
+- `new_feature` announces a big change (`announce` in `packages/shared/src/changelog.ts`): push only, normal urgency, dropped after 4 h. An admin sends it from the admin or over MCP; deploys never do. `announcementService` (`packages/services/src/announcement.ts`) allows only the newest change, once each (`changelog_announcement`), 28 days apart. It goes to people with a device who haven't seen the change, had joined before it and didn't switch it off (`changelog_push` = `off`), between 10:00 and 20:00 in their time zone (UTC without one). That is checked again on delivery.
 - Background jobs also emit client-only `push_resubscription_required` after pruning dead subscriptions.
 
 ## 10. Queue and background jobs
@@ -132,7 +134,7 @@ All require a session unless noted.
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
 | `notifications` | `listMissed({since})` |
 | `ai` | `draftExpense({text, tabId?, timeZone?, parsed?, answers?})`, `addExpense({text})` (older app versions only) |
-| `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
+| `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `announcements.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
 
 ### Data export (`apps/api/src/export.ts`)
 Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Postgres rate limit (`consumeRateLimit`).
@@ -153,7 +155,9 @@ AI in the app is only for recording expenses, because the project pays for each 
 - **Examples:** `pnpm --filter rpc eval:ai [model]` runs about 100 sentences against the real model and fails under 95% or on any unflagged wrong amount. It costs money, so it isn't part of `pnpm test`.
 
 ## 13. Admin (`apps/admin`)
-Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), AI usage, system health.
+Email-OTP login; overview (counts, funnel, recent signups, volume by currency), users (sessions, ban, impersonate), tabs, expenses, audit, recurring, queue (retry failed jobs), announcements (test on your own devices, then send), AI usage, system health.
+
+Admins also get three MCP tools, `list_announcements`, `send_test_announcement` and `send_announcement` (`packages/mcp/src/tools/admin.ts`). They are registered only when the token's user is in `ADMIN_EMAILS`, checked on every request; nobody else sees them. `send_announcement` returns a preview unless called with `confirm: true`. The wording can't be set over MCP.
 
 ## 14. Landing site (`apps/web`)
 - Astro, built to static HTML and served by Cloudflare Workers with no server code. Setup and deployment: `apps/web/README.md`.

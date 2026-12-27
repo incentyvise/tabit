@@ -65,6 +65,9 @@ export type { FriendRequest, PendingFriend } from "./friend.js";
 
 export { preference } from "./preference.js";
 
+export { announcement } from "./announcement.js";
+export type { AnnouncementCandidate, SentAnnouncement } from "./announcement.js";
+
 
 export { push } from "./push.js";
 export { tabInvite } from "./tab-invite.js";

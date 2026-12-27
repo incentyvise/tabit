@@ -17,6 +17,7 @@ import { Route as AdminRecurringRouteImport } from './routes/_admin/recurring'
 import { Route as AdminQueueRouteImport } from './routes/_admin/queue'
 import { Route as AdminExpensesRouteImport } from './routes/_admin/expenses'
 import { Route as AdminAuditRouteImport } from './routes/_admin/audit'
+import { Route as AdminAnnouncementsRouteImport } from './routes/_admin/announcements'
 import { Route as AdminAiRouteImport } from './routes/_admin/ai'
 import { Route as AdminUsersIndexRouteImport } from './routes/_admin/users/index'
 import { Route as AdminTabsIndexRouteImport } from './routes/_admin/tabs/index'
@@ -62,6 +63,11 @@ const AdminAuditRoute = AdminAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAnnouncementsRoute = AdminAnnouncementsRouteImport.update({
+  id: '/announcements',
+  path: '/announcements',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAiRoute = AdminAiRouteImport.update({
   id: '/ai',
   path: '/ai',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AdminIndexRoute
   '/login': typeof LoginRoute
   '/ai': typeof AdminAiRoute
+  '/announcements': typeof AdminAnnouncementsRoute
   '/audit': typeof AdminAuditRoute
   '/expenses': typeof AdminExpensesRoute
   '/queue': typeof AdminQueueRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ai': typeof AdminAiRoute
+  '/announcements': typeof AdminAnnouncementsRoute
   '/audit': typeof AdminAuditRoute
   '/expenses': typeof AdminExpensesRoute
   '/queue': typeof AdminQueueRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/_admin/ai': typeof AdminAiRoute
+  '/_admin/announcements': typeof AdminAnnouncementsRoute
   '/_admin/audit': typeof AdminAuditRoute
   '/_admin/expenses': typeof AdminExpensesRoute
   '/_admin/queue': typeof AdminQueueRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/ai'
+    | '/announcements'
     | '/audit'
     | '/expenses'
     | '/queue'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/ai'
+    | '/announcements'
     | '/audit'
     | '/expenses'
     | '/queue'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/_admin'
     | '/login'
     | '/_admin/ai'
+    | '/_admin/announcements'
     | '/_admin/audit'
     | '/_admin/expenses'
     | '/_admin/queue'
@@ -241,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuditRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/announcements': {
+      id: '/_admin/announcements'
+      path: '/announcements'
+      fullPath: '/announcements'
+      preLoaderRoute: typeof AdminAnnouncementsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/ai': {
       id: '/_admin/ai'
       path: '/ai'
@@ -281,6 +300,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminAiRoute: typeof AdminAiRoute
+  AdminAnnouncementsRoute: typeof AdminAnnouncementsRoute
   AdminAuditRoute: typeof AdminAuditRoute
   AdminExpensesRoute: typeof AdminExpensesRoute
   AdminQueueRoute: typeof AdminQueueRoute
@@ -295,6 +315,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAiRoute: AdminAiRoute,
+  AdminAnnouncementsRoute: AdminAnnouncementsRoute,
   AdminAuditRoute: AdminAuditRoute,
   AdminExpensesRoute: AdminExpensesRoute,
   AdminQueueRoute: AdminQueueRoute,

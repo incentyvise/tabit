@@ -127,6 +127,12 @@ vi.mock("data", () => ({
     upsert: vi.fn(),
     delete: vi.fn(),
   },
+  announcement: {
+    listSent: vi.fn(),
+    claim: vi.fn(),
+    release: vi.fn(),
+    candidates: vi.fn(),
+  },
   fxRate: {
     getSnapshot: vi.fn(),
     upsertSnapshot: vi.fn(),
@@ -140,6 +146,7 @@ vi.mock("queue", () => ({
   peekCooldown: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   peekRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   enqueueNotification: vi.fn(),
+  enqueueNotifications: vi.fn(),
 }));
 
 // Mock notificationService

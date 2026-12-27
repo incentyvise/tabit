@@ -48,7 +48,7 @@ function QueuePage() {
         <StatGrid>
           <StatCard label="Waiting" value={fmtNumber(counts.waiting)} tone={(counts.waiting ?? 0) > 100 ? "warning" : "default"} />
           <StatCard label="Active" value={fmtNumber(counts.active)} />
-          <StatCard label="Delayed" value={fmtNumber(counts.delayed)} hint="Retry backoff" />
+          <StatCard label="Delayed" value={fmtNumber(counts.delayed)} hint="Retries, announcements" />
           <StatCard label="Failed" value={fmtNumber(counts.failed)} tone={counts.failed ? "negative" : "default"} hint="Kept: last 5,000" />
           <StatCard label="Completed" value={fmtNumber(counts.completed)} hint="Kept: last 1,000" />
           <StatCard

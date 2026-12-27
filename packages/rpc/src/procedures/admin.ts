@@ -2,9 +2,10 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin } from "auth";
 import { admin as adminData, oauthApp } from "data";
-import { webhookService } from "services";
+import { announcementService, webhookService } from "services";
 import { getBackgroundStatus, getKvPool, getNotificationsQueue } from "queue";
 import { base } from "../auth-middleware.js";
+import { unwrap } from "../utils.js";
 
 const API_STARTED_AT = new Date();
 
@@ -217,6 +218,23 @@ export const adminProcedures = {
         await job.retry("failed");
         return { ok: true };
       }),
+  },
+
+  announcements: {
+    list: adminProc.handler(() => announcementService.list()),
+
+    sendTest: adminProc
+      .input(z.object({ changeId: z.string() }))
+      .handler(async ({ context, input }) => {
+        unwrap(await announcementService.sendTest(context.userId, input.changeId));
+        return { ok: true };
+      }),
+
+    send: adminProc
+      .input(z.object({ changeId: z.string() }))
+      .handler(async ({ context, input }) =>
+        unwrap(await announcementService.send(context.userId, input.changeId)),
+      ),
   },
 
   ai: adminProc
