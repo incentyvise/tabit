@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { toast } from "sonner";
+import { PicturePicker } from "@/components/picture-picker";
 import { NameField, profileSchema, UsernameField } from "@/components/profile-fields";
 import { BackButton, Screen, ScreenHeader } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/user-avatar";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
@@ -95,7 +95,7 @@ function EditProfile({ user }: { user: ProfileUser }) {
           void form.handleSubmit();
         }}
       >
-        <UserAvatar userId={user.id} className="mx-auto mt-3 size-[88px] rounded-full" />
+        <PicturePicker userId={user.id} className="mx-auto mt-3" />
         <form.Field name="name">
           {(field) => (
             <NameField

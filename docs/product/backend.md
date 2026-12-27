@@ -97,6 +97,7 @@ A friendship is a direct tab; `tab.createDirect` is idempotent.
 - **Settlements** (`services/src/settlement.ts`): payer ≠ payee; FX supported; record/update/delete with audit.
 - **Recurring** (`recurring-expense.ts`, `recurring-schedule.ts`): any member can create; owner updates/deletes (delete only before first post). `runTick` every 15 min posts due occurrences idempotently in the owner's timezone; failures → `paused_needs_fix` + `recurring_rule_needs_fix` push.
 - **User** (`user.ts`): `updateProfile` (name ≤64, currency, timezone), username check/update (lowercased), preferences.
+- **Profile pictures** (`picture.ts`): stored in Postgres (`user_picture`), so self-hosting needs no file storage. The app resizes to a 512 px JPEG (usually under 100 KB); the server only accepts JPEGs up to 1024 px and 500 KB, 30 changes an hour. Every RPC body is capped at 10 MB (`apps/api/src/lib/rpc-body-limit.ts`). A new picture gets a new id and is served from `GET /api/pictures/:id` (`apps/api/src/pictures.ts`), signed-in people only, cached by the browser for a year. The app asks for ids in batches (`apps/pwa/lib/use-picture.ts`); without a picture it draws a face from the user id. Better Auth's `user.image` is not used: people can set it to any address.
 - **FX** (`fx-rate.ts`, `integrations/frankfurter.ts`): cached snapshots; EUR/USD warmed daily.
 
 ## 9. Notifications (`packages/models/src/notification.ts`)
@@ -125,7 +126,7 @@ All require a session unless noted.
 | `recurringExpenses` | `listForTab`, `get`, `createForTab`, `update`, `delete` |
 | `activity` | `list` |
 | `search` | `entries({query, limit, offset})` (expenses, payments and merges in all of the user's tabs), `directory({query})` (people in group tabs, repeating expenses) |
-| `profile` | `update({name?, defaultCurrency?, timezone?})` |
+| `profile` | `update({name?, defaultCurrency?, timezone?})`, `pictures({userIds})`, `setPicture({picture})`, `removePicture` |
 | `preferences` | `get` (incl. `onboarding`), `update` |
 | `username` | `check`, `update` |
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
@@ -136,7 +137,7 @@ All require a session unless noted.
 ### Data export (`apps/api/src/export.ts`)
 Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Postgres rate limit (`consumeRateLimit`).
 - `GET /export`: the user's ZIP (5/hour). `GET /export/tabs/:tabId`: one tab's CSV (60/hour, member only, UTF-8 BOM for Excel).
-- Rows come from `userExport` in `packages/data/src/export.ts`: every tab the user is a member of, whole (all members' expenses, deleted expenses, settlements, recurring rules, audit logs, tab events, reactions), plus their profile, preferences, sign-in providers, sessions (no tokens), push devices (no endpoint/keys), connected apps, AI usage and friend requests. Other people are only ever selected as id, name and username.
+- Rows come from `userExport` in `packages/data/src/export.ts`: every tab the user is a member of, whole (all members' expenses, deleted expenses, settlements, recurring rules, audit logs, tab events, reactions), plus their profile, picture, preferences, sign-in providers, sessions (no tokens), push devices (no endpoint/keys), connected apps, AI usage and friend requests. Other people are only ever selected as id, name and username.
 - Shaping is pure in `packages/services/src/export.ts` (`buildExportDocument`, `buildTabCsv`, `buildExportZip`), JSON `schemaVersion: 1`. CSV balances follow placeholder merges and match `getBalancesForTab`. Text cells starting with `= + - @` are prefixed with `'` so spreadsheets don't run them as formulas.
 
 ## 12. AI expense parsing (`packages/rpc/src/ai`, `packages/rpc/src/procedures/ai.ts`)

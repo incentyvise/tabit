@@ -3,7 +3,7 @@ import {
   text,
   boolean,
   timestamp,
-  primaryKey,
+  customType,
 } from "drizzle-orm/pg-core";
 import { createFullId } from "shared";
 
@@ -26,6 +26,25 @@ export const user = pgTable("user", {
   banExpires: timestamp("banExpires"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+});
+
+/**
+ * Profile pictures: one small square JPEG per person. In a table of its own so
+ * reading a user never loads the image. A new picture gets a new id, so the
+ * file at /api/pictures/<id> never changes and browsers can keep it.
+ */
+export const userPicture = pgTable("user_picture", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  id: text("id").notNull().unique(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
 
 export const session = pgTable("session", {

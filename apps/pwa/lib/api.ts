@@ -586,6 +586,14 @@ export const api = {
       defaultCurrency?: string | null;
       timezone?: string | null;
     }) => mutate(() => orpcClient.profile.update(data), { kind: "profile" }),
+
+    pictures: (userIds: string[]) => call(() => orpcClient.profile.pictures({ userIds })),
+
+    // The picture's own query is updated by lib/use-picture.ts; nothing else shows it.
+    setPicture: (picture: Blob) =>
+      mutate(() => orpcClient.profile.setPicture({ picture }), () => null),
+
+    removePicture: () => mutate(() => orpcClient.profile.removePicture(), () => null),
   },
 
   preferences: {
