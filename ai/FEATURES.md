@@ -17,12 +17,12 @@ A running list of features in the app.
 - Real-time notifications over the API's `realtime.subscribe` event stream; session cookie auth
 - BullMQ notification queue: socket emit plus web push on every notification (push even when connected)
 - Connection state (offline/reconnecting) shown as a line at the top of the app
-- Web push type **`payment_reminder`**: sent when someone uses **Remind** on a direct tab (friend must be owed); deep link opens that tab
+- Web push type **`payment_reminder`**: sent when someone uses **Remind** on a direct tab or in a group's Settle up (the friend must owe you); deep link opens that tab
 - Offline queue: friend/tab invite actions, expense CRUD, and settlements sync when back online (server wins on conflict)
 
 ## Social
 
-- Poke your friends for fun
+- Poke your friends for fun, as often as you like: tap their face in their tab. Quick taps are sent as one push
 - Sort friends by first name, most recent expense, or most expenses
 
 ## Tabs
@@ -30,7 +30,7 @@ A running list of features in the app.
 - **Multi-currency (expenses and settlements)**: Both can be recorded in any supported currency; amounts convert to the tab's currency using Frankfurter rates by expense date or settlement date (same FX pipeline for both)—suited to travel and cross-currency groups
 - Settlements have a settlement date (like expense date) used for FX conversion and shown in activity and detail views
 - 1 on 1 tab (direct tabs with friends)
-- **Payment reminders**: On a direct tab, when the friend **owes you**, **Remind** opens a dialog of iOS-style push previews; pick a tone (`gentle`, `friendly`, `firm`, `blunt`, `urgent`, `overkill` — some are playful or very direct) then **Send reminder**. oRPC `friends.sendPaymentReminder` with `{ friendTabId, tone }`; the server checks you are a member of that direct tab and that your balance is owed before publishing. Push title/body copy is defined in `packages/models` (`getPaymentReminderPushCopy`, `PAYMENT_REMINDER_TONE_META`)
+- **Payment reminders**: On a direct tab or in a group's **Settle up**, when the friend **owes you**, **Remind** opens a dialog of iOS-style push previews; pick a tone (`gentle`, `friendly`, `firm`, `blunt`, `urgent`, `overkill` — some are playful or very direct) then **Send reminder**. oRPC `friends.sendPaymentReminder` with `{ friendTabId, tone, groupTabId? }`; the server checks you are a member and are owed before publishing, and allows one per friend an hour. Push title/body copy is defined in `packages/models` (`getPaymentReminderPushCopy`, `PAYMENT_REMINDER_TONE_META`)
 - On a direct tab, a “Shared tabs” section lists group tabs you share with that friend (above balances), each with your net balance in that tab (same wording as the tabs list: you’re owed / you owe / settled)
 - Group tabs
 - **Pairwise balances (group tabs)**: Balances section shows who owes whom after simplifying nets—your total (“You are owed / You owe”), debts involving you (“Alice owes you”, “You owe Bob”), and debts between other members (“Alice owes Bob”)

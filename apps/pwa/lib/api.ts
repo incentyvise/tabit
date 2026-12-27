@@ -170,14 +170,16 @@ export const api = {
 
     list: () => call(() => orpcClient.friends.list()),
 
-    poke: (friendTabId: string) =>
-      call(() => orpcClient.friends.poke({ friendTabId }), "friend_poked"),
+    /** `count`: how many quick pokes this stands for. */
+    poke: (friendTabId: string, count: number) =>
+      call(() => orpcClient.friends.poke({ friendTabId, count }), "friend_poked"),
 
-    sendPaymentReminder: (friendTabId: string, tone: string) =>
+    sendPaymentReminder: (friendTabId: string, tone: string, groupTabId?: string) =>
       call(
         () =>
           orpcClient.friends.sendPaymentReminder({
             friendTabId,
+            groupTabId,
             tone: tone as Parameters<
               typeof orpcClient.friends.sendPaymentReminder
             >[0]["tone"],

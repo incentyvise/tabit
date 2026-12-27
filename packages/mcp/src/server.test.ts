@@ -240,13 +240,13 @@ describe("record_settlement", () => {
   });
 });
 
-describe("poke_friend", () => {
+describe("send_payment_reminder", () => {
   it("reports the cooldown from the service", async () => {
-    vi.mocked(friendService.poke).mockResolvedValue({
-      success: false, error: "You already poked this friend recently. Try again in 9 minutes.", status: 429,
+    vi.mocked(friendService.sendPaymentReminder).mockResolvedValue({
+      success: false, error: "You already reminded this friend. Try again in 9 minutes.", status: 429,
     } as never);
     const client = await connect();
-    const result = await client.callTool({ name: "poke_friend", arguments: { friend: "samlee" } });
+    const result = await client.callTool({ name: "send_payment_reminder", arguments: { friend: "samlee" } });
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("Rate limited");
   });

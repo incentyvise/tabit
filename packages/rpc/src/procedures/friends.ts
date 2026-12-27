@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paymentReminderRequestSchema } from "models";
+import { MAX_POKES_PER_PUSH } from "shared";
 import { friendService } from "services";
 import { authed, base } from "../auth-middleware.js";
 import { unwrap } from "../utils.js";
@@ -85,9 +86,14 @@ export const friendsProcedures = {
   }),
 
   poke: authed
-    .input(z.object({ friendTabId: z.string() }))
+    .input(
+      z.object({
+        friendTabId: z.string(),
+        count: z.number().int().min(1).max(MAX_POKES_PER_PUSH).default(1),
+      }),
+    )
     .handler(async ({ context, input }) => {
-      unwrap(await friendService.poke(context.userId!, input.friendTabId));
+      unwrap(await friendService.poke(context.userId!, input.friendTabId, input.count));
       return {};
     }),
 
@@ -99,6 +105,7 @@ export const friendsProcedures = {
           context.userId!,
           input.friendTabId,
           input.tone,
+          input.groupTabId,
         ),
       );
       return {};

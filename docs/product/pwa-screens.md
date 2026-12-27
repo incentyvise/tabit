@@ -58,7 +58,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 - **Update** (`src/lib/sw-update.ts`, `lib/update-guard.ts`): silent, no UI. A new build downloads in the background and is applied with a reload right after opening or resuming (first 5 s, if untouched), when the app goes to the background, or on a screen change (unless a toast is showing). Never while a save is running, a dialog or file picker is open, or something typed is unsaved. Checks on focus, `pageshow`, visibility, reconnect, route change (≤1/min), every 30 min. Chunk-load failures trigger update/reload (≤1 per 30 s).
 - **Realtime** (`src/lib/realtime-manager.ts`): oRPC event stream `realtime.subscribe` (SSE), unlimited reconnects (1-30 s with jitter; immediately on `online` or when the page becomes visible), stops on `UNAUTHORIZED`. Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect and on `resync`. No in-app toasts for events. On `push_resubscription_required` the affected device subscribes again by itself; only if that fails: "Push notifications need to be re-enabled" + **Settings**.
 - **Unsaved forms** (`lib/form-drafts.ts`): a new expense, written text and a payment are kept on this device for 24 h in case the page dies or a notification is opened. Reopening the form fills it in. After following a notification, a bar offers the way back: "Dinner, €86.00 · not added yet" + **Continue** / ✕ (`unfinished-bar.tsx`). Leaving the form inside the app discards it.
-- **Optimistic updates:** only Poke. Everything else waits for the server.
+- **Optimistic updates:** only Poke: every tap counts at once, and quick taps go out together after a short pause. Everything else waits for the server.
 - **Offline queue** (`lib/offline-queue.ts`, `lib/offline-sync.ts`, `src/sw.ts`): only the Accept/Reject buttons on push notifications. Queued in IndexedDB, replayed on launch, on resume, on reconnect or by background sync; given up after 3 server errors (being offline or signed out doesn't count). Expenses/settlements are not queued.
 - **App badge:** pending friend requests + tab invites (each excluded while you're on its page).
 - **Periodic sync:** `check-notifications` every ≥12 h (Chromium installed apps); calls `notifications.listMissed` and shows local notifications for missed requests/invites.
@@ -213,8 +213,8 @@ Copy and deep links: `apps/api/src/background/push-delivery.ts`. Payloads: `pack
 | expense_added | "{name} paid {amt} for {desc} in {tab}" / body "You owe {x}" | expense detail |
 | expense_updated / deleted / restored | "{name} edited/deleted/restored …" | expense detail |
 | expenses_bulk_imported | "{name} imported N expenses to {tab}" | `/tabs/{tabId}` |
-| poke | "{name} poked you" / "Poke them back!" | `/friends` |
-| payment_reminder | tone-specific | `/tabs/{friendTabId}` |
+| poke | "{name} poked you 7 times" / "Poke them back!"; one per friend that counts up where the browser allows it, with a **Poke back** action | `/tabs/{friendTabId}` |
+| payment_reminder | tone-specific; names the group when it's about one | `/tabs/{groupTabId}`, else `/tabs/{friendTabId}` |
 | expense_reaction | "{name} reacted {emoji} to {desc}" | expense detail |
 | recurring_rule_needs_fix | "Recurring rule needs attention: {tab}" | `/expense/recurring/{ruleId}` |
 | placeholder_merged | `{name} merged "{ph}" with you in {tab}` | `/tabs/{tabId}` |
