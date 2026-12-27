@@ -87,7 +87,7 @@ The same form: an unknown email creates an account, a known one signs in.
 - Expired or reset link, and your own link, say so.
 
 ### `/onboarding` (`app/(app)/onboarding/page.tsx`)
-1. **Profile** (required): optional picture, name, username suggested from the name and checked live, detected currency and time zone.
+1. **Profile** (required): **Add a photo** (optional), name, username suggested from the name and checked live, detected currency and time zone.
 2. **Invited:** joins the tab or friend, then step 5.
 3. **Not invited:** what are you splitting first: trip, home, one friend, moving from Splitwise, or just exploring.
 4. **First tab**, then who's in (link and QR, username search, add by name). Skippable.
