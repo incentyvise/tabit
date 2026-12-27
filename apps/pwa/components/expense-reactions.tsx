@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState } from "react";
-import type { Theme } from "emoji-picker-react";
+import type { EmojiStyle, Theme } from "emoji-picker-react";
 import { SmilePlus } from "lucide-react";
 import { toast } from "sonner";
 import { Face } from "@/components/face";
+import { Sheet, useSheet } from "@/components/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api-client";
 import type { ExpenseReaction } from "@/lib/domain-types";
@@ -42,7 +43,7 @@ export function ReactionBar({
   currentUserId: string;
   className?: string;
 }) {
-  const [picking, setPicking] = useState(false);
+  const picker = useSheet("emoji");
   const mine = reactions.find((r) => r.userIds.includes(currentUserId))?.emoji;
   const { react, pending } = useReact(tabId, expenseId, mine);
   const selected = pending ? (pending === mine ? undefined : pending) : mine;
@@ -71,31 +72,32 @@ export function ReactionBar({
         <button
           type="button"
           aria-label="Another emoji"
-          aria-expanded={picking}
-          onClick={() => setPicking((p) => !p)}
+          aria-haspopup="dialog"
+          onClick={picker.show}
           className={button}
         >
           <SmilePlus size={20} />
         </button>
       </div>
-      {picking && (
-        <div className="emoji-picker-app-theme mt-3 overflow-hidden rounded-3xl">
-          <Suspense fallback={<Skeleton className="h-[380px] w-full" />}>
+      <Sheet sheet={picker} title="Pick a reaction" className="px-3 pb-0">
+        <div className="emoji-picker-app-theme">
+          <Suspense fallback={<Skeleton className="h-full w-full" />}>
             <EmojiPicker
               theme={"dark" as Theme}
+              // Like the rest of the app. The default loads each emoji as an image from a CDN.
+              emojiStyle={"native" as EmojiStyle}
               onEmojiClick={(data) => {
-                setPicking(false);
+                picker.close();
                 if (data.emoji !== mine) void react(data.emoji);
               }}
               previewConfig={{ showPreview: false }}
-              lazyLoadEmojis
               autoFocusSearch={false}
               width="100%"
-              height={380}
+              height="100%"
             />
           </Suspense>
         </div>
-      )}
+      </Sheet>
     </div>
   );
 }
