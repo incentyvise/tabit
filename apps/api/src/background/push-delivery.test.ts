@@ -146,3 +146,30 @@ describe("expense added for someone else", () => {
     ).toBe("You're no longer part of this expense");
   });
 });
+
+describe("pokes and payment reminders", () => {
+  const poke = { type: "poke", friendTabId: "f1", fromUserName: "Sam" };
+  const reminder = {
+    type: "payment_reminder",
+    friendTabId: "f1",
+    fromUserName: "Sam",
+    tone: "gentle",
+    amountDisplay: "$48.00",
+  };
+
+  test("a poke says how many, and opens the tab or page of who it was", () => {
+    expect(getPushTitle(poke)).toBe("Sam poked you");
+    expect(getPushTitle({ ...poke, count: 7 })).toBe("Sam poked you 7 times");
+    expect(getNavigatePath(poke)).toBe("/tabs/f1");
+    expect(getNavigatePath({ ...poke, friendTabId: null, fromUserId: "u1" })).toBe("/friends/u1");
+  });
+
+  test("a reminder about a group names it and opens it", () => {
+    expect(getNavigatePath(reminder)).toBe("/tabs/f1");
+    expect(getPushBody(reminder)).not.toContain("In ");
+    const inGroup = { ...reminder, groupTabId: "g1", groupName: "Trip" };
+    expect(getNavigatePath(inGroup)).toBe("/tabs/g1");
+    expect(getPushBody(inGroup)).toContain("$48.00");
+    expect(getPushBody(inGroup)).toContain("In Trip");
+  });
+});

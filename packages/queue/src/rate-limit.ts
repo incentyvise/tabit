@@ -61,7 +61,7 @@ export async function peekRateLimit(key: string, limit: number): Promise<RateLim
   }
 }
 
-/** One hit per `ttlSec` for `key` (e.g. one poke per friend per 10 minutes). */
+/** One hit per `ttlSec` for `key` (e.g. one payment reminder per friend per hour). */
 export function consumeCooldown(key: string, ttlSec: number): Promise<RateLimitResult> {
   return consumeRateLimit(`cd:${key}`, 1, ttlSec);
 }

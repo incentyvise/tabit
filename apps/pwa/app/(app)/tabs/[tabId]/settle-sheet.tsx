@@ -11,6 +11,7 @@ import { formatAmount } from "@/lib/format-amount";
 import { Link } from "@/lib/navigation";
 import { balancesQuery, friendsQuery } from "@/lib/queries";
 import type { DebtRow } from "@/lib/tab-debts";
+import { RemindButton } from "./remind-sheet";
 import type { TabView } from "./use-tab";
 
 type SheetProps = {
@@ -86,7 +87,11 @@ function Payments({ view, mine, others }: Omit<SheetProps, "sheet">) {
     const to = name(row, "to");
     const iPay = row.from.userId === userId;
     const paysMe = row.to.userId === userId;
-    const friendTabId = paysMe && friends?.find((f) => f.friend.id === row.from.userId)?.id;
+    // They can't open the tab any more once they've left it.
+    const friendTabId =
+      paysMe &&
+      !view.findPerson(row.from.userId)?.left &&
+      friends?.find((f) => f.friend.id === row.from.userId)?.id;
     const recordHref = `/tabs/${tabId}/settle/record?from=${row.from.participantId}&to=${row.to.participantId}`;
     return (
       <li key={recorded ?? rowKey(row)} className="border-b border-border py-3.5 last:border-0">
@@ -119,7 +124,13 @@ function Payments({ view, mine, others }: Omit<SheetProps, "sheet">) {
         ) : (
           <div className="mt-3 flex gap-2.5 *:flex-1">
             {friendTabId ? (
-              <PokeButton friendTabId={friendTabId} />
+              <RemindButton
+                variant="quiet"
+                friendTabId={friendTabId}
+                friendName={from.name}
+                amountDisplay={formatAmount(row.amount, currency)}
+                group={{ id: tabId, name: tab?.name ?? "" }}
+              />
             ) : (
               <Button asChild variant="quiet">
                 <Link to={recordHref}>Other amount</Link>
@@ -170,34 +181,3 @@ function Payments({ view, mine, others }: Omit<SheetProps, "sheet">) {
 }
 
 const sum = (rows: DebtRow[]) => rows.reduce((t, r) => t + r.amount, 0);
-
-/** A nudge without words. Says so once it's sent; there's a daily limit. */
-export function PokeButton({ friendTabId }: { friendTabId: string }) {
-  const { poke, state } = usePoke(friendTabId);
-  return (
-    <Button variant="quiet" disabled={state !== "idle"} onClick={() => void poke()}>
-      {state === "sent" ? "Poked!" : "Poke"}
-    </Button>
-  );
-}
-
-export function usePoke(friendTabId: string) {
-  return usePokeWith(() => api.friends.poke(friendTabId));
-}
-
-/** Someone in any of your tabs, friend or not. */
-export function usePokePerson(userId: string) {
-  return usePokeWith(() => api.friends.pokePerson(userId));
-}
-
-function usePokeWith(send: () => Promise<{ success: boolean; error?: string }>) {
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  async function poke() {
-    setState("sending");
-    const result = await send();
-    setState(result.success ? "sent" : "idle");
-    if (!result.success) toast.error(result.error ?? "Couldn’t poke them");
-    return result.success;
-  }
-  return { poke, state };
-}

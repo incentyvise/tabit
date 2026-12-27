@@ -14,6 +14,7 @@ import {
 } from "workbox-routing";
 import { CacheFirst } from "workbox-strategies";
 import type { WorkboxPlugin } from "workbox-core";
+import { pokeTitle } from "shared";
 import { getLastCheckTime, setLastCheckTime } from "../lib/periodic-sync-store";
 import { RpcHttpError, rpcCall } from "../lib/rpc-fetch";
 import {
@@ -139,7 +140,7 @@ self.addEventListener("push", function (event) {
       new URL(
         data.type === "tab_invite"
           ? "/tabs"
-          : data.type === "payment_reminder" &&
+          : (data.type === "payment_reminder" || data.type === "poke") &&
               typeof data.friendTabId === "string"
             ? `/tabs/${data.friendTabId}`
             : "/friends",
@@ -151,7 +152,7 @@ self.addEventListener("push", function (event) {
         : data.type === "tab_invite"
           ? "tab_invite"
           : data.type === "poke"
-            ? "poke"
+            ? pokeTag(data.fromUserId)
             : data.type === "payment_reminder"
               ? "payment_reminder"
               : "default";
@@ -162,7 +163,9 @@ self.addEventListener("push", function (event) {
             { action: "accept", title: "Accept" },
             { action: "reject", title: "Reject" },
           ]
-        : undefined;
+        : data.type === "poke" && typeof data.fromUserId === "string"
+          ? [{ action: "poke_back", title: "Poke back" }]
+          : undefined;
 
     const options: NotificationOptions & {
       renotify?: boolean;
@@ -180,14 +183,47 @@ self.addEventListener("push", function (event) {
       data: { url, ...data },
       ...(actions && { actions }),
     };
-    return self.registration
-      .showNotification(title, options)
+    const shown =
+      data.type === "poke"
+        ? showPoke(title, options, data)
+        : self.registration.showNotification(title, options);
+    return shown
       .catch(function (err) {
         console.error("[SW] showNotification failed:", err);
       });
   })();
   event.waitUntil(show);
 });
+
+/** One notification per friend who pokes you. */
+function pokeTag(fromUserId: unknown): string {
+  return `poke_${String(fromUserId)}`;
+}
+
+/** Adds the pokes to the friend's notification that is still on the screen. */
+async function showPoke(
+  title: string,
+  options: NotificationOptions,
+  poke: { count?: number; fromUserName?: string | null },
+): Promise<void> {
+  const [shown] = await self.registration
+    .getNotifications({ tag: options.tag })
+    .catch(() => []);
+  const before = shown ? ((shown.data as { count?: number } | null)?.count ?? 1) : 0;
+  const count = before + (poke.count ?? 1);
+  await self.registration.showNotification(
+    before > 0 ? pokeTitle(poke.fromUserName, count) : title,
+    { ...options, data: { ...options.data, count } },
+  );
+}
+
+async function pokeBack(userId: string): Promise<void> {
+  try {
+    await rpcCall(["friends", "pokePerson"], { userId });
+  } catch {
+    await showActionFeedback("Couldn’t poke them back", "Open Tab and try again.");
+  }
+}
 
 const ACTION_PROCEDURES: Record<OfflineActionType, string[]> = {
   accept_friend_request: ["friends", "acceptRequest"],
@@ -404,6 +440,10 @@ self.addEventListener("notificationclick", (event) => {
         openInApp(targetUrl),
       ]),
     );
+    return;
+  }
+  if (action === "poke_back" && typeof data.fromUserId === "string") {
+    event.waitUntil(pokeBack(data.fromUserId));
     return;
   }
   event.waitUntil(openInApp(targetUrl));

@@ -1,5 +1,5 @@
-import { Hand, UserX } from "lucide-react";
-import { usePokePerson } from "@/app/(app)/tabs/[tabId]/settle-sheet";
+import { UserX } from "lucide-react";
+import { PokeFace } from "@/app/(app)/tabs/[tabId]/poke-face";
 import { EmptyState } from "@/components/empty-state";
 import { Face, FaceGroup } from "@/components/face";
 import { RowsSkeleton } from "@/components/page-skeletons";
@@ -48,11 +48,15 @@ export function FriendPage() {
           <div className="-mx-3 flex min-h-[46px] items-center [&_button]:text-white">
             <BackButton href="/tabs" />
           </div>
-          <Face
-            person={{ id: userId }}
-            size={84}
-            className="mx-auto -mt-7 ring-4 ring-white/18"
-          />
+          {name && friend.canPoke ? (
+            <PokeFace userId={userId} person={{ id: userId }} name={name} />
+          ) : (
+            <Face
+              person={{ id: userId }}
+              size={84}
+              className="mx-auto -mt-7 ring-4 ring-white/18"
+            />
+          )}
           <h1 className="mt-2.5 text-balance font-display text-[26px] font-semibold leading-tight">
             {name ? (
               betweenHeadline(name, friend.total, friend.currency)
@@ -61,7 +65,6 @@ export function FriendPage() {
             )}
           </h1>
           {friend.username && <p className="mt-0.5 text-primary-label">@{friend.username}</p>}
-          {name && friend.canPoke && <PokeFriend userId={userId} name={name} />}
         </header>
       }
     >
@@ -92,19 +95,5 @@ export function FriendPage() {
         </>
       )}
     </Screen>
-  );
-}
-
-function PokeFriend({ userId, name }: { userId: string; name: string }) {
-  const { poke, state } = usePokePerson(userId);
-  return (
-    <Button
-      variant="white"
-      className="mt-3 w-full"
-      disabled={state !== "idle"}
-      onClick={() => void poke()}
-    >
-      <Hand /> {state === "sent" ? "Poked!" : `Poke ${name}`}
-    </Button>
   );
 }

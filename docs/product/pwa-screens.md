@@ -58,7 +58,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 - **Update** (`src/lib/sw-update.ts`, `lib/update-guard.ts`): silent, no UI. A new build downloads in the background and is applied with a reload right after opening or resuming (first 5 s, if untouched), when the app goes to the background, or on a screen change (unless a toast is showing). Never while a save is running, a dialog or file picker is open, or something typed is unsaved. Checks on focus, `pageshow`, visibility, reconnect, route change (≤1/min), every 30 min. Chunk-load failures trigger update/reload (≤1 per 30 s).
 - **Realtime** (`src/lib/realtime-manager.ts`): oRPC event stream `realtime.subscribe` (SSE), unlimited reconnects (1-30 s with jitter; immediately on `online` or when the page becomes visible), stops on `UNAUTHORIZED`. Each event invalidates only affected queries (`src/lib/invalidate-notification.ts`); full refetch after reconnect and on `resync`. No in-app toasts for events. On `push_resubscription_required` the affected device subscribes again by itself; only if that fails: "Push notifications need to be re-enabled" + **Settings**.
 - **Unsaved forms** (`lib/form-drafts.ts`): a new expense, written text and a payment are kept on this device for 24 h in case the page dies or a notification is opened. Reopening the form fills it in. After following a notification, a bar offers the way back: "Dinner, €86.00 · not added yet" + **Continue** / ✕ (`unfinished-bar.tsx`). Leaving the form inside the app discards it.
-- **Optimistic updates:** only Poke. Everything else waits for the server.
+- **Optimistic updates:** only Poke: every tap counts at once, and quick taps go out together after a short pause. Everything else waits for the server.
 - **Offline queue** (`lib/offline-queue.ts`, `lib/offline-sync.ts`, `src/sw.ts`): only the Accept/Reject buttons on push notifications. Queued in IndexedDB, replayed on launch, on resume, on reconnect or by background sync; given up after 3 server errors (being offline or signed out doesn't count). Expenses/settlements are not queued.
 - **App badge:** pending friend requests + tab invites (each excluded while you're on its page).
 - **Periodic sync:** `check-notifications` every ≥12 h (Chromium installed apps); calls `notifications.listMissed` and shows local notifications for missed requests/invites.
@@ -130,7 +130,7 @@ When the per-person total and the list disagree (tabs that cancel each other out
 
 A conversation: expenses are messages, yours on the right, newest at the bottom, days in between, older ones load on scrolling up. Payments are a strip in the middle. Reactions sit under each expense; tap to add or see who.
 - **Group header**: name, people, manage; your balance, which opens **Balances** (`balances-sheet.tsx`): the simplified debts, yours first.
-- **Friend header** (`friend-panel.tsx`): what's owed between you over all shared tabs, with a breakdown per tab. **Settle up**, **Remind** (when they owe you in this tab), Poke.
+- **Friend header** (`friend-panel.tsx`): what's owed between you over all shared tabs, with a breakdown per tab. **Settle up**, **Remind** (when they owe you in this tab). Tap their face to poke them.
 - **Quick links**: **Spending**, **Search**.
 - **Bottom**: write an expense ("50 dinner…") or open the form.
 - **Alone**: invite people or add someone by name.
@@ -141,7 +141,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 **Remind** (`remind-sheet.tsx`): six tones from gentle to overkill, with a preview of the notification.
 
 ## 5. Settling up
-- **Settle up sheet** (groups, `settle-sheet.tsx`): the payments that clear the tab, already worked out. **I’ve paid** / **Mark as paid** records it at once, with **Undo**. Poke or **Other amount** next to it. Payments between the others are listed separately.
+- **Settle up sheet** (groups, `settle-sheet.tsx`): the payments that clear the tab, already worked out. **I’ve paid** / **Mark as paid** records it at once, with **Undo**. **Remind** (when they owe you) or **Other amount** next to it. Payments between the others are listed separately.
 - **Record a payment** (`/tabs/:tabId/settle/record`, `payment-form.tsx`): who paid whom, amount on the app's own number pad, currency with conversion preview, date.
 
 ## 6. Expense and payment
@@ -213,8 +213,8 @@ Copy and deep links: `apps/api/src/background/push-delivery.ts`. Payloads: `pack
 | expense_added | "{name} paid {amt} for {desc} in {tab}" / body "You owe {x}" | expense detail |
 | expense_updated / deleted / restored | "{name} edited/deleted/restored …" | expense detail |
 | expenses_bulk_imported | "{name} imported N expenses to {tab}" | `/tabs/{tabId}` |
-| poke | "{name} poked you" / "Poke them back!" | `/friends` |
-| payment_reminder | tone-specific | `/tabs/{friendTabId}` |
+| poke | "{name} poked you 7 times" / "Poke them back!"; one per friend that counts up where the browser allows it, with a **Poke back** action | `/tabs/{friendTabId}`, or `/friends/{userId}` for someone who isn't a friend |
+| payment_reminder | tone-specific; names the group when it's about one | `/tabs/{groupTabId}`, else `/tabs/{friendTabId}` |
 | expense_reaction | "{name} reacted {emoji} to {desc}" | expense detail |
 | recurring_rule_needs_fix | "Recurring rule needs attention: {tab}" | `/expense/recurring/{ruleId}` |
 | placeholder_merged | `{name} merged "{ph}" with you in {tab}` | `/tabs/{tabId}` |

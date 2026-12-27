@@ -165,6 +165,7 @@ export const notificationService = {
     fromUserId: string;
     fromUserName: string | null;
     fromUserUsername: string | null;
+    count: number;
     createdAt: Date;
   }): Promise<void> => {
     const payload = createPokeNotificationPayload(params);
@@ -179,6 +180,8 @@ export const notificationService = {
     fromUserUsername: string | null;
     tone: PaymentReminderTone;
     amountDisplay: string;
+    groupTabId?: string;
+    groupName?: string;
     createdAt: Date;
   }): Promise<void> => {
     const payload = createPaymentReminderNotificationPayload(params);

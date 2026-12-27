@@ -1,26 +1,24 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronRight, Hand, Settings, Users } from "lucide-react";
-import { toast } from "sonner";
-import { Face, FaceGroup } from "@/components/face";
+import { ChevronRight, Settings, Users } from "lucide-react";
+import { FaceGroup } from "@/components/face";
 import { Row, SignedAmount } from "@/components/rows";
-import { BackButton, IconButton } from "@/components/screen";
+import { BackButton } from "@/components/screen";
 import { Sheet, useSheet } from "@/components/sheet";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
 import { formatAmount } from "@/lib/format-amount";
 import { betweenHeadline, collectDebts, homeTotals, totalsCurrency } from "@/lib/home-balances";
 import { Link } from "@/lib/navigation";
 import { fxRatesQuery, sharedGroupTabsQuery, tabsQuery } from "@/lib/queries";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
+import { PokeFace } from "./poke-face";
 import { QuickLinks } from "./quick-links";
-import { RemindSheet } from "./remind-sheet";
-import { usePoke } from "./settle-sheet";
+import { RemindButton } from "./remind-sheet";
 import type { TabPerson, TabView } from "./use-tab";
 
 /**
  * Top of a friend's tab: what's owed between you over all your tabs, and what
- * to do about it. Poke, Remind and Settle up are about this tab only.
+ * to do about it. Remind and Settle up are about this tab only; poking is for fun.
  */
 export function FriendPanel({
   view,
@@ -34,11 +32,8 @@ export function FriendPanel({
 }) {
   const { tab, currency, userId } = view;
   const tabId = tab?.id ?? "";
-  const { data: session } = authClient.useSession();
   const together = useTogether(tabId, friend, currency, net);
   const breakdown = useSheet("together");
-  const remind = useSheet("remind");
-  const { poke, state: pokeState } = usePoke(tabId);
   const short = friend.name;
   const owed = net !== undefined && net > 0;
 
@@ -50,28 +45,13 @@ export function FriendPanel({
         <div className="-mx-3 flex min-h-[46px] items-center [&_button]:text-white">
           <BackButton href="/tabs" />
           <span className="flex-1" />
-          <IconButton
-            label={pokeState === "sent" ? "Poked" : `Poke ${short}`}
-            disabled={pokeState !== "idle"}
-            onClick={() =>
-              void poke().then((ok) => {
-                if (ok) toast.success(`You poked ${short}`);
-              })
-            }
-          >
-            <Hand />
-          </IconButton>
           <Button asChild variant="ghost" size="icon" className="text-white [&_svg]:size-[22px]">
             <Link to={`/tabs/${tabId}/manage`} aria-label="Manage tab">
               <Settings />
             </Link>
           </Button>
         </div>
-        <Face
-          person={friend.person}
-          size={84}
-          className="mx-auto -mt-7 ring-4 ring-white/18 [@media(max-height:640px)]:hidden"
-        />
+        <PokeFace userId={friend.userId ?? ""} person={friend.person} name={short} />
         <h1 className="mt-2.5 text-balance font-display text-[26px] font-semibold leading-tight">
           {headline}
         </h1>
@@ -96,9 +76,12 @@ export function FriendPanel({
             </Link>
           </Button>
           {owed && (
-            <Button variant="panel" onClick={remind.show}>
-              <Bell /> Remind
-            </Button>
+            <RemindButton
+              variant="panel"
+              friendTabId={tabId}
+              friendName={short}
+              amountDisplay={formatAmount(net, currency)}
+            />
           )}
         </div>
       </header>
@@ -142,15 +125,6 @@ export function FriendPanel({
           />
         ))}
       </Sheet>
-      {owed && (
-        <RemindSheet
-          sheet={remind}
-          friendTabId={tabId}
-          friendName={short}
-          senderLabel={session?.user?.name?.trim() || "Your friend"}
-          amountDisplay={formatAmount(net, currency)}
-        />
-      )}
     </>
   );
 }
