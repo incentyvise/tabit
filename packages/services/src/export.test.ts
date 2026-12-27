@@ -36,6 +36,7 @@ function fixture(): UserExportRows {
       createdAt: at,
       updatedAt: at,
     },
+    picture: null,
     preferences: [{ key: "theme", value: "dark", updatedAt: at }],
     signInMethods: [{ providerId: "credential", createdAt: at }],
     sessions: [],
@@ -241,6 +242,12 @@ describe("buildExportZip", () => {
     const doc = JSON.parse(strFromU8(files["tabit-data.json"]!));
     expect(doc.schemaVersion).toBe(1);
     expect(doc.account.email).toBe("ana@example.com");
+  });
+
+  test("holds the profile picture when there is one", () => {
+    const picture = new Uint8Array([0xff, 0xd8, 1, 2, 3]);
+    const files = unzipSync(buildExportZip({ ...fixture(), picture }, at));
+    expect(files["profile-picture.jpg"]).toEqual(picture);
   });
 
   test("names friend tabs after the friend and keeps file names unique", () => {

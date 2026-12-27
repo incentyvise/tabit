@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export type SheetControl = {
   open: boolean;
   show: () => void;
-  /** Opens in place of the sheet that is open now. */
+  /** Opens in place of the sheet that is open now, or like `show` when none is. */
   swap: () => void;
   close: () => void;
 };
@@ -42,7 +42,8 @@ export function useSheet(id: string): SheetControl {
   const swap = useCallback(() => {
     void router.navigate({
       href: router.latestLocation.href,
-      replace: true,
+      // Without a sheet, the entry is the page's own: closing would then leave the page.
+      replace: !!router.latestLocation.state.sheets?.length,
       state: (prev) => ({ ...prev, sheets: [id] }),
       resetScroll: false,
       viewTransition: false,
