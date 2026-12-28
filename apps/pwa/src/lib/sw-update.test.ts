@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ trackEvent }));
+
 class Worker extends EventTarget {
   state = "installed";
   postMessage = vi.fn();
@@ -23,6 +26,7 @@ let sw: Container;
 let reload: ReturnType<typeof vi.fn<() => void>>;
 let navigate: () => void;
 let visibility: "visible" | "hidden";
+let online: boolean;
 let guard: typeof import("@/lib/update-guard");
 let mod: typeof import("./sw-update");
 let listeners: Array<() => void>;
@@ -58,8 +62,16 @@ const touch = () => window.dispatchEvent(new Event("pointerdown"));
 
 beforeEach(() => {
   vi.resetModules();
+  trackEvent.mockClear();
   vi.useFakeTimers({ now: START });
   sessionStorage.clear();
+  const stored = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+  });
+  online = true;
+  vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   document.body.innerHTML = "";
   visibility = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
@@ -79,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const remove of listeners) remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -216,4 +229,99 @@ test("a broken page recovers despite unsaved work, but only once", async () => {
   expect(await mod.recoverFromStaleBuild()).toBe(true);
   expect(reload).toHaveBeenCalledTimes(1);
   expect(await mod.recoverFromStaleBuild()).toBe(false);
+});
+
+/** A download that ends in `state` after `seconds`. */
+async function download(state: "installed" | "redundant", seconds: number) {
+  const worker = new Worker();
+  worker.state = "installing";
+  sw.registration.installing = worker;
+  sw.registration.dispatchEvent(new Event("updatefound"));
+  await vi.advanceTimersByTimeAsync(seconds * 1_000);
+  worker.state = state;
+  sw.registration.installing = null;
+  worker.dispatchEvent(new Event("statechange"));
+}
+
+test("reports how long an update took to download, but not the first install", async () => {
+  await openApp();
+  await download("installed", 4);
+  expect(trackEvent).not.toHaveBeenCalled();
+  sw.registration.active = new Worker();
+  await download("installed", 4);
+  expect(trackEvent.mock.calls).toEqual([["app_update_downloaded", { seconds: 4 }]]);
+});
+
+test("reports a failing download once, however often it is retried", async () => {
+  await openApp();
+  sw.registration.active = new Worker();
+  await download("redundant", 2);
+  await download("redundant", 2);
+  expect(trackEvent.mock.calls).toEqual([["app_update_failed", { seconds: 2 }]]);
+});
+
+test("a failure is reported again a day later", async () => {
+  await openApp();
+  sw.registration.active = new Worker();
+  await download("redundant", 2);
+  await vi.advanceTimersByTimeAsync(25 * 60 * 60_000);
+  await download("redundant", 2);
+  expect(trackEvent).toHaveBeenCalledTimes(2);
+});
+
+test("a failure from losing the connection is reported once it is back", async () => {
+  await openApp();
+  sw.registration.active = new Worker();
+  online = false;
+  await download("redundant", 2);
+  expect(trackEvent).not.toHaveBeenCalled();
+  online = true;
+  window.dispatchEvent(new Event("online"));
+  expect(trackEvent.mock.calls).toEqual([["app_update_failed", { seconds: 2 }]]);
+});
+
+test("no duration when the app was in the background meanwhile", async () => {
+  await openApp();
+  sw.registration.active = new Worker();
+  const done = download("installed", 60);
+  show("hidden");
+  show("visible");
+  await done;
+  expect(trackEvent.mock.calls).toEqual([["app_update_downloaded", {}]]);
+});
+
+test("two windows report one download once", async () => {
+  await openApp();
+  vi.resetModules();
+  await openApp();
+  sw.registration.active = new Worker();
+  await download("installed", 4);
+  expect(trackEvent).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1_000);
+  await download("installed", 4);
+  expect(trackEvent).toHaveBeenCalledTimes(2);
+});
+
+test("a build already downloading when the page opens is applied and reported", async () => {
+  const build = new Worker();
+  build.state = "installing";
+  sw.registration.active = new Worker();
+  sw.registration.installing = build;
+  await openApp();
+  // The browser may still announce it: that is the same download.
+  sw.registration.dispatchEvent(new Event("updatefound"));
+  build.state = "installed";
+  sw.registration.installing = null;
+  sw.registration.waiting = build;
+  build.dispatchEvent(new Event("statechange"));
+  expect(build.postMessage).toHaveBeenCalledTimes(1);
+  expect(trackEvent.mock.calls).toEqual([["app_update_downloaded", {}]]);
+});
+
+test("a first visit loads its screen before the app is downloaded for offline", async () => {
+  sw.controller = null;
+  await openApp(500);
+  expect(sw.register).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(sw.register).toHaveBeenCalledTimes(1);
 });
