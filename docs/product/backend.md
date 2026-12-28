@@ -175,6 +175,6 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
     - Expenses: `expense_created` `{method, split, people, foreign_currency, recurring}`, `expense_edited` / `_deleted` / `_restored`, `expense_reaction_added`, `expenses_imported` `{imported, failed}`, `recurring_expense_updated` / `_deleted`, `ai_expense_drafted` `{drafts}`, `ai_expense_question`.
     - Settling: `settlement_recorded` / `_edited` / `_deleted`, `payment_reminder_sent` `{tone}`, `friend_poked`.
     - People: `tab_created` `{currency}`, `tab_joined` `{via}`, `tab_invite_sent`, `friend_request_sent`, `friend_added` `{via}`, `placeholder_added`, `placeholder_merged`.
-    - Device: `app_installed`, `notifications_enabled`, `data_exported` `{scope}`.
+    - Device: `app_installed`, `app_update_downloaded` `{seconds}`, `app_update_failed` `{seconds}` (at most one a day per device; both without `seconds` if the app was in the background or opened during the download), `notifications_enabled`, `data_exported` `{scope}`.
     - Every event also has `platform`.
 - **The API** has no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.

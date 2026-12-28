@@ -56,6 +56,21 @@ headers, `index.html` from the precache, old chunks kept on the server.
 9. After an update, a toast says "App updated to the latest version", once the app
    is on screen (`src/lib/updated-notice.ts`). It compares the build with the one
    this device last ran.
+10. An update downloads only what changed, 8 files at a time:
+    - `chunkImportMap` in `vite.config.mts` keeps a file's name when only a file it
+      imports changed. Without it, one small change renamed 124 of 141 files.
+    - The app therefore needs import maps: Safari and iOS 16.4, Chrome 111 (Tailwind
+      needs that one anyway). Older browsers get a message to update, from
+      `index.html`.
+    - `src/lib/parallel-precache.ts` replaces Workbox's one-at-a-time download.
+      Right after a deploy Cloudflare has none of the new files, and each takes
+      about a second.
+    - `src/lib/stall-timeout.ts` fails a download that has received nothing for a
+      minute, so the next check can start over.
+    - On a first visit the download starts after the page has loaded.
+    - Don't merge small files into shared chunks (`codeSplitting` groups): in tests
+      that undid most of what the import map saves.
+    - `app_update_downloaded` and `app_update_failed` in Rybbit show how it goes.
 
 ### Why this way (checked against current guidance, December 2026)
 

@@ -85,6 +85,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- The app's files find each other through an import map (chunkImportMap in
+         vite.config.mts). Without support for it nothing below runs. -->
+    <script>
+      if (!(window.HTMLScriptElement.supports && HTMLScriptElement.supports("importmap"))) {
+        document.getElementById("root").innerHTML =
+          '<div style="padding: 30vh 2rem 0; text-align: center; font-family: system-ui, sans-serif; color: #fff">' +
+          '<h1 style="font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem">Update your browser to use Tab</h1>' +
+          '<p style="font-size: 0.9375rem; margin: 0">Tab needs iOS 16.4 or newer on iPhone and iPad, or a recent version of your browser.</p>' +
+          "</div>";
+        document.documentElement.style.background = "#08090a";
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
