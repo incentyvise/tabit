@@ -21,7 +21,6 @@ export const light = {
 
 /** The same in both. */
 export const brand = {
-  dot: "#5070ff",
   primary: "#5e6ad2",
   "primary-foreground": "#ffffff",
 } as const;
@@ -30,6 +29,7 @@ export const brand = {
 export const radius = {
   card: 32,
   panel: 24,
+  logo: 16,
 } as const;
 
 export const fontFamily =

@@ -2,7 +2,7 @@ import { renderCodeEmail, type CodeEmailProps } from "emails";
 import { createTransport, type Transporter } from "nodemailer";
 import { SequenzyClient } from "sequenzy";
 import { log } from "otel";
-import { envValue } from "shared";
+import { envValue, getAppUrl } from "shared";
 
 export type Email = {
   to: string;
@@ -71,14 +71,11 @@ const PURPOSES: Record<string, CodeEmailProps["purpose"]> = {
 };
 
 /** Null for a kind of code Tab doesn't use, such as a password reset. */
-export async function codeEmail(
-  { email, otp, type }: CodeRequest,
-  appName: string,
-): Promise<Email | null> {
+export async function codeEmail({ email, otp, type }: CodeRequest): Promise<Email | null> {
   const purpose = PURPOSES[type];
   if (!purpose) return null;
   const rendered = await renderCodeEmail({
-    appName,
+    logoUrl: `${getAppUrl()}/icon-192x192.png`,
     code: otp,
     purpose,
     expiresInMinutes: CODE_EXPIRES_IN_MINUTES,
@@ -106,7 +103,7 @@ export function createCodeSender(send: Send | null) {
   return async (request: CodeRequest): Promise<void> => {
     if (!send) return printCode(request);
     try {
-      const email = await codeEmail(request, envValue("APP_NAME") ?? "Tab");
+      const email = await codeEmail(request);
       if (!email) {
         log("warn", "No email for this kind of code", { authType: request.type });
         return;

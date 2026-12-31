@@ -69,7 +69,7 @@ One commit per step, so each can be reviewed alone.
 
 - Remove every `tabit.in` default. `BETTER_AUTH_COOKIE_DOMAIN`, `LEGACY_API_URL` and `ADMIN_URL` default to empty.
 - Default `VITE_PWA_URL` to `PUBLIC_URL`. tabit.in gets this value from Doppler at build time.
-- Pass through `MCP_ENABLED`, `MCP_RATE_LIMIT_PER_MIN`, `API_RATE_LIMIT_PER_MIN`, `LOG_LEVEL`, `APP_NAME`, `VAPID_SUBJECT` and the email settings.
+- Pass through `MCP_ENABLED`, `MCP_RATE_LIMIT_PER_MIN`, `API_RATE_LIMIT_PER_MIN`, `LOG_LEVEL`, `VAPID_SUBJECT` and the email settings.
 - Keep the old `NEXT_PUBLIC_*` fallbacks, so existing `.env` files still work.
 
 ### 4. Email

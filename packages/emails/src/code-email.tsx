@@ -3,7 +3,8 @@ import { Layout } from "./layout.js";
 import { brand, light, radius } from "./theme.js";
 
 export type CodeEmailProps = {
-  appName: string;
+  /** An absolute URL to a PNG: mail apps don't show SVGs. */
+  logoUrl: string;
   code: string;
   purpose: "sign-in" | "confirm-email-change" | "verify-new-email";
   expiresInMinutes: number;
@@ -11,35 +12,37 @@ export type CodeEmailProps = {
 
 const COPY = {
   "sign-in": {
-    title: (app: string) => `Sign in to ${app}`,
+    title: "Sign in to Tab",
     heading: "Your sign-in code",
-    intro: (app: string) => `Enter this code to sign in to ${app}.`,
+    intro: "Enter this code to sign in to Tab.",
     ignore: "Didn't ask for this? You can ignore this email. Don't share the code with anyone.",
   },
   "confirm-email-change": {
-    title: (app: string) => `Change your email for ${app}`,
+    title: "Change your email for Tab",
     heading: "Confirm it's you",
-    intro: (app: string) =>
-      `Enter this code to change the email of your ${app} account. We'll then send a code to the new address.`,
+    intro: "Enter this code to change the email of your Tab account. We'll then send a code to the new address.",
     ignore:
       "Didn't ask for this? Don't share the code with anyone. Your email stays the same without it.",
   },
   "verify-new-email": {
-    title: (app: string) => `Verify your new email for ${app}`,
+    title: "Verify your new email for Tab",
     heading: "Verify your new email",
-    intro: (app: string) => `Enter this code to use this address for your ${app} account.`,
+    intro: "Enter this code to use this address for your Tab account.",
     ignore: "Didn't ask for this? You can ignore this email. Don't share the code with anyone.",
   },
 };
 
-export function codeEmailCopy({ appName, code, purpose, expiresInMinutes }: CodeEmailProps) {
+export function codeEmailCopy({
+  code,
+  purpose,
+  expiresInMinutes,
+}: Omit<CodeEmailProps, "logoUrl">) {
   const copy = COPY[purpose];
-  const title = copy.title(appName);
   return {
-    subject: `${title}: ${code}`,
-    title,
+    subject: `${copy.title}: ${code}`,
+    title: copy.title,
     heading: copy.heading,
-    intro: copy.intro(appName),
+    intro: copy.intro,
     expiry: `This code expires in ${expiresInMinutes} minutes.`,
     ignore: copy.ignore,
   };
@@ -49,11 +52,7 @@ export function CodeEmail(props: CodeEmailProps) {
   const copy = codeEmailCopy(props);
   const soft = { margin: 0, color: light.soft, fontSize: 16, lineHeight: "24px" };
   return (
-    <Layout
-      appName={props.appName}
-      title={copy.title}
-      preview={copy.expiry}
-    >
+    <Layout logoUrl={props.logoUrl} title={copy.title} preview={copy.expiry}>
       <Heading
         as="h1"
         className="strong"
