@@ -95,13 +95,31 @@ export const getSettlementAuditLog = settlement.getAuditLog;
 
 export const getActivityForUser = activity.getForUser;
 
-export { admin } from "./admin.js";
+export { admin } from "./admin/index.js";
 export type {
+  AdminActionRow,
+  AdminAiCall,
+  AdminAppListItem,
   AdminAuditRow,
-  AdminUserListItem,
-  AdminTabListItem,
+  AdminBalance,
   AdminExpenseListItem,
-} from "./admin.js";
+  AdminInviteRow,
+  AdminRecurringRule,
+  AdminSearchHit,
+  AdminSettlementListItem,
+  AdminTabListItem,
+  AdminUserListItem,
+  AdminWebhookListItem,
+  AiOutcome,
+  CheckFinding,
+  CheckResult,
+  Paged,
+  PeriodValue,
+  SortDir,
+  UserFilter,
+  VolumeRow,
+  WebhookState,
+} from "./admin/index.js";
 
 export { oauthApp } from "./oauth-app.js";
 export type { ConnectedApp, OAuthClientInfo } from "./oauth-app.js";

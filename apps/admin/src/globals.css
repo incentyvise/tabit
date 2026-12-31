@@ -21,17 +21,35 @@
   --popover-foreground: #222326;
   --primary: #5e6ad2;
   --primary-foreground: #ffffff;
+  --primary-label: #e6e8ff;
   --secondary: #e8ebf8;
   --secondary-foreground: #3d4a9e;
   --muted: #e8e9ec;
-  --muted-foreground: #8a8f98;
+  --muted-foreground: #646973;
   --accent: #e8e9ec;
   --accent-foreground: #222326;
   --destructive: #eb5757;
   --positive: #3a9a6a;
   --negative: #e67e22;
   --warning: #d97706;
-  --border: #d1d3d8;
+  --soft: #4a4f5a;
+  --quiet: #e6e8f3;
+  --quiet-foreground: #353b63;
+  --sheet: #ffffff;
+  --field: #ffffff;
+  --field-border: #c6c9d1;
+  --link: #4752bd;
+  --positive-text: #24724c;
+  --positive-strong: #2f8259;
+  --positive-panel: #dff2e8;
+  --positive-label: #1f6241;
+  --negative-text: #a85408;
+  --negative-panel: #fdeedd;
+  --negative-label: #87430a;
+  --danger-strong: #c23d3d;
+  --danger-panel: #fce5e5;
+  --danger-text: #b52f2f;
+  --border: #e0e2e7;
   --border-subtle: rgba(34, 35, 38, 0.12);
   --input: #d1d3d8;
   --input-bg: transparent;
@@ -52,6 +70,15 @@
   --sidebar-ring: #5e6ad2;
 }
 
+/* A table row whose main link covers the whole row. */
+@utility row-link {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--border);
@@ -66,5 +93,8 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }

@@ -11,12 +11,13 @@ These scripts set up everything without Doppler or a `.env`. Needs Homebrew `pos
 ```bash
 S=.claude/skills/run-local/scripts
 $S/start.sh          # database :55432, migrations, API :3001, PWA :3003
+$S/start.sh --admin  # the same, plus the admin console :3004/admin/ (sign in as admin@example.test)
 $S/seed.sh           # a year of data for alex@example.test (adds only what is missing)
 $S/stop.sh           # always run when done; the database keeps running
 $S/db.sh             # only the database: starts it, migrates, prints DATABASE_URL
 ```
 
-Logs live in `$TMPDIR/tabit-local` (`api.log`, `pwa.log`).
+Logs live in `$TMPDIR/tabit-local` (`api.log`, `pwa.log`, `admin.log`).
 
 ## The dev database
 

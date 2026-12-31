@@ -5,7 +5,7 @@ import { emailOTP, admin, jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import {
   db,
   user,
@@ -32,6 +32,7 @@ import {
 export * from "./mcp-config.js";
 export { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { sendSignInCode } from "./email.js";
+import { ADMIN_REASON_HEADER, describeAdminCall, recordAdminCall } from "./admin-log.js";
 
 /** Emails allowed to hold the admin role (ADMIN_EMAILS, comma-separated). */
 export function getAdminEmails(): Set<string> {
@@ -115,7 +116,19 @@ export const auth = betterAuth({
     // Better Auth admin endpoints (ban, impersonate, revoke) require an allowlisted admin,
     // not just role=admin on the user row.
     before: createAuthMiddleware(async (ctx) => {
-      if (!ctx.path.startsWith("/admin/") || ctx.path === "/admin/stop-impersonating") {
+      if (!ctx.path.startsWith("/admin/")) return;
+      if (ctx.path === "/admin/stop-impersonating") {
+        // Logged here: afterwards the impersonated session is gone.
+        const current = await getSessionFromCtx(ctx);
+        const adminId = (current?.session as { impersonatedBy?: string | null } | undefined)?.impersonatedBy;
+        if (current && adminId) {
+          await recordAdminCall({
+            adminUserId: adminId,
+            action: "stop_impersonating",
+            targetId: current.user.id,
+            details: null,
+          });
+        }
         return;
       }
       const session = await getSessionFromCtx(ctx);
@@ -129,6 +142,16 @@ export const auth = betterAuth({
       ) {
         throw new APIError("FORBIDDEN", { message: "Admin access required" });
       }
+    }),
+    // Keeps a record of what admins do through these endpoints. Calls from our own
+    // server code have no request; those callers write their own entry.
+    after: createAuthMiddleware(async (ctx) => {
+      if (!ctx.path.startsWith("/admin/") || ctx.path === "/admin/stop-impersonating" || !ctx.request) return;
+      const call = describeAdminCall(ctx.path, ctx.body, ctx.headers?.get(ADMIN_REASON_HEADER));
+      if (!call || isAPIError(ctx.context.returned)) return;
+      const session = await getSessionFromCtx(ctx);
+      if (!session) return;
+      await recordAdminCall({ adminUserId: session.user.id, adminEmail: session.user.email, ...call });
     }),
   },
   emailAndPassword: {
