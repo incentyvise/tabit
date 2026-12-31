@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Body, Container, Head, Html, Preview, Section, Text } from "react-email";
-import { brand, dark, fontFamily, light, radius } from "./theme.js";
+import { Body, Container, Head, Html, Img, Preview, Section } from "react-email";
+import { dark, fontFamily, light, radius } from "./theme.js";
 
 /** Inline styles are the light theme; mail apps that support it switch to this. */
 const darkStyles = `
@@ -16,16 +16,17 @@ const darkStyles = `
 `;
 
 /**
- * The frame every email shares. The logo is text, not an image: it shows with
- * images blocked, and a self-hosted server gets its own APP_NAME.
+ * The frame every email shares. The logo is the app icon because it has its own
+ * background: Gmail's dark mode recolours the page but not images, so a
+ * transparent logo could disappear. With images blocked, the alt text shows.
  */
 export function Layout({
-  appName,
+  logoUrl,
   title,
   preview,
   children,
 }: {
-  appName: string;
+  logoUrl: string;
   title: string;
   preview: string;
   children: ReactNode;
@@ -43,21 +44,21 @@ export function Layout({
         <Preview useTitleTag={false}>{preview}</Preview>
         <Section className="page" style={{ backgroundColor: light.background }}>
           <Container style={{ maxWidth: 480, padding: "40px 16px" }}>
-            <Text
+            <Img
               className="strong"
+              src={logoUrl}
+              alt="Tab"
+              width={64}
+              height={64}
               style={{
                 margin: "0 0 20px",
-                padding: "0 8px",
+                borderRadius: radius.logo,
                 color: light.foreground,
                 fontSize: 30,
-                lineHeight: "36px",
+                lineHeight: "64px",
                 fontWeight: 800,
-                letterSpacing: "-0.04em",
               }}
-            >
-              {appName}
-              <span style={{ color: brand.dot }}>.</span>
-            </Text>
+            />
             <Section
               className="card"
               style={{ backgroundColor: light.card, borderRadius: radius.card, padding: "32px 28px" }}

@@ -15,7 +15,7 @@ vi.mock("sequenzy", () => ({
 }));
 vi.mock("otel", () => ({ log: mocks.log }));
 
-import { codeEmail, createCodeSender, createEmailSender } from "./email.js";
+import { createCodeSender, createEmailSender } from "./email.js";
 
 const request = { email: "alex@example.com", otp: "123456", type: "sign-in" };
 const email = {
@@ -29,7 +29,7 @@ beforeEach(() => {
   mocks.sendMail.mockResolvedValue(undefined);
   for (const name of [
     "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_REQUIRE_TLS", "SMTP_USER", "SMTP_PASSWORD",
-    "EMAIL_FROM", "SEQUENZY_API_KEY", "APP_NAME", "NODE_ENV",
+    "EMAIL_FROM", "SEQUENZY_API_KEY", "NODE_ENV",
   ]) vi.stubEnv(name, "");
   print = vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -128,14 +128,6 @@ describe("createCodeSender", () => {
     vi.stubEnv("NODE_ENV", "development");
     await createCodeSender(async () => { throw new Error("refused"); })(request);
     expect(print).toHaveBeenCalledOnce();
-  });
-
-  it("names the app from APP_NAME", async () => {
-    vi.stubEnv("APP_NAME", "House Tab");
-    const send = vi.fn().mockResolvedValue(undefined);
-    await createCodeSender(send)(request);
-    expect(send).toHaveBeenCalledWith(await codeEmail(request, "House Tab"));
-    expect(send.mock.calls[0]![0].subject).toBe("Sign in to House Tab: 123456");
   });
 
   it.each([

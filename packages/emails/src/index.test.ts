@@ -4,7 +4,7 @@ import { renderCodeEmail } from "./index.js";
 import { brand, dark, light } from "./theme.js";
 
 const props = {
-  appName: "Tab",
+  logoUrl: "https://tab.example.com/icon-192x192.png",
   code: "123456",
   purpose: "sign-in",
   expiresInMinutes: 5,
@@ -43,10 +43,12 @@ describe("renderCodeEmail", () => {
     expect(email.html).not.toContain("sign-in");
   });
 
-  it("escapes the app name and loads nothing from elsewhere", async () => {
-    const { html } = await renderCodeEmail({ ...props, appName: "A <b>& B" });
-    expect(html).toContain("A &lt;b&gt;&amp; B");
-    expect(html).not.toMatch(/<img|<link|url\(/);
+  it("loads nothing but the logo", async () => {
+    const { html } = await renderCodeEmail(props);
+    expect(html.match(/<img[^>]*>/g)).toEqual([
+      expect.stringMatching(/alt="Tab".*src="https:\/\/tab\.example\.com\/icon-192x192\.png"/),
+    ]);
+    expect(html).not.toMatch(/<link|url\(/);
   });
 });
 
