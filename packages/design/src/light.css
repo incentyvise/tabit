@@ -1,6 +1,6 @@
 /*
  * The light palette. Import after tokens.css. It applies unless the page has the
- * `dark` class. Only the admin uses it.
+ * `dark` class. The admin uses it, and emails repeat a few of its colours.
  */
 :root:not(.dark) {
   color-scheme: light;

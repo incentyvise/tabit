@@ -331,6 +331,7 @@ Turborepo monorepo:
 | `packages/rpc` | oRPC router and procedures |
 | `packages/mcp` | MCP server tools |
 | `packages/auth` | Better Auth setup |
+| `packages/emails` | Email templates (React Email) |
 | `packages/models` | Shared types and Zod schemas |
 | `packages/queue` | BullMQ queues on Postgres, rate limits, realtime `LISTEN`/`NOTIFY` |
 | `packages/otel` | OpenTelemetry logging and tracing |
