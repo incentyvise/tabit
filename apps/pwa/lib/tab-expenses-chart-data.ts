@@ -38,7 +38,6 @@ type MemberUser = {
   id?: string;
   name?: string | null;
   username?: string | null;
-  email?: string | null;
 };
 
 function sanitizePayerKey(raw: string): string {
@@ -53,7 +52,6 @@ type ChartExpense = {
   expenseDate: Date | string;
   paidBy?: {
     id: string;
-    email?: string;
     name?: string | null;
     username?: string | null;
   };

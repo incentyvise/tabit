@@ -25,22 +25,23 @@ export type TabParticipantRow = {
   mergedAt: Date | null;
 };
 
+/** Shown to everyone in the tab, so never the email address. */
+function memberDisplayName(
+  u: { name: string | null; username: string | null } | undefined,
+): string {
+  return u?.name?.trim() || (u?.username ? `@${u.username}` : "Member");
+}
+
 async function getMemberDisplayName(
   client: typeof db,
   userId: string,
 ): Promise<string> {
   const [u] = await client
-    .select({ name: user.name, email: user.email, username: user.username })
+    .select({ name: user.name, username: user.username })
     .from(user)
     .where(eq(user.id, userId))
     .limit(1);
-  if (!u) return "Member";
-  return (
-    u.name?.trim() ||
-    (u.username ? `@${u.username}` : null) ||
-    u.email ||
-    "Member"
-  );
+  return memberDisplayName(u);
 }
 
 /** Ensure each tab_member has a tab_participant row (kind=member). */
@@ -437,15 +438,11 @@ export async function mergePlaceholderIntoMember(input: {
     const placeholderDisplayName = ph.displayName;
 
     const [targetUserRow] = await tx
-      .select({ name: user.name, email: user.email, username: user.username })
+      .select({ name: user.name, username: user.username })
       .from(user)
       .where(eq(user.id, input.targetUserId))
       .limit(1);
-    const targetDisplayName =
-      targetUserRow?.name?.trim() ||
-      (targetUserRow?.username ? `@${targetUserRow.username}` : null) ||
-      targetUserRow?.email ||
-      "Member";
+    const targetDisplayName = memberDisplayName(targetUserRow);
 
     const placeholderSplitExpenses = await tx
       .select({

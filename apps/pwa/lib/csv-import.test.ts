@@ -55,8 +55,8 @@ describe("getMemberColumnDisplayName", () => {
 describe("autoMatchMemberColumns", () => {
   test("matches columns to members by name", () => {
     const members = [
-      { userId: "u1", user: { name: "Alice", username: "alice", email: "a@x.com" } },
-      { userId: "u2", user: { name: "Bob", username: "bob", email: "b@x.com" } },
+      { userId: "u1", user: { name: "Alice", username: "alice" } },
+      { userId: "u2", user: { name: "Bob", username: "bob" } },
     ];
     const result = autoMatchMemberColumns(
       ["Alice", "Bob"],

@@ -62,7 +62,7 @@ export function useTab(tabId: string) {
     ): { name: string; person: Person } => {
       const found = findPerson(user.id);
       if (found) return found;
-      const name = getDisplayName(user, userId) || "Someone";
+      const name = getDisplayName(user, userId);
       return { name, person: { id: user.id, name, placeholder: !mentionedId } };
     },
     [findPerson, userId],
