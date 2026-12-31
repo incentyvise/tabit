@@ -1,5 +1,6 @@
 import { picture as pictureData } from "data";
 import { log } from "otel";
+import { publishRealtime } from "queue";
 import { ok, err, type Result } from "./types.js";
 
 /** The app sends a square JPEG of at most 512 px that it resized itself, usually under 100 KB. */
@@ -22,6 +23,15 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
   return null;
 }
 
+/** Shows the change right away in every open app. The picture is saved by now, so this never fails the request. */
+async function announce(userId: string): Promise<void> {
+  try {
+    await publishRealtime(await pictureData.getViewerIds(userId), { type: "picture_changed", userId });
+  } catch (error) {
+    log("warn", "Couldn't announce a new profile picture", { userId, error: String(error) });
+  }
+}
+
 export const pictureService = {
   getIds: (userIds: string[]) => pictureData.getIds(userIds),
 
@@ -37,12 +47,14 @@ export const pictureService = {
     }
     const id = await pictureData.set(userId, bytes);
     log("info", `Profile picture updated ${userId}`, { event: "user.picture.updated", userId });
+    await announce(userId);
     return ok(id);
   },
 
   remove: async (userId: string): Promise<Result<void>> => {
     await pictureData.remove(userId);
     log("info", `Profile picture removed ${userId}`, { event: "user.picture.removed", userId });
+    await announce(userId);
     return ok(undefined);
   },
 };
