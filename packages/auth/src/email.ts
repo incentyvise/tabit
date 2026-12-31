@@ -111,4 +111,9 @@ export function createCodeSender(send: Send | null) {
   };
 }
 
-export const sendSignInCode = createCodeSender(createEmailSender());
+const sender = createEmailSender();
+
+/** False when codes only go to the server's log. */
+export const sendsEmail = sender !== null;
+
+export const sendSignInCode = createCodeSender(sender);

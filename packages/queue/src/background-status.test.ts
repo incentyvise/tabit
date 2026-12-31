@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getBackgroundMode, getBackgroundStatus, setBackgroundStatusProvider } from "./background-status.js";
+import {
+  getBackgroundMode,
+  getBackgroundStatus,
+  runBackgroundJob,
+  setBackgroundJobRunner,
+  setBackgroundStatusProvider,
+} from "./background-status.js";
 
 const original = process.env.BACKGROUND_JOBS;
 
@@ -7,6 +13,7 @@ afterEach(() => {
   if (original === undefined) delete process.env.BACKGROUND_JOBS;
   else process.env.BACKGROUND_JOBS = original;
   setBackgroundStatusProvider(null);
+  setBackgroundJobRunner(null);
 });
 
 describe("getBackgroundMode", () => {
@@ -38,5 +45,20 @@ describe("getBackgroundStatus", () => {
   it("returns the registered provider's status", () => {
     setBackgroundStatusProvider(() => ({ mode: "queues", ok: true, workers: [{ name: "n", running: true }], jobs: [] }));
     expect(getBackgroundStatus().workers).toEqual([{ name: "n", running: true }]);
+  });
+});
+
+describe("runBackgroundJob", () => {
+  it("says so when this process runs no scheduled jobs", async () => {
+    expect(await runBackgroundJob("fx-warm")).toBe("unavailable");
+  });
+
+  it("passes on the result, and the failure", async () => {
+    setBackgroundJobRunner(async (name) => {
+      if (name === "broken") throw new Error("no rates");
+      return "busy";
+    });
+    expect(await runBackgroundJob("fx-warm")).toBe("busy");
+    await expect(runBackgroundJob("broken")).rejects.toThrow("no rates");
   });
 });

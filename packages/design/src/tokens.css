@@ -1,6 +1,6 @@
 /*
  * The palette and corner radius. Dark is the default and the only theme in the
- * app and on the website; the admin overrides some of it for its light theme.
+ * app and on the website; the admin adds light.css for its light theme.
  */
 :root {
   color-scheme: dark;

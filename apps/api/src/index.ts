@@ -57,6 +57,7 @@ const appCors = cors({
     "Accept",
     "Origin",
     "X-Requested-With",
+    "X-Admin-Reason",
   ],
   // Export downloads name their file here.
   exposeHeaders: ["Content-Disposition"],
