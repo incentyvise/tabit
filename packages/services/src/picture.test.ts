@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { picture as pictureData } from "data";
+import { publishRealtime } from "queue";
 import { jpegSize, pictureService } from "./picture.js";
 
 /** Just the headers: an APP0 block, then the frame header with the size. */
@@ -43,5 +44,29 @@ describe("pictureService.set", () => {
   ])("refuses a file: %s", async (_, file) => {
     expect(await pictureService.set("u1", file)).toMatchObject({ success: false, status: 400 });
     expect(pictureData.set).not.toHaveBeenCalled();
+  });
+});
+
+describe("announcing a change", () => {
+  const change = { type: "picture_changed", userId: "u1" };
+
+  beforeEach(() => {
+    vi.mocked(pictureData.set).mockReset().mockResolvedValue("pic1");
+    vi.mocked(pictureData.getViewerIds).mockReset().mockResolvedValue(["u1", "u2"]);
+    vi.mocked(publishRealtime).mockReset().mockResolvedValue(undefined);
+  });
+
+  test("tells everyone who may see it about a new or removed picture", async () => {
+    await pictureService.set("u1", new Blob([jpeg(320, 320)]));
+    await pictureService.remove("u1");
+    expect(vi.mocked(publishRealtime).mock.calls).toEqual([
+      [["u1", "u2"], change],
+      [["u1", "u2"], change],
+    ]);
+  });
+
+  test("still saves when the announcement fails", async () => {
+    vi.mocked(publishRealtime).mockRejectedValue(new Error("down"));
+    expect(await pictureService.set("u1", new Blob([jpeg(320, 320)]))).toEqual({ success: true, data: "pic1" });
   });
 });
