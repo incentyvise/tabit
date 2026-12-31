@@ -27,6 +27,8 @@ export type SyncUserRow = {
   lastActiveOn: string | null;
   /** Null for someone never synced. */
   profileHash: string | null;
+  /** The address last sent. Null when unknown. */
+  sentEmail: string | null;
   eventsThrough: SyncCutoff | null;
 };
 
@@ -59,6 +61,7 @@ export const sequenzySync = {
              coalesce(e."count", 0) AS "expensesAdded",
              s."lastActiveOn",
              y."profileHash",
+             y."email" AS "sentEmail",
              y."eventsThrough"::text AS "eventsThrough"
         FROM "user" u
         LEFT JOIN "sequenzy_sync" y ON y."userId" = u."id"
@@ -130,11 +133,11 @@ export const sequenzySync = {
     return result.map((r) => ({ id: `${r.name}:${r.key}`, name: r.name, at: utc(r.at) }));
   },
 
-  saveProfile: async (userId: string, profileHash: string): Promise<void> => {
+  saveProfile: async (userId: string, profileHash: string, email: string): Promise<void> => {
     await db
       .insert(table)
-      .values({ userId, profileHash })
-      .onConflictDoUpdate({ target: table.userId, set: { profileHash, updatedAt: sql`now()` } });
+      .values({ userId, profileHash, email })
+      .onConflictDoUpdate({ target: table.userId, set: { profileHash, email, updatedAt: sql`now()` } });
   },
 
   saveEventsThrough: async (userId: string, cutoff: SyncCutoff): Promise<void> => {

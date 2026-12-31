@@ -138,6 +138,15 @@ describe("createCodeSender", () => {
     expect(send.mock.calls[0]![0].subject).toBe("Sign in to House Tab: 123456");
   });
 
+  it.each([
+    ["email-verification", "Change your email for Tab: 123456"],
+    ["change-email", "Verify your new email for Tab: 123456"],
+  ])("sends a %s code", async (type, subject) => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    await createCodeSender(send)({ ...request, type });
+    expect(send.mock.calls[0]![0].subject).toBe(subject);
+  });
+
   it("sends nothing for a password reset, which Tab doesn't have", async () => {
     const send = vi.fn();
     await createCodeSender(send)({ ...request, type: "forget-password" });

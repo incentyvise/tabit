@@ -9,6 +9,7 @@ A running list of features in the app.
 - Release mismatch banner: When a new version is available, a banner appears with changelog and Update button
 - Blog (MDX file-based, routes /blog and /blog/[slug])
 - Onboarding: welcome screen, one email-code form for sign-up and sign-in, invite previews before signing up, profile with detected currency and timezone, guided first tab, install and notification steps per device, and a getting-started checklist
+- Change your email: confirmed with a code from the current address and one from the new address
 - Self-hosting: one container, three required settings, sign-in codes by SMTP or Sequenzy (or printed in the log)
 - Optional Rybbit analytics in the app (signed-in people are identified by email, with profile and usage traits and product events; no invite tokens, ids, expense details or amounts sent)
 

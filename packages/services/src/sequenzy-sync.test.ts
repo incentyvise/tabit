@@ -37,6 +37,7 @@ const alex = {
   expensesAdded: 3,
   lastActiveOn: "2026-12-30",
   profileHash: null as string | null,
+  sentEmail: null as string | null,
   eventsThrough: null as string | null,
 };
 
@@ -98,7 +99,7 @@ describe("never causing an email", () => {
     client.update.mockResolvedValue({});
     expect(await run()).toMatchObject({ created: 0, updated: 1 });
     expect(client.create).not.toHaveBeenCalled();
-    store.listUsers.mockResolvedValue([{ ...alex, profileHash: "old" }]);
+    store.listUsers.mockResolvedValue([{ ...alex, profileHash: "old", sentEmail: alex.email }]);
     await run();
     for (const call of [client.update.mock.calls[0]![0], client.updateByExternalId.mock.calls[0]![0]]) {
       expect(call).toMatchObject({ customAttributesStrategy: "merge" });
@@ -109,7 +110,7 @@ describe("never causing an email", () => {
   });
 
   it("never brings back a contact deleted in Sequenzy", async () => {
-    store.listUsers.mockResolvedValue([{ ...alex, profileHash: "old" }]);
+    store.listUsers.mockResolvedValue([{ ...alex, profileHash: "old", sentEmail: alex.email }]);
     client.updateByExternalId.mockRejectedValue(failure(404));
     expect(await run()).toMatchObject({ removed: 1, failed: 0 });
     expect(store.markRemoved).toHaveBeenCalledWith("user-1");
@@ -126,6 +127,19 @@ describe("syncToSequenzy", () => {
     store.listUsers.mockResolvedValue([{ ...alex, profileHash: hash, eventsThrough: CUTOFF }]);
     expect(await run()).toEqual({ created: 0, updated: 0, events: 0, removed: 0, failed: 0 });
     for (const call of Object.values(client)) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("sends a new address only after the person changed theirs", async () => {
+    await run();
+    const hash = store.saveProfile.mock.calls[0]![1];
+    store.listUsers.mockResolvedValue([
+      { ...alex, email: "new@example.com", sentEmail: "alex@example.com", profileHash: hash },
+    ]);
+    expect(await run()).toMatchObject({ updated: 1 });
+    expect(client.updateByExternalId).toHaveBeenCalledWith(
+      expect.objectContaining({ externalId: "user-1", email: "new@example.com" }),
+    );
+    expect(store.saveProfile).toHaveBeenLastCalledWith("user-1", hash, "new@example.com");
   });
 
   it("splits events into batches of 25, and keeps its place if one is refused", async () => {

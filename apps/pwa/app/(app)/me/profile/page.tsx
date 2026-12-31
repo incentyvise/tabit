@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { formSubmitError, zodFieldErrors } from "@/lib/form-zod";
-import { useGoBack } from "@/lib/navigation";
+import { Link, useGoBack } from "@/lib/navigation";
 import { useUsernameCheck } from "@/lib/use-username-check";
 
 type ProfileUser = {
@@ -117,10 +117,19 @@ function EditProfile({ user }: { user: ProfileUser }) {
             />
           )}
         </form.Field>
-        <div className="px-1">
-          <p className="text-sm text-soft">Email</p>
-          <p className="break-all pt-1">{user.email}</p>
-          <p className="pt-1 text-sm text-muted-foreground">Can’t be changed. Only you see it.</p>
+        <div className="flex items-center gap-3 px-1">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-soft">Email</p>
+            <p className="break-all pt-1">{user.email}</p>
+            <p className="pt-1 text-sm text-muted-foreground">
+              You sign in with it. Other people in your tabs don’t see it.
+            </p>
+          </div>
+          <Button asChild variant="quiet" size="sm">
+            <Link to="/me/email" aria-label="Change email">
+              Change
+            </Link>
+          </Button>
         </div>
         {submitError && (
           <p role="alert" className="px-1 text-danger-text">

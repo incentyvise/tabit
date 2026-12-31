@@ -34,10 +34,12 @@ describe("renderCodeEmail", () => {
     for (const tag of lightOnes) expect(tag).toMatch(/class="(page|card)"/);
   });
 
-  it("says what a verification code is for", async () => {
-    const email = await renderCodeEmail({ ...props, purpose: "email-verification" });
-    expect(email.subject).toBe("Verify your email for Tab: 123456");
-    expect(email.html).toContain("Verify your email");
+  it.each([
+    ["confirm-email-change", "Change your email for Tab: 123456"],
+    ["verify-new-email", "Verify your new email for Tab: 123456"],
+  ] as const)("says what a %s code is for", async (purpose, subject) => {
+    const email = await renderCodeEmail({ ...props, purpose });
+    expect(email.subject).toBe(subject);
     expect(email.html).not.toContain("sign-in");
   });
 

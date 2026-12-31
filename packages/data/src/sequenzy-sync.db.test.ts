@@ -108,10 +108,10 @@ d("sequenzySync", () => {
   });
 
   test("remembers what was sent, and drops removed contacts", async () => {
-    await data.sequenzySync.saveProfile(me, "hash-1");
+    await data.sequenzySync.saveProfile(me, "hash-1", "old@secret.local");
     await data.sequenzySync.saveEventsThrough(me, CUTOFF);
-    await data.sequenzySync.saveProfile(me, "hash-2");
-    expect(await find(me)).toMatchObject({ profileHash: "hash-2", eventsThrough: CUTOFF });
+    await data.sequenzySync.saveProfile(me, "hash-2", "new@secret.local");
+    expect(await find(me)).toMatchObject({ profileHash: "hash-2", sentEmail: "new@secret.local", eventsThrough: CUTOFF });
     await data.sequenzySync.markRemoved(me);
     expect(await find(me)).toBeUndefined();
   });

@@ -194,6 +194,9 @@ export const auth = betterAuth({
     emailOTP({
       sendVerificationOTP: sendSignInCode,
       expiresIn: 60 * CODE_EXPIRES_IN_MINUTES,
+      // The email is the only way to sign in, so a borrowed phone or stolen session
+      // must not be enough to change it: the current address confirms first.
+      changeEmail: { enabled: true, verifyCurrentEmail: true },
     }),
     // OAuth 2.1 authorization server for MCP clients (Claude, ChatGPT, Cursor…).
     // Login and consent screens live in the PWA; the session cookie is shared

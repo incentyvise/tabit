@@ -14,8 +14,9 @@ import { envValue } from "shared";
  * - contacts are created outside sequences, lists and double opt-in
  * - it only touches people and events older than `MIN_AGE_HOURS`. Sequenzy files
  *   anything over an hour old as history, which starts nothing
- * - it never sends a status, or an email address for a contact that exists: a
- *   new address makes a bounced contact active again
+ * - it never sends a status, and sends an existing contact's email address only
+ *   after the person changed it in Tab: a new address makes a bounced contact
+ *   active again
  * - it never brings back a contact that was deleted there
  */
 const MIN_AGE_HOURS = 2;
@@ -135,17 +136,19 @@ export async function syncToSequenzy(client: Client): Promise<SequenzySyncResult
     try {
       const profile = toProfile(user);
       const hash = createHash("sha256").update(JSON.stringify(profile)).digest("hex");
+      const newEmail = user.sentEmail && user.sentEmail !== user.email ? user.email : null;
       if (!user.profileHash) {
         const created = await addContact(client, user, profile);
-        await store.saveProfile(user.id, hash);
+        await store.saveProfile(user.id, hash, user.email);
         result[created ? "created" : "updated"]++;
-      } else if (user.profileHash !== hash) {
+      } else if (user.profileHash !== hash || newEmail) {
         await client.updateByExternalId({
           externalId: user.id,
           ...profile,
+          ...(newEmail && { email: newEmail }),
           customAttributesStrategy: "merge",
         });
-        await store.saveProfile(user.id, hash);
+        await store.saveProfile(user.id, hash, user.email);
         result.updated++;
       }
       result.events += await syncEvents(client, user, cutoff);

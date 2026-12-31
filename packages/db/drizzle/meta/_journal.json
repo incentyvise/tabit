@@ -253,6 +253,13 @@
       "when": 1798729320619,
       "tag": "0035_remove_emails_from_names",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798749702042,
+      "tag": "0036_sequenzy_sync_email",
+      "breakpoints": true
     }
   ]
 }
