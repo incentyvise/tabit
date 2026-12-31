@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Keyboard, LogOut, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { ExternalLink, Github, Keyboard, LogOut, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { authCall, authClient } from "@/lib/auth-client";
 import { orpc } from "@/lib/orpc";
-import { adminBase, pwaUrl } from "@/lib/config";
+import { adminBase, pwaUrl, sourceUrl } from "@/lib/config";
 import { useToggleTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { CommandMenu } from "@/components/command-menu";
@@ -179,6 +179,11 @@ function SidebarFooter({ email, onHelp }: { email: string; onHelp: () => void })
         <Button asChild variant="ghost" size="icon">
           <a href={pwaUrl} target="_blank" rel="noreferrer" aria-label="Open the app" title="Open the app">
             <ExternalLink />
+          </a>
+        </Button>
+        <Button asChild variant="ghost" size="icon">
+          <a href={sourceUrl} target="_blank" rel="noreferrer" aria-label="Source code" title="Source code">
+            <Github />
           </a>
         </Button>
         <Button variant="ghost" size="icon" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={onHelp}>

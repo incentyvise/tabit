@@ -5,6 +5,7 @@ import { authClient } from "@/lib/auth-client";
 import { Logo } from "@/components/logo";
 import { FullScreen } from "@/components/messages";
 import { Button } from "@/components/ui/button";
+import { sourceUrl } from "@/lib/config";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -161,6 +162,14 @@ function LoginPage() {
           )}
         </form>
       </Card>
+      <a
+        href={sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[13px] text-muted-foreground hover:text-foreground hover:underline"
+      >
+        Tab is open source
+      </a>
     </FullScreen>
   );
 }

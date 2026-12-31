@@ -247,6 +247,12 @@ docker compose -f cloud-docker-compose.yml logs api | grep "code for"
 
 Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin`.
 
+**What admins can see:** everyone's profile, email, tabs, expenses, payments and signed-in devices with their IP addresses. They can also open someone's account. Give access only to people you trust with that, and tell the people who use your instance.
+
+What admins change is kept in the `admin_action` table: the admin's email, the email or name of who or what it was about, the reason and any notes. Tab never deletes these entries itself, apart from notes an admin removes. If you have to erase someone's data, erase them there too.
+
+**If you change the code:** Tab is licensed under [AGPL-3.0](LICENSE), so the people who use your version must be able to get its source. Point the source links in `apps/pwa/src/config.ts` and `apps/admin/src/lib/config.ts` to it.
+
 ### Updating
 
 ```bash
