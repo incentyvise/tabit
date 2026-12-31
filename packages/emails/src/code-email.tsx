@@ -5,21 +5,43 @@ import { brand, light, radius } from "./theme.js";
 export type CodeEmailProps = {
   appName: string;
   code: string;
-  purpose: "sign-in" | "email-verification";
+  purpose: "sign-in" | "confirm-email-change" | "verify-new-email";
   expiresInMinutes: number;
 };
 
-export function codeEmailCopy({ appName, code, purpose, expiresInMinutes }: CodeEmailProps) {
-  const signIn = purpose === "sign-in";
-  return {
-    subject: `${signIn ? "Sign in to" : "Verify your email for"} ${appName}: ${code}`,
-    title: `${signIn ? "Sign in to" : "Verify your email for"} ${appName}`,
-    heading: signIn ? "Your sign-in code" : "Verify your email",
-    intro: signIn
-      ? `Enter this code to sign in to ${appName}.`
-      : `Enter this code to verify your email for ${appName}.`,
-    expiry: `This code expires in ${expiresInMinutes} minutes.`,
+const COPY = {
+  "sign-in": {
+    title: (app: string) => `Sign in to ${app}`,
+    heading: "Your sign-in code",
+    intro: (app: string) => `Enter this code to sign in to ${app}.`,
     ignore: "Didn't ask for this? You can ignore this email. Don't share the code with anyone.",
+  },
+  "confirm-email-change": {
+    title: (app: string) => `Change your email for ${app}`,
+    heading: "Confirm it's you",
+    intro: (app: string) =>
+      `Enter this code to change the email of your ${app} account. We'll then send a code to the new address.`,
+    ignore:
+      "Didn't ask for this? Don't share the code with anyone. Your email stays the same without it.",
+  },
+  "verify-new-email": {
+    title: (app: string) => `Verify your new email for ${app}`,
+    heading: "Verify your new email",
+    intro: (app: string) => `Enter this code to use this address for your ${app} account.`,
+    ignore: "Didn't ask for this? You can ignore this email. Don't share the code with anyone.",
+  },
+};
+
+export function codeEmailCopy({ appName, code, purpose, expiresInMinutes }: CodeEmailProps) {
+  const copy = COPY[purpose];
+  const title = copy.title(appName);
+  return {
+    subject: `${title}: ${code}`,
+    title,
+    heading: copy.heading,
+    intro: copy.intro(appName),
+    expiry: `This code expires in ${expiresInMinutes} minutes.`,
+    ignore: copy.ignore,
   };
 }
 

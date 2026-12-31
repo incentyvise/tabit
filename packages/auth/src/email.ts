@@ -1,4 +1,4 @@
-import { renderCodeEmail } from "emails";
+import { renderCodeEmail, type CodeEmailProps } from "emails";
 import { createTransport, type Transporter } from "nodemailer";
 import { SequenzyClient } from "sequenzy";
 import { log } from "otel";
@@ -62,16 +62,25 @@ export function createEmailSender(): Send | null {
   return null;
 }
 
+/** Better Auth's kinds of code, as Tab uses them. */
+const PURPOSES: Record<string, CodeEmailProps["purpose"]> = {
+  "sign-in": "sign-in",
+  // Only asked for to confirm the current address before changing it.
+  "email-verification": "confirm-email-change",
+  "change-email": "verify-new-email",
+};
+
 /** Null for a kind of code Tab doesn't use, such as a password reset. */
 export async function codeEmail(
   { email, otp, type }: CodeRequest,
   appName: string,
 ): Promise<Email | null> {
-  if (type !== "sign-in" && type !== "email-verification") return null;
+  const purpose = PURPOSES[type];
+  if (!purpose) return null;
   const rendered = await renderCodeEmail({
     appName,
     code: otp,
-    purpose: type,
+    purpose,
     expiresInMinutes: CODE_EXPIRES_IN_MINUTES,
   });
   return { to: email, ...rendered };

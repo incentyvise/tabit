@@ -610,6 +610,8 @@ export const sequenzySync = pgTable("sequenzy_sync", {
     .references(() => user.id, { onDelete: "cascade" }),
   /** Hash of the profile Sequenzy has. */
   profileHash: text("profileHash").notNull(),
+  /** The address Sequenzy has, to notice when someone changes theirs. */
+  email: text("email"),
   /** Events up to here were sent. Null until the first batch goes through. */
   eventsThrough: timestamp("eventsThrough"),
   /** Set when the contact was deleted in Sequenzy. It is never created again. */

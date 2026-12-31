@@ -1,5 +1,5 @@
 /**
- * Where someone was in signing in. They leave for their email app to get the
+ * Where someone was in signing in, or in changing their email. They leave for their email app to get the
  * code, and iPhones often close the app meanwhile.
  */
 const KEY = "tabit:signIn";
@@ -11,6 +11,8 @@ export type SignInProgress = {
   sentAt: number;
   /** Path and query of the sign-in page, which says what they were signing in for. */
   page: string;
+  /** Changing an email: which address's code comes next. `email` is the new one. */
+  step?: "current" | "new";
 };
 
 export function saveSignIn(progress: SignInProgress): void {
@@ -33,7 +35,8 @@ export function readSignIn(): SignInProgress | null {
     ) {
       return null;
     }
-    return { email: saved.email, sentAt: saved.sentAt, page: saved.page };
+    const step = saved.step === "current" || saved.step === "new" ? saved.step : undefined;
+    return { email: saved.email, sentAt: saved.sentAt, page: saved.page, ...(step && { step }) };
   } catch {
     return null;
   }

@@ -69,6 +69,7 @@ describe("startsWithTyping", () => {
     "/login?callbackURL=%2Ftabs",
     "/signup",
     "/me/profile",
+    "/me/email",
     "/tabs/new",
     "/tabs/new?mode=friend",
     "/friends/addFriend",

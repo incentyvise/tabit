@@ -75,6 +75,7 @@ export function startsWithTyping(href: string): boolean {
     case "/login":
     case "/signup":
     case "/me/profile":
+    case "/me/email":
       return true;
     case "/tabs/new":
       return searchParams.get("mode") !== "link";
