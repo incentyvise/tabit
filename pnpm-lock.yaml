@@ -777,6 +777,9 @@ importers:
       queue:
         specifier: workspace:*
         version: link:../queue
+      sequenzy:
+        specifier: ^2.1.23
+        version: 2.1.23
       shared:
         specifier: workspace:*
         version: link:../shared

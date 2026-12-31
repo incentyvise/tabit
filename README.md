@@ -179,6 +179,7 @@ Optional:
 | Variable | Description |
 | --- | --- |
 | `SEQUENZY_API_KEY` | Sends sign-in codes through [Sequenzy](https://sequenzy.com) instead of SMTP |
+| `SEQUENZY_SYNC_API_KEY` | Copies people (email, name, counts and milestones) to your Sequenzy audience every hour, for lifecycle emails. Off by default and not needed to run Tab. Use a separate key without automation access |
 | `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
 | `MCP_ENABLED` | `false` turns off the MCP server and the REST API (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
 | `VAPID_SUBJECT` | How push services can contact you, e.g. `mailto:you@example.com`. Defaults to `PUBLIC_URL` |

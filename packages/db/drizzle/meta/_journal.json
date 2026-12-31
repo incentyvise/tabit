@@ -225,6 +225,13 @@
       "when": 1798381635724,
       "tag": "0031_user_picture",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798725826336,
+      "tag": "0032_sequenzy_sync",
+      "breakpoints": true
     }
   ]
 }

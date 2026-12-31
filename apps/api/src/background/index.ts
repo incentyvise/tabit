@@ -3,6 +3,7 @@ import { createPool } from "db";
 import {
   warmLatestRatesForBases,
   recurringExpenseService,
+  sequenzySyncService,
   webhookService,
 } from "services";
 import {
@@ -44,6 +45,7 @@ const LOCK_KEYS = {
   kvPrune: 7_310_003,
   fxWarm: 7_310_004,
   webhookSweep: 7_310_005,
+  sequenzySync: 7_310_006,
 } as const;
 
 /**
@@ -373,6 +375,22 @@ export function startBackground(): () => Promise<void> {
         ).catch((e) => alert(`recurringExpenseService.runTick failed: ${String(e)}`));
       }),
     );
+
+    // Optional: only servers with a sync key have this job.
+    if (sequenzySyncService.enabled()) {
+      registerJob("sequenzy-sync", "23 * * * *");
+      tasks.push(
+        cron.schedule("23 * * * *", () => {
+          void track("sequenzy-sync", () =>
+            withSpan("cron.sequenzy_sync", { ...COMPONENT, "cron.schedule": "23 * * * *" }, () =>
+              withJobLock(LOCK_KEYS.sequenzySync, async () => {
+                await sequenzySyncService.run();
+              }),
+            ),
+          ).catch((e) => log("error", "Sequenzy sync failed", { error: String(e) }));
+        }),
+      );
+    }
 
     void warmLatestRatesForBases(["EUR", "USD"]).catch((e) => {
       log("error", "Startup FX warm failed", { error: String(e) });

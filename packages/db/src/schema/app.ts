@@ -599,3 +599,20 @@ export const webhookAnnounced = pgTable(
   },
   (t) => [index("webhook_announced_expiresAt_idx").on(t.expiresAt)],
 );
+
+/**
+ * What the optional Sequenzy sync last sent about each person, so a run sends
+ * only changes. Empty on servers that don't use the sync.
+ */
+export const sequenzySync = pgTable("sequenzy_sync", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Hash of the profile Sequenzy has. */
+  profileHash: text("profileHash").notNull(),
+  /** Events up to here were sent. Null until the first batch goes through. */
+  eventsThrough: timestamp("eventsThrough"),
+  /** Set when the contact was deleted in Sequenzy. It is never created again. */
+  removedAt: timestamp("removedAt"),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});

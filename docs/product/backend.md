@@ -64,6 +64,8 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
 - **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
 
+- **Sequenzy sync (optional):** with `SEQUENZY_SYNC_API_KEY`, an hourly cron (`packages/services/src/sequenzy-sync.ts`) copies each person's name, email, username, timezone, currency, onboarding intent, counts and last active day, plus events: `user.signed_up`, `tab.created`, `tab.joined`, `friend.added`, `expense.first_created`, `expense.fifth_created`, `settlement.recorded`. Never amounts, descriptions, tab names or other people's details. It reads the database instead of hooking into services, so the first run is also the backfill. It must not cause emails: everything it sends is at least 2 hours old, which Sequenzy files as history. `sequenzy_sync` remembers what was sent. Deleting someone in Tab doesn't delete them in Sequenzy.
+
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.
 2. Defaults resolve lazily: currency `defaultCurrency ?? "USD"` (`packages/data/src/user.ts`); timezone falls back to UTC. Onboarding and the time zone page suggest the device's own timezone.
