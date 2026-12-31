@@ -60,6 +60,8 @@ export const queryKeys = {
   preferences: ["preferences"] as const,
   friendToken: ["friendToken"] as const,
   connectedApps: ["connectedApps"] as const,
+  /** Prefix of everyone's picture. */
+  pictures: ["picture"] as const,
   picture: (userId: string) => ["picture", userId] as const,
   tab: (tabId: string) => ["tab", tabId] as const,
   /** Prefix for every expense query of a tab (lists, chart, import). */
