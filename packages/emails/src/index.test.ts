@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderCodeEmail } from "./index.js";
-import { brand, dark, light, radius } from "./theme.js";
+import { brand, dark, light } from "./theme.js";
 
 const props = {
   appName: "Tab",
@@ -29,7 +29,7 @@ describe("renderCodeEmail", () => {
 
   it("lets the dark styles replace every light background", async () => {
     const { html } = await renderCodeEmail(props);
-    const lightOnes = html.match(/<[^>]+background-color:(#f3f4f8|#ffffff)[^>]*>/g) ?? [];
+    const lightOnes = html.match(/<[^>]+background-color:(#f4f5f8|#ffffff)[^>]*>/g) ?? [];
     expect(lightOnes).toHaveLength(2);
     for (const tag of lightOnes) expect(tag).toMatch(/class="(page|card)"/);
   });
@@ -56,9 +56,6 @@ it("matches packages/design", () => {
     expect(css("tokens.css")).toContain(`--${name}: ${value};`);
   }
   for (const [name, value] of Object.entries(light)) {
-    expect(css("email.css")).toContain(`--email-light-${name}: ${value};`);
-  }
-  for (const [name, value] of Object.entries(radius)) {
-    expect(css("email.css")).toContain(`--email-radius-${name}: ${value}px;`);
+    expect(css("light.css")).toContain(`--${name}: ${value};`);
   }
 });

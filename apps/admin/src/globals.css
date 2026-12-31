@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "design/tokens.css";
+@import "design/light.css";
 @import "design/theme.css";
 
 @plugin "tailwindcss-animate";
@@ -10,46 +11,13 @@
   --color-tab-icon: var(--primary);
 }
 
-/* Dark is the shared palette (packages/design). Light is only used here. */
-:root:not(.dark) {
-  color-scheme: light;
-  --background: #f4f5f8;
-  --foreground: #222326;
-  --card: #ffffff;
-  --card-foreground: #222326;
-  --popover: #ffffff;
-  --popover-foreground: #222326;
-  --primary: #5e6ad2;
-  --primary-foreground: #ffffff;
-  --secondary: #e8ebf8;
-  --secondary-foreground: #3d4a9e;
-  --muted: #e8e9ec;
-  --muted-foreground: #8a8f98;
-  --accent: #e8e9ec;
-  --accent-foreground: #222326;
-  --destructive: #eb5757;
-  --positive: #3a9a6a;
-  --negative: #e67e22;
-  --warning: #d97706;
-  --border: #d1d3d8;
-  --border-subtle: rgba(34, 35, 38, 0.12);
-  --input: #d1d3d8;
-  --input-bg: transparent;
-  --ring: #5e6ad2;
-  --chart-1: #5e6ad2;
-  --chart-2: #4ea7fc;
-  --chart-3: #4cb782;
-  --chart-4: #eb5757;
-  --chart-5: #f2c94c;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #222326;
-  --sidebar-primary: #5e6ad2;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e9ec;
-  --sidebar-accent-foreground: #222326;
-  --sidebar-border: #d1d3d8;
-  --ring-offset: #f4f5f8;
-  --sidebar-ring: #5e6ad2;
+/* A table row whose main link covers the whole row. */
+@utility row-link {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
 }
 
 @layer base {
@@ -66,5 +34,8 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }

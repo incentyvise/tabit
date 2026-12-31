@@ -1,7 +1,7 @@
 /**
  * Emails can't read CSS variables, so this repeats what they use from
- * packages/design: `dark` and `brand` from tokens.css, `light` and `radius` from
- * email.css. Change them there first; a test checks they match.
+ * packages/design: `dark` and `brand` from tokens.css, `light` from light.css.
+ * Change them there first; a test checks they match.
  */
 export const dark = {
   background: "#08090a",
@@ -12,11 +12,11 @@ export const dark = {
 } as const;
 
 export const light = {
-  background: "#f3f4f8",
+  background: "#f4f5f8",
   card: "#ffffff",
-  foreground: "#08090a",
-  soft: "#565c6b",
-  border: "#e4e6ee",
+  foreground: "#222326",
+  soft: "#4a4f5a",
+  border: "#e0e2e7",
 } as const;
 
 /** The same in both. */
@@ -26,6 +26,7 @@ export const brand = {
   "primary-foreground": "#ffffff",
 } as const;
 
+/** The rounded corners described in packages/design/README.md. */
 export const radius = {
   card: 32,
   panel: 24,

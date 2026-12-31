@@ -5,6 +5,8 @@ DB_HOME="${TABIT_DEV_DB:-$HOME/.tabit-dev}"   # the dev database, shared by ever
 PG_PORT="${TABIT_PG_PORT:-55432}"
 API_PORT=3001   # the PWA's dev proxy targets this
 PWA_PORT=3003
+ADMIN_PORT=3004
+ADMIN_EMAIL=admin@example.test   # allowed into the admin console
 SHARED_DB=tabit
 
 # Migrations on this branch that aren't on main, committed or not.
