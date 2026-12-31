@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ORPCError } from "@orpc/server";
-import { auth, isAllowlistedAdmin, isMcpEnabled } from "auth";
+import { auth, isAllowlistedAdmin, isMcpEnabled, sendsEmail } from "auth";
 import { admin as adminData, oauthApp } from "data";
 import { userService, webhookService } from "services";
 import {
@@ -214,11 +214,8 @@ export const adminProcedures = {
         const { userId, username, ...profile } = input;
         const before = (await adminData.users.get(userId))?.user;
         if (!before) throw notFound("User");
-        // The username can be refused (taken), so it goes first.
-        if (username !== undefined && username.trim().toLowerCase() !== before.username) {
-          unwrap(await userService.updateUsername(userId, username));
-        }
-        if (Object.keys(profile).length > 0) unwrap(await userService.updateProfile(userId, profile));
+        const renamed = username !== undefined && username.trim().toLowerCase() !== before.username;
+        unwrap(await userService.updateProfile(userId, { ...profile, ...(renamed && { username }) }));
         const after = (await adminData.users.get(userId))!.user;
         const changes = Object.fromEntries(
           (["name", "username", "defaultCurrency", "timezone"] as const)
@@ -310,8 +307,17 @@ export const adminProcedures = {
         return { ok: true };
       }),
 
-    remove: adminProc.input(z.object({ id: z.string() })).handler(async ({ input }) => {
-      if (!(await adminData.log.deleteNote(input.id))) throw notFound("Note");
+    remove: adminProc.input(z.object({ id: z.string() })).handler(async ({ context, input }) => {
+      const note = await adminData.log.deleteNote(input.id);
+      if (!note) throw notFound("Note");
+      // Whose note it was, but not what it said: removing it has to remove the text.
+      await record(context, {
+        action: "delete_note",
+        targetType: note.targetType ?? undefined,
+        targetId: note.targetId ?? undefined,
+        targetLabel: note.targetLabel,
+        details: { writtenBy: note.adminEmail },
+      });
       return { ok: true };
     }),
   },
@@ -423,7 +429,9 @@ export const adminProcedures = {
         z.object({
           search,
           userId: z.string().optional(),
+          tabId: z.string().optional(),
           status: z.enum(["active", "paused_user", "paused_needs_fix", "overdue"]).optional(),
+          ...pageInput,
         }),
       )
       .handler(({ input }) => adminData.recurring.rules(input)),
@@ -628,7 +636,7 @@ export const adminProcedures = {
       },
       /** Whether things are set up, never their values. */
       config: [
-        { name: "Email sending", ok: !!(process.env.SEQUENZY_API_KEY || process.env.SMTP_HOST || process.env.SMTP_URL) },
+        { name: "Email sending", ok: sendsEmail },
         { name: "Web push keys", ok: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) },
         { name: "AI entry", ok: !!process.env.OPENROUTER_API_KEY },
         { name: "MCP and API access", ok: isMcpEnabled() },

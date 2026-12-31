@@ -1,5 +1,6 @@
 import type { Job } from "bullmq";
 import type { PgQueue } from "./backend.js";
+import { getKvPool } from "./connection.js";
 import { getNotificationsQueue, NOTIFICATIONS_QUEUE_NAME } from "./notifications.js";
 import {
   getWebhookDeliveryQueue,
@@ -51,7 +52,7 @@ const queues: Record<QueueName, () => PgQueue<unknown>> = {
 
 const text = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
-export function describeJob(job: Pick<Job, "id" | "data" | "opts" | "attemptsMade" | "failedReason" | "stacktrace" | "timestamp" | "finishedOn" | "delay">): QueueJob {
+export function describeJob(job: Pick<Job, "id" | "data" | "opts" | "attemptsMade" | "failedReason" | "stacktrace" | "timestamp" | "finishedOn">, runsAt: number | null = null): QueueJob {
   // The trace context is only useful to the worker.
   const { traceContext: _, ...data } = (job.data ?? {}) as Record<string, unknown>;
   const payload = (data.payload ?? {}) as Record<string, unknown>;
@@ -66,9 +67,23 @@ export function describeJob(job: Pick<Job, "id" | "data" | "opts" | "attemptsMad
     stack: job.stacktrace?.[job.stacktrace.length - 1] ?? null,
     createdAt: job.timestamp,
     finishedAt: job.finishedOn ?? null,
-    runsAt: job.delay > 0 ? job.timestamp + job.delay : null,
+    runsAt,
     data,
   };
+}
+
+/**
+ * When delayed jobs run next. BullMQ stores the time but leaves it off the job,
+ * which only has its latest delay and not what that counts from.
+ */
+async function runTimes(name: QueueName, ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await getKvPool().query<{ id: string; at: string }>(
+    `SELECT id, process_at_ms AS at FROM bullmq.job
+      WHERE queue = $1 AND id = ANY($2) AND state = 'delayed' AND process_at_ms IS NOT NULL`,
+    [name, ids],
+  );
+  return new Map(rows.map((r) => [r.id, Number(r.at)]));
 }
 
 async function requireJob(name: QueueName, id: string) {
@@ -91,12 +106,14 @@ export const queueAdmin = {
 
   jobs: async (name: QueueName, state: JobState, limit: number, offset: number) => {
     const queue = queues[name]();
-    const [jobs, counts] = await Promise.all([
+    const [listed, counts] = await Promise.all([
       queue.getJobs([state], offset, offset + limit - 1),
       queue.getJobCounts(state),
     ]);
     // A job can finish and be removed between listing and reading it.
-    return { items: jobs.filter(Boolean).map((j) => describeJob(j as Job)), total: counts[state] ?? 0 };
+    const jobs = listed.filter(Boolean) as Job[];
+    const times = state === "delayed" ? await runTimes(name, jobs.map((j) => j.id ?? "")) : null;
+    return { items: jobs.map((j) => describeJob(j, times?.get(j.id ?? "") ?? null)), total: counts[state] ?? 0 };
   },
 
   /** The next three return false when the job is gone. */

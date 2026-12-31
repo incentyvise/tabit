@@ -14,7 +14,7 @@ import { PersonLink } from "@/components/person";
 export type ExpenseRow = Rows<AdminData["expenses"]["list"]>;
 export type PaymentRow = Rows<AdminData["settlements"]>;
 export type AuditRow = Rows<AdminData["audit"]["list"]>;
-export type RuleRow = AdminData["recurring"]["rules"][number];
+export type RuleRow = AdminData["recurring"]["rules"]["items"][number];
 export type LogRow = Rows<AdminData["log"]["list"]>;
 
 export function TabLink({ id, name }: { id: string; name: string | null }) {

@@ -130,7 +130,8 @@ d("admin queries", () => {
     await admin.ledger.listExpenses({ ...page, ...range, via: "mcp", minAmount: 1, maxAmount: 9, currency: "EUR", splitType: "equal" });
     await admin.ledger.listSettlements({ ...page, ...range, search: "a", via: "app", sort: "amount" });
     await admin.ledger.audit({ ...page, ...range, action: "update", via: "app" });
-    await admin.recurring.rules({ search: "a", status: "overdue" });
+    await admin.recurring.rules({ ...page, search: "a", status: "overdue" });
+    await admin.recurring.rules({ tabId: trip });
     await admin.invites.list({ ...page, search: "a", status: "pending" });
     for (const sort of ["users", "writes", "lastUsedAt", "createdAt"] as const)
       await admin.apps.list({ ...page, search: "a", status: "used", sort });

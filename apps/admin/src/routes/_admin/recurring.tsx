@@ -3,13 +3,21 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { orpc } from "@/lib/orpc";
 import { fmtDate, fmtNumber } from "@/lib/format";
-import { oneOf, patchSearch, text, validate } from "@/lib/list-search";
-import { ErrorState, PageHeader, Section, Stat, StatGrid, Time } from "@/components/common";
-import { DataTable } from "@/components/data-table";
+import { listSearch, oneOf, pageInput, patchSearch, text, validate } from "@/lib/list-search";
+import { PageHeader, Section, Stat, StatGrid, Time } from "@/components/common";
+import { DataTable, ListTable } from "@/components/data-table";
 import { Filters, SearchBox, SelectFilter } from "@/components/filters";
 import { ruleColumns, TabLink } from "@/components/ledger";
+import { ScopeFilters } from "@/components/scope";
 
-const schema = z.object({ q: text, status: oneOf(["active", "paused_user", "paused_needs_fix", "overdue"]) });
+const schema = z.object({
+  q: listSearch.q,
+  page: listSearch.page,
+  size: listSearch.size,
+  userId: text,
+  tabId: text,
+  status: oneOf(["active", "paused_user", "paused_needs_fix", "overdue"]),
+});
 type Search = z.output<typeof schema>;
 
 export const Route = createFileRoute("/_admin/recurring")({
@@ -21,9 +29,13 @@ function RecurringPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const set = (patch: Partial<Search>) => void navigate({ search: (prev) => patchSearch(prev, patch), replace: true });
+  const { userId, tabId } = search;
+  const filtered = !!(search.q || search.status || userId || tabId);
   const overview = useQuery(orpc.recurring.overview.queryOptions());
   const rules = useQuery({
-    ...orpc.recurring.rules.queryOptions({ input: { search: search.q, status: search.status } }),
+    ...orpc.recurring.rules.queryOptions({
+      input: { search: search.q, userId, tabId, status: search.status, ...pageInput(search) },
+    }),
     placeholderData: keepPreviousData,
   });
   const count = (s: string) => fmtNumber(overview.data?.byStatus.find((b) => b.status === s)?.count ?? 0);
@@ -45,7 +57,13 @@ function RecurringPage() {
           value={overview.data?.fxSnapshots[0] ? fmtDate(overview.data.fxSnapshots[0].rateDate) : "None"}
         />
       </StatGrid>
-      <Filters onReset={search.q || search.status ? () => set({ q: undefined, status: undefined }) : undefined}>
+      <Filters
+        onReset={
+          filtered
+            ? () => set({ q: undefined, status: undefined, userId: undefined, tabId: undefined })
+            : undefined
+        }
+      >
         <SearchBox value={search.q} onChange={(q) => set({ q })} placeholder="Description, tab or owner" />
         <SelectFilter
           label="Status"
@@ -59,21 +77,18 @@ function RecurringPage() {
           ]}
           onChange={(status) => set({ status })}
         />
+        <ScopeFilters userId={userId} tabId={tabId} onChange={set} />
       </Filters>
       <div className="space-y-4">
         <Section flush>
-          {rules.isError && !rules.data ? (
-            <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />
-          ) : (
-            <DataTable
-              rows={rules.data}
-              loading={rules.isPending}
-              stale={rules.isPlaceholderData}
-              rowKey={(r) => r.id}
-              columns={ruleColumns()}
-              empty={search.q || search.status ? "Nothing matches." : "Nobody has a repeating expense yet."}
-            />
-          )}
+          <ListTable
+            query={rules}
+            state={search}
+            onChange={(patch) => set(patch as Partial<Search>)}
+            rowKey={(r) => r.id}
+            columns={ruleColumns({ tab: !tabId })}
+            empty={filtered ? "Nothing matches." : "Nobody has a repeating expense yet."}
+          />
         </Section>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Section title="Last posted" flush>

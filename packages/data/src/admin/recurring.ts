@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { and, like, personName, rows, tabName, UTC_NOW } from "./sql.js";
+import { and, like, one, personName, rows, tabName, UTC_NOW, type Paged } from "./sql.js";
 
 export type AdminRecurringRule = {
   id: string;
@@ -31,7 +31,10 @@ export const recurring = {
     tabId?: string;
     userId?: string;
     status?: "active" | "paused_user" | "paused_needs_fix" | "overdue";
-  }): Promise<AdminRecurringRule[]> => {
+    /** Everything when left out. */
+    limit?: number;
+    offset?: number;
+  }): Promise<Paged<AdminRecurringRule>> => {
     const where: SQL[] = [];
     if (opts.search) {
       const q = like(opts.search);
@@ -42,18 +45,24 @@ export const recurring = {
     if (opts.userId) where.push(sql`r."ownerUserId" = ${opts.userId}`);
     if (opts.status === "overdue") where.push(RULE_OVERDUE);
     else if (opts.status) where.push(sql`r."status" = ${opts.status}`);
-    return rows<AdminRecurringRule>(sql`
+    const from = sql`"recurring_expense_rule" r
+        JOIN "tab" t ON t."id" = r."tabId"
+        JOIN "user" u ON u."id" = r."ownerUserId"
+       WHERE ${and(where)}`;
+    const [items, { total }] = await Promise.all([
+      rows<AdminRecurringRule>(sql`
       SELECT r."id", r."tabId", ${tabName("t")} AS "tabName", ${personName("u")} AS "ownerName",
              r."ownerUserId", r."status", r."schedule", r."template", r."startsOn", r."endsOn", r."maxCount",
              r."postedCount", r."nextDueKey", r."pausedAt", r."updatedAt", r."sourceClientName",
              ${RULE_OVERDUE} AS "overdue",
              (SELECT max(o."createdAt") FROM "recurring_expense_occurrence" o WHERE o."ruleId" = r."id") AS "lastPostedAt"
-        FROM "recurring_expense_rule" r
-        JOIN "tab" t ON t."id" = r."tabId"
-        JOIN "user" u ON u."id" = r."ownerUserId"
-       WHERE ${and(where)}
-       ORDER BY (r."status" = 'paused_needs_fix') DESC, ${RULE_OVERDUE} DESC, r."nextDueKey", r."id" LIMIT 500
-    `);
+        FROM ${from}
+       ORDER BY (r."status" = 'paused_needs_fix') DESC, ${RULE_OVERDUE} DESC, r."nextDueKey", r."id"
+       LIMIT ${opts.limit ?? null} OFFSET ${opts.offset ?? 0}
+      `),
+      one<{ total: number }>(sql`SELECT count(*)::int AS "total" FROM ${from}`),
+    ]);
+    return { items, total };
   },
 
   overview: async () => {

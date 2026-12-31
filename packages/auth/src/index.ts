@@ -32,7 +32,15 @@ import {
 export * from "./mcp-config.js";
 export { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { sendSignInCode } from "./email.js";
-import { ADMIN_REASON_HEADER, describeAdminCall, recordAdminCall } from "./admin-log.js";
+export { sendsEmail } from "./email.js";
+import {
+  ADMIN_REASON_HEADER,
+  decodeReason,
+  describeAdminCall,
+  findAdminTarget,
+  recordAdminCall,
+  type AdminTarget,
+} from "./admin-log.js";
 
 /** Emails allowed to hold the admin role (ADMIN_EMAILS, comma-separated). */
 export function getAdminEmails(): Set<string> {
@@ -49,6 +57,9 @@ export function isAllowlistedAdmin(email: string | null | undefined): boolean {
 }
 
 const MCP_SCOPES = OAUTH_SCOPES;
+
+/** Who an admin request is about, found before it runs and logged after. */
+const adminTargets = new WeakMap<Request, AdminTarget>();
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
@@ -132,7 +143,7 @@ export const auth = betterAuth({
           await recordAdminCall({
             adminUserId: adminId,
             action: "stop_impersonating",
-            targetId: current.user.id,
+            target: { id: current.user.id, email: current.user.email },
             details: null,
           });
         }
@@ -149,6 +160,11 @@ export const auth = betterAuth({
       ) {
         throw new APIError("FORBIDDEN", { message: "Admin access required" });
       }
+      if (ctx.path === "/admin/impersonate-user" && !decodeReason(ctx.headers?.get(ADMIN_REASON_HEADER))) {
+        throw new APIError("BAD_REQUEST", { message: "Say why you are opening this account" });
+      }
+      const target = ctx.request && (await findAdminTarget(ctx.path, ctx.body));
+      if (ctx.request && target) adminTargets.set(ctx.request, target);
     }),
     // Keeps a record of what admins do through these endpoints. Calls from our own
     // server code have no request; those callers write their own entry.
@@ -158,7 +174,12 @@ export const auth = betterAuth({
       if (!call || isAPIError(ctx.context.returned)) return;
       const session = await getSessionFromCtx(ctx);
       if (!session) return;
-      await recordAdminCall({ adminUserId: session.user.id, adminEmail: session.user.email, ...call });
+      // A new account has no target until it is made.
+      const created = (ctx.context.returned as { user?: AdminTarget } | undefined)?.user;
+      const target =
+        adminTargets.get(ctx.request) ??
+        (ctx.path === "/admin/create-user" && created ? { id: created.id, email: created.email } : null);
+      await recordAdminCall({ adminUserId: session.user.id, adminEmail: session.user.email, ...call, target });
     }),
   },
   emailAndPassword: {

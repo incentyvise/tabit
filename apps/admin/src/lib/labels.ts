@@ -27,6 +27,7 @@ export function ledgerAction(source: string, action: string): { label: string; t
 
 const ADMIN_ACTIONS: Record<string, [string, Tone]> = {
   note: ["Wrote a note", "neutral"],
+  delete_note: ["Deleted a note", "warning"],
   ban: ["Banned", "negative"],
   unban: ["Unbanned", "positive"],
   impersonate: ["Opened the account of", "warning"],

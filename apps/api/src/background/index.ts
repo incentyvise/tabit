@@ -15,7 +15,6 @@ import {
   getBackgroundMode,
   setBackgroundJobRunner,
   setBackgroundStatusProvider,
-  type BackgroundJobStatus,
   type NotificationJobData,
 } from "queue";
 import type { NotificationPayload } from "models";
@@ -26,6 +25,7 @@ import {
   SLOW_RPC_MS,
   withSpan,
 } from "otel";
+import { createJobRegistry } from "./job-registry.js";
 import { sendPushNotifications } from "./push-delivery.js";
 
 const LOG_PREFIX = "[background]";
@@ -135,39 +135,7 @@ function alert(msg: string) {
 /** Spans from background work carry this, so they can be told apart from request spans. */
 const COMPONENT = { component: "background" } as const;
 
-/** Last-run state per scheduled job, for `/health` and the admin System page. */
-const jobStatus = new Map<string, BackgroundJobStatus>();
-
-/** The work of each scheduled job. Resolves to false when another process holds its lock. */
-const jobRuns = new Map<string, () => Promise<boolean>>();
-
-function registerJob(name: string, schedule: string, run: () => Promise<boolean>): void {
-  jobStatus.set(name, { name, schedule, lastRunAt: null, lastOkAt: null, lastError: null, lastErrorAt: null });
-  jobRuns.set(name, run);
-}
-
-/** Runs a registered job and records the outcome. Rethrows so callers still log or alert. */
-async function runJob(name: string): Promise<boolean> {
-  const run = jobRuns.get(name);
-  if (!run) throw new Error(`Unknown job: ${name}`);
-  const s = jobStatus.get(name);
-  const at = Date.now();
-  if (s) s.lastRunAt = at;
-  try {
-    const ran = await run();
-    if (s) {
-      s.lastOkAt = Date.now();
-      s.lastError = null;
-    }
-    return ran;
-  } catch (e) {
-    if (s) {
-      s.lastError = String(e);
-      s.lastErrorAt = Date.now();
-    }
-    throw e;
-  }
-}
+const { register: registerJob, run: runJob, has: hasJob, statuses: jobStatuses } = createJobRegistry();
 
 type Supervised = { name: string; isRunning: () => boolean; stop: () => Promise<void> };
 
@@ -385,7 +353,7 @@ export function startBackground(): () => Promise<void> {
 
     // Lets the admin console run a job without waiting for its time.
     setBackgroundJobRunner(async (name) => {
-      if (!jobRuns.has(name)) return "unavailable";
+      if (!hasJob(name)) return "unavailable";
       return (await runJob(name)) ? "done" : "busy";
     });
 
@@ -396,7 +364,7 @@ export function startBackground(): () => Promise<void> {
 
   setBackgroundStatusProvider(() => {
     const workerStates = workers.map((w) => ({ name: w.name, running: w.isRunning() }));
-    const jobs = [...jobStatus.values()].map((j) => ({ ...j }));
+    const jobs = jobStatuses();
     return {
       mode,
       ok: workerStates.every((w) => w.running) && jobs.every((j) => j.lastError === null),

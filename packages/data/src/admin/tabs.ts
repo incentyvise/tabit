@@ -143,7 +143,7 @@ export const tabs = {
           LEFT JOIN "user" c ON c."id" = p."createdByUserId"
          WHERE p."tabId" = ${tabId} ORDER BY p."createdAt", p."id"
       `),
-      recurring.rules({ tabId }),
+      recurring.rules({ tabId }).then((r) => r.items),
       rows<{ kind: "link" | "request"; id: string; createdAt: Date; expiresAt: Date | null; fromName: string | null; toName: string | null }>(sql`
         SELECT 'link' AS "kind", i."id", i."createdAt", i."expiresAt", ${personName("u")} AS "fromName", NULL AS "toName"
           FROM "pending_tab_invite" i JOIN "user" u ON u."id" = i."createdByUserId"

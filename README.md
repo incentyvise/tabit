@@ -251,7 +251,7 @@ Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin
 
 Tab doesn't store or log IP addresses. Your reverse proxy may, so check its access log settings.
 
-What admins change is kept in the `admin_action` table: the admin's email, the email or name of who or what it was about, the reason and any notes. Tab never deletes these entries itself, apart from notes an admin removes. If you have to erase someone's data, erase them there too.
+What admins change is kept in the `admin_action` table: the admin's email, the email or name of who or what it was about, the reason and any notes. Tab never deletes these entries itself, apart from the text of notes an admin removes. If you have to erase someone's data, erase them there too.
 
 **If you change the code:** Tab is licensed under [AGPL-3.0](LICENSE), so the people who use your version must be able to get its source. Point the source links in `apps/pwa/src/config.ts` and `apps/admin/src/lib/config.ts` to it.
 

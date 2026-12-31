@@ -10,11 +10,10 @@ const job = {
   stacktrace: ["first", "latest"],
   timestamp: 1000,
   finishedOn: undefined,
-  delay: 500,
 } as unknown as Parameters<typeof describeJob>[0];
 
 it("describes who and what a job is about, without the trace context", () => {
-  expect(describeJob(job)).toEqual({
+  expect(describeJob(job, 1500)).toEqual({
     id: "7",
     userId: "u1",
     tabId: "t1",
@@ -31,7 +30,7 @@ it("describes who and what a job is about, without the trace context", () => {
 });
 
 it("copes with a job that has no data", () => {
-  expect(describeJob({ ...job, data: undefined, opts: {}, stacktrace: [], delay: 0 } as unknown as typeof job)).toMatchObject({
+  expect(describeJob({ ...job, data: undefined, opts: {}, stacktrace: [] } as unknown as typeof job)).toMatchObject({
     userId: null,
     type: null,
     maxAttempts: 1,

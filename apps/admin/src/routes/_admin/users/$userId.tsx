@@ -275,7 +275,7 @@ function Profile({ data }: { data: UserData }) {
 function Money({ userId }: { userId: string }) {
   const expenses = useQuery(orpc.expenses.list.queryOptions({ input: { userId, limit: FEW } }));
   const payments = useQuery(orpc.settlements.queryOptions({ input: { userId, limit: FEW } }));
-  const rules = useQuery(orpc.recurring.rules.queryOptions({ input: { userId } }));
+  const rules = useQuery(orpc.recurring.rules.queryOptions({ input: { userId, limit: FEW } }));
   return (
     <>
       <Section
@@ -317,9 +317,19 @@ function Money({ userId }: { userId: string }) {
           empty={payments.error?.message ?? "No payments yet."}
         />
       </Section>
-      <Section title="Repeating expenses" flush>
+      <Section
+        title="Repeating expenses"
+        flush
+        actions={
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/recurring" search={{ userId }}>
+              All {rules.data ? fmtNumber(rules.data.total) : ""}
+            </Link>
+          </Button>
+        }
+      >
         <DataTable
-          rows={rules.data}
+          rows={rules.data?.items}
           loading={rules.isPending}
           rowKey={(r) => r.id}
           columns={ruleColumns({ owner: false })}
