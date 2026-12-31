@@ -100,6 +100,13 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        // Tab doesn't keep IP addresses. Better Auth still reads them from the request to
+        // limit sign-in attempts, in memory only, so `disableIpTracking` would be too much.
+        before: async (session) => ({ data: { ...session, ipAddress: null } }),
+      },
+    },
   },
   advanced: {
     database: {

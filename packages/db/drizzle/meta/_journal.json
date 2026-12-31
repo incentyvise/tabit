@@ -232,6 +232,13 @@
       "when": 1798720411791,
       "tag": "0032_admin_action",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798723636805,
+      "tag": "0033_clear_session_ips",
+      "breakpoints": true
     }
   ]
 }

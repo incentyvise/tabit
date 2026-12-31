@@ -247,7 +247,9 @@ docker compose -f cloud-docker-compose.yml logs api | grep "code for"
 
 Emails listed in `ADMIN_EMAILS` can also sign in to the admin console at `/admin`.
 
-**What admins can see:** everyone's profile, email, tabs, expenses, payments and signed-in devices with their IP addresses. They can also open someone's account. Give access only to people you trust with that, and tell the people who use your instance.
+**What admins can see:** everyone's profile, email, tabs, expenses, payments and signed-in devices. They can also open someone's account. Give access only to people you trust with that, and tell the people who use your instance.
+
+Tab doesn't store or log IP addresses. Your reverse proxy may, so check its access log settings.
 
 What admins change is kept in the `admin_action` table: the admin's email, the email or name of who or what it was about, the reason and any notes. Tab never deletes these entries itself, apart from notes an admin removes. If you have to erase someone's data, erase them there too.
 

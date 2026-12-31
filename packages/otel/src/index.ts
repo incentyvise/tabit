@@ -1,3 +1,4 @@
+import { IncomingMessage } from "node:http";
 import {
   context,
   propagation,
@@ -100,6 +101,17 @@ export function initTelemetry(serviceName: string): void {
           ignoreIncomingRequestHook: (req) => {
             const url = req.url ?? "";
             return url.includes("/health") || url.startsWith("/socket.io");
+          },
+          // Tab doesn't keep IP addresses, so traces go out without the visitor's.
+          // Undefined replaces what the instrumentation read from the request.
+          startIncomingSpanHook: () => ({
+            "http.client_ip": undefined,
+            "client.address": undefined,
+            "network.peer.address": undefined,
+          }),
+          // This one is only set when the response ends, right before this hook.
+          applyCustomAttributesOnSpan: (span, request) => {
+            if (request instanceof IncomingMessage) span.setAttribute("net.peer.ip", "");
           },
         },
         "@opentelemetry/instrumentation-pg": {

@@ -351,7 +351,6 @@ function Access({ data, refresh }: { data: UserData; refresh: () => Promise<unkn
                 </div>
               ),
             },
-            { key: "ip", header: "IP address", cell: (s) => s.ipAddress || "—" },
             { key: "active", header: "Last active", cell: (s) => <Time value={s.updatedAt} /> },
             { key: "since", header: "Signed in", cell: (s) => <Time value={s.createdAt} exact="date" /> },
             { key: "expires", header: "Until", cell: (s) => <Time value={s.expiresAt} exact="date" /> },

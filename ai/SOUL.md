@@ -52,6 +52,7 @@ Local development runs on `http://localhost`, which browsers treat as secure, so
 - **Forms.** TanStack Form with Zod schemas from `models`, using `lib/form-zod.ts`.
 - **Offline.** `lib/offline-queue.ts` holds friend and tab invite actions, and the service worker or the `online` event sends them. The server wins a conflict.
 - **Time zone.** Take it from the browser with `detectLocale()`. Don't look up IP addresses.
+- **IP addresses.** Never store, log or trace them. They are only read in memory to limit sign-in attempts.
 - **Analytics.** Only through `lib/analytics.ts`. Never send raw URLs, ids, expense descriptions, amounts, tab names or other people's details.
 
 ## Server features

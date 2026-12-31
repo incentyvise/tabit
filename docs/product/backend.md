@@ -28,7 +28,7 @@ graph LR
 
 ### Auth tables (Better Auth)
 - **user**: `id`, `name` (nullable; Better Auth writes `""` on signup), `username` (unique, nullable), `email` (unique), `emailVerified`, `image`, `defaultCurrency` (nullable, no default), `timezone` (nullable IANA), `role` (`admin`/`user`), `banned`, `banReason`, `banExpires`, timestamps.
-- **session** (token, expiry, ip, UA, `impersonatedBy`), **account** (unused password), **verification** (OTPs).
+- **session** (token, expiry, UA, `impersonatedBy`; `ipAddress` is always null), **account** (unused password), **verification** (OTPs).
 
 ### App tables
 | Table | Purpose / key columns |

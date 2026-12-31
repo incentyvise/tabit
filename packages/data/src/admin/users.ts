@@ -160,14 +160,13 @@ export const users = {
       `),
       rows<{
         id: string;
-        ipAddress: string | null;
         userAgent: string | null;
         createdAt: Date;
         updatedAt: Date;
         expiresAt: Date;
         impersonatedBy: string | null;
       }>(sql`
-        SELECT "id", "ipAddress", "userAgent", "createdAt", "updatedAt", "expiresAt", "impersonatedBy"
+        SELECT "id", "userAgent", "createdAt", "updatedAt", "expiresAt", "impersonatedBy"
           FROM "session" WHERE "userId" = ${userId} AND "expiresAt" > ${UTC_NOW} ORDER BY "updatedAt" DESC
       `),
       oauthApp.listForUser(userId),
