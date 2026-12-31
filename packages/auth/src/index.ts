@@ -31,7 +31,7 @@ import {
 
 export * from "./mcp-config.js";
 export { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { sendSignInCode } from "./email.js";
+import { CODE_EXPIRES_IN_MINUTES, sendSignInCode } from "./email.js";
 
 /** Emails allowed to hold the admin role (ADMIN_EMAILS, comma-separated). */
 export function getAdminEmails(): Set<string> {
@@ -142,7 +142,7 @@ export const auth = betterAuth({
     }),
     emailOTP({
       sendVerificationOTP: sendSignInCode,
-      expiresIn: 60 * 5,
+      expiresIn: 60 * CODE_EXPIRES_IN_MINUTES,
     }),
     // OAuth 2.1 authorization server for MCP clients (Claude, ChatGPT, Cursor…).
     // Login and consent screens live in the PWA; the session cookie is shared

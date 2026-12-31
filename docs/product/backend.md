@@ -62,7 +62,7 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 - Extra user fields: `username`, `defaultCurrency`.
 - Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
-- **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
+- **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}" and "Verify your email for Tab: {otp}". The templates are React Email components in `packages/emails`, sent as HTML (SMTP also gets a plain text version), with Sequenzy's open and click tracking off. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
 
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.

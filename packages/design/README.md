@@ -31,4 +31,5 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 
 - A new colour goes in both `tokens.css` and `theme.css`.
 - The website's share images can't read CSS variables, so `apps/web/src/lib/og.ts` repeats a few colours.
+- Emails can't either, so `packages/emails/src/theme.ts` repeats a few too. Their light theme and corners are in `email.css`. A test checks that all of it matches.
 - The admin overrides the palette for its light theme in `apps/admin/src/globals.css`.
