@@ -192,13 +192,23 @@ describe("toProfile", () => {
   });
 });
 
-describe("without a sync key", () => {
-  it("does nothing, even when Sequenzy sends the sign-in codes", async () => {
-    vi.stubEnv("SEQUENZY_API_KEY", "key");
-    vi.stubEnv("SEQUENZY_SYNC_API_KEY", "");
+describe("turning it on", () => {
+  it.each([
+    ["key", ""],
+    ["key", "false"],
+    ["", "true"],
+  ])("does nothing with key %j and SEQUENZY_SYNC_ENABLED %j", async (key, enabled) => {
+    vi.stubEnv("SEQUENZY_API_KEY", key);
+    vi.stubEnv("SEQUENZY_SYNC_ENABLED", enabled);
     expect(sequenzySyncService.enabled()).toBe(false);
     expect(await sequenzySyncService.run()).toBeNull();
     expect(mocks.construct).not.toHaveBeenCalled();
     expect(store.listUsers).not.toHaveBeenCalled();
+  });
+
+  it("needs the key and the setting", () => {
+    vi.stubEnv("SEQUENZY_API_KEY", "key");
+    vi.stubEnv("SEQUENZY_SYNC_ENABLED", "true");
+    expect(sequenzySyncService.enabled()).toBe(true);
   });
 });

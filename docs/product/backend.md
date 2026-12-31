@@ -28,7 +28,7 @@ graph LR
 
 ### Auth tables (Better Auth)
 - **user**: `id`, `name` (nullable; Better Auth writes `""` on signup), `username` (unique, nullable), `email` (unique), `emailVerified`, `image`, `defaultCurrency` (nullable, no default), `timezone` (nullable IANA), `role` (`admin`/`user`), `banned`, `banReason`, `banExpires`, timestamps.
-- **session** (token, expiry, ip, UA, `impersonatedBy`), **account** (unused password), **verification** (OTPs).
+- **session** (token, expiry, UA, `impersonatedBy`; `ipAddress` is always null), **account** (unused password), **verification** (OTPs).
 
 ### App tables
 | Table | Purpose / key columns |
@@ -51,6 +51,7 @@ graph LR
 | `fx_rate_snapshot` | cached Frankfurter (ECB) rates, unique (`rateDate`,`base`) |
 | `push_subscription` | endpoint, keys, UA |
 | `user_preference` | PK (`userId`,`key`), text `value`; `add_expense_preference`, and `onboarding` (JSON `{v: 1, intent?, dismissedAt?}`, `packages/models/src/onboarding.ts`; only accounts that went through onboarding v2 have it) |
+| `admin_action` | What admins changed: who, what, about whom, why, and their notes |
 | `ai_usage_event` | AI parse telemetry (outcome, tokens, latency, confidence) |
 | `api_key` | hashed keys; nothing authenticates with them yet |
 
@@ -60,11 +61,10 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 - **Email OTP only.** No passwords, no social providers. OTP valid 5 min, 3 attempts. Login and signup are the same server flow; an unknown email creates a user.
 - Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins come from `PUBLIC_URL` and the optional address settings, plus localhost in development.
 - Extra user fields: `username`, `defaultCurrency`.
-- Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
+- Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation. Calls that change something are written to `admin_action`.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
 - **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
-
-- **Sequenzy sync (optional):** with `SEQUENZY_SYNC_API_KEY`, an hourly cron (`packages/services/src/sequenzy-sync.ts`) copies each person's name, email, username, timezone, currency, onboarding intent, counts and last active day, plus events: `user.signed_up`, `tab.created`, `tab.joined`, `friend.added`, `expense.first_created`, `expense.fifth_created`, `settlement.recorded`. Never amounts, descriptions, tab names or other people's details. It reads the database instead of hooking into services, so the first run is also the backfill. It must not cause emails: everything it sends is at least 2 hours old, which Sequenzy files as history. `sequenzy_sync` remembers what was sent. Deleting someone in Tab doesn't delete them in Sequenzy.
+- **Sequenzy sync (optional):** with `SEQUENZY_API_KEY` and `SEQUENZY_SYNC_ENABLED=true`, an hourly cron (`packages/services/src/sequenzy-sync.ts`) copies each person's name, email, username, timezone, currency, onboarding intent, counts and last active day, plus events: `user.signed_up`, `tab.created`, `tab.joined`, `friend.added`, `expense.first_created`, `expense.fifth_created`, `settlement.recorded`. Never amounts, descriptions, tab names or other people's details. It reads the database instead of hooking into services, so the first run is also the backfill. It must not cause emails: everything it sends is at least 2 hours old, which Sequenzy files as history. `sequenzy_sync` remembers what was sent. Deleting someone in Tab doesn't delete them in Sequenzy.
 
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.
@@ -135,7 +135,7 @@ All require a session unless noted.
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
 | `notifications` | `listMissed({since})` |
 | `ai` | `draftExpense({text, tabId?, timeZone?, parsed?, answers?})`, `addExpense({text})` (older app versions only) |
-| `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
+| `admin` | Everything behind the admin console, listed by page in [apps/admin/README.md](../../apps/admin/README.md) (guarded by `ADMIN_EMAILS`) |
 
 ### Data export (`apps/api/src/export.ts`)
 Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Postgres rate limit (`consumeRateLimit`).

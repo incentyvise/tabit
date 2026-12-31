@@ -42,3 +42,20 @@ export function getBackgroundMode(): BackgroundMode {
 export function getBackgroundStatus(): BackgroundStatus {
   return provider?.() ?? { mode: getBackgroundMode(), ok: getBackgroundMode() === "off", workers: [], jobs: [] };
 }
+
+/**
+ * `done`: it ran. `busy`: another process was already running it.
+ * `unavailable`: this process doesn't run scheduled jobs, or has no job by that name.
+ */
+export type BackgroundRunResult = "done" | "busy" | "unavailable";
+
+let runner: ((name: string) => Promise<BackgroundRunResult>) | null = null;
+
+export function setBackgroundJobRunner(fn: ((name: string) => Promise<BackgroundRunResult>) | null): void {
+  runner = fn;
+}
+
+/** Runs one scheduled job right away. Rejects when the job itself fails. */
+export async function runBackgroundJob(name: string): Promise<BackgroundRunResult> {
+  return runner ? runner(name) : "unavailable";
+}

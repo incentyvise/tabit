@@ -229,8 +229,22 @@
     {
       "idx": 32,
       "version": "7",
-      "when": 1798725826336,
-      "tag": "0032_sequenzy_sync",
+      "when": 1798720411791,
+      "tag": "0032_admin_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798723636805,
+      "tag": "0033_clear_session_ips",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798726379569,
+      "tag": "0034_sequenzy_sync",
       "breakpoints": true
     }
   ]

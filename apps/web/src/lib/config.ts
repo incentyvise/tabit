@@ -23,3 +23,6 @@ export const site = {
 
 /** App signup link. `ref` shows which part of the site a signup came from. */
 export const signupUrl = (ref: string) => `${site.appUrl}/signup?ref=${ref}`;
+
+/** Shown on /privacy. Update it whenever what the policy says changes. */
+export const privacyUpdated = "2026-12-31";

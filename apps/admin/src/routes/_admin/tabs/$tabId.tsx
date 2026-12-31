@@ -1,159 +1,259 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { orpc } from "@/lib/orpc";
-import { displayName, fmtDate, fmtDateTime, fmtMoney, fmtNumber } from "@/lib/format";
+import { displayName, fmtDate, fmtMoney, fmtNumber, plural, tabTitle } from "@/lib/format";
 import {
-  DataTable,
-  ErrorState,
-  LoadingBlock,
-  Mono,
-  PageHeader,
-  Pill,
-  Section,
-  StatCard,
-  StatGrid,
+  CopyId, Empty, ErrorState, KeyValue, LoadingBlock, PageHeader, Pill, Section, Stat, StatGrid, Time,
 } from "@/components/common";
-import { AuditTable } from "@/components/audit-table";
-import { ExpenseTable } from "@/components/expense-table";
-import { RecurringTable } from "@/components/recurring-table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DataTable } from "@/components/data-table";
+import { auditColumns, expenseColumns, paymentColumns, ruleColumns } from "@/components/ledger";
+import { AdminHistory, Notes } from "@/components/notes";
+import { PersonAvatar, PersonCell, PersonLink } from "@/components/person";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_admin/tabs/$tabId")({
-  component: TabDetailPage,
+  component: TabPage,
 });
 
-function TabDetailPage() {
+const FEW = 10;
+
+function TabPage() {
   const { tabId } = Route.useParams();
   const query = useQuery(orpc.tabs.get.queryOptions({ input: { tabId } }));
-
-  if (query.isError) return <ErrorState error={query.error} />;
+  const expenses = useQuery(orpc.expenses.list.queryOptions({ input: { tabId, limit: FEW } }));
+  const payments = useQuery(orpc.settlements.queryOptions({ input: { tabId, limit: FEW } }));
+  const audit = useQuery(orpc.audit.list.queryOptions({ input: { tabId, limit: FEW } }));
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   if (!query.data) return <LoadingBlock rows={4} />;
 
-  const { tab, totals, members, participants, expenses, settlements, recurringRules, invites, audit } = query.data;
-  const placeholders = participants.filter((p) => p.kind === "placeholder");
-  const title = tab.isDirect ? members.map((m) => displayName(m)).join(" ↔ ") : tab.name;
+  const { tab, totals, members, participants, recurringRules, invites, balances, transfers, residualMinorUnits } =
+    query.data;
+  const title = tabTitle({ ...tab, memberNames: members.map(displayName).join(" and ") });
+  const money = (n: number) => fmtMoney(n, tab.currency);
+  const others = participants.filter((p) => p.kind !== "member" && !p.userId);
+  const open = balances.filter((b) => Math.abs(b.amount) > 0.004);
 
   return (
     <>
       <PageHeader
-        title={
-          <span className="flex items-center gap-2">
-            {title}
-            <Pill>{tab.isDirect ? "Direct" : "Group"}</Pill>
+        documentTitle={title}
+        leading={
+          <span className="flex -space-x-3">
+            {members.slice(0, 3).map((m) => (
+              <PersonAvatar
+                key={m.userId}
+                id={m.userId}
+                pictureId={m.pictureId}
+                className="size-12 ring-4 ring-background"
+              />
+            ))}
           </span>
         }
-        description={
-          <>
-            <Mono>{tab.id}</Mono> · {tab.currency} · created {fmtDate(tab.createdAt)}
-          </>
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {title}
+            {tab.isDirect && <Pill>Friends</Pill>}
+            {tab.archivedAt && <Pill>Archived</Pill>}
+          </span>
         }
+        description={`${tab.currency}, since ${fmtDate(tab.createdAt)}`}
       />
 
-      <div className="space-y-6">
+      <div className="space-y-4">
+        {residualMinorUnits !== 0 && (
+          <Section className="border border-danger-strong">
+            <p className="flex items-center gap-2 text-sm">
+              <AlertTriangle className="size-4 shrink-0 text-danger-text" />
+              The balances of this tab don’t cancel out. An expense in it has shares that don’t match its total.
+              <Link to="/checks" className="text-link hover:underline">
+                Open data checks
+              </Link>
+            </p>
+          </Section>
+        )}
         <StatGrid>
-          <StatCard label="Members" value={members.length} hint={placeholders.length ? `+${placeholders.length} placeholders` : undefined} />
-          <StatCard label="Expenses" value={fmtNumber(expenses.filter((e) => !e.deletedAt).length)} hint={totals.deletedExpenses ? `${totals.deletedExpenses} deleted` : undefined} />
-          <StatCard label="Expense volume" value={fmtMoney(totals.expenseVolume, tab.currency)} />
-          <StatCard label="Settled" value={fmtMoney(totals.settlementVolume, tab.currency)} hint={`${settlements.length} payments`} />
-          <StatCard label="Recurring" value={recurringRules.length} />
-          <StatCard label="Pending invites" value={invites.length} />
+          <Stat label="Spent" value={money(totals.expenseVolume)} />
+          <Stat
+            label="Expenses"
+            value={fmtNumber(totals.expenses)}
+            hint={totals.deletedExpenses ? `${totals.deletedExpenses} more deleted` : undefined}
+          />
+          <Stat label="Paid back" value={money(totals.settlementVolume)} hint={plural(totals.settlements, "payment")} />
+          <Stat label="Still owed" value={money(balances.reduce((sum, b) => sum + Math.max(b.amount, 0), 0))} />
         </StatGrid>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Section title="Members" bodyClassName="p-0">
-            <DataTable
-              rows={members}
-              rowKey={(m) => m.userId}
-              columns={[
-                {
-                  key: "user",
-                  header: "User",
-                  cell: (m) => (
-                    <Link to="/users/$userId" params={{ userId: m.userId }} className="hover:underline">
-                      <div className="font-medium">{displayName(m)}</div>
-                      <div className="text-xs text-muted-foreground">{m.email}</div>
-                    </Link>
-                  ),
-                },
-                { key: "role", header: "Role", cell: (m) => <Pill tone={m.role === "owner" ? "primary" : "neutral"}>{m.role}</Pill> },
-              ]}
-            />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Section title="Balances">
+            {open.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Everyone is settled up.</p>
+            ) : (
+              <ul className="space-y-2.5 text-sm">
+                {open.map((b) => (
+                  <li key={b.participantId} className="flex items-center justify-between gap-3">
+                    <PersonLink id={b.userId} name={b.name} />
+                    <span className={b.amount > 0 ? "text-positive-text" : "text-negative-text"}>
+                      {b.amount > 0 ? "is owed" : "owes"}{" "}
+                      <span className="font-medium tabular-nums">{money(Math.abs(b.amount))}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
-
-          <Section title="Placeholders & invites" bodyClassName="p-0">
-            <DataTable
-              rows={[
-                ...placeholders.map((p) => ({
-                  key: p.id,
-                  label: p.displayName,
-                  kind: p.mergedAt ? "merged placeholder" : "placeholder",
-                  when: p.mergedAt ?? p.createdAt,
-                })),
-                ...invites.map((i) => ({
-                  key: i.id,
-                  label: i.kind === "link" ? `Invite link by ${i.fromName}` : `${i.fromName} → ${i.toName}`,
-                  kind: i.kind === "link" ? "invite link" : "invite request",
-                  when: i.createdAt,
-                })),
-              ]}
-              rowKey={(r) => r.key}
-              empty="None."
-              columns={[
-                { key: "label", header: "Name", cell: (r) => r.label },
-                { key: "kind", header: "Kind", cell: (r) => <Pill>{r.kind}</Pill> },
-                { key: "when", header: "When", cell: (r) => fmtDate(r.when), className: "whitespace-nowrap" },
-              ]}
-            />
+          <Section title="Who pays whom" description="The fewest payments that settle the tab">
+            {transfers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No payments needed.</p>
+            ) : (
+              <ul className="space-y-2.5 text-sm">
+                {transfers.map((t, i) => (
+                  <li key={i} className="flex items-center gap-2">
+                    <span className="truncate">{t.fromName}</span>
+                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-label="pays" />
+                    <span className="truncate">{t.toName}</span>
+                    <span className="ml-auto font-medium tabular-nums">{money(t.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
         </div>
 
-        <Tabs defaultValue="expenses">
-          <TabsList>
-            <TabsTrigger value="expenses">Expenses ({expenses.length})</TabsTrigger>
-            <TabsTrigger value="settlements">Settlements ({settlements.length})</TabsTrigger>
-            <TabsTrigger value="recurring">Recurring ({recurringRules.length})</TabsTrigger>
-            <TabsTrigger value="audit">Audit ({audit.length})</TabsTrigger>
-          </TabsList>
-          <TabsContent value="expenses">
-            <Section bodyClassName="p-0">
-              <ExpenseTable rows={expenses} showTab={false} />
-            </Section>
-          </TabsContent>
-          <TabsContent value="settlements">
-            <Section bodyClassName="p-0">
-              <DataTable
-                rows={settlements}
-                rowKey={(s) => s.id}
-                empty="No settlements."
-                columns={[
-                  { key: "from", header: "From", cell: (s) => s.fromName ?? "—" },
-                  { key: "to", header: "To", cell: (s) => s.toName ?? "—" },
-                  {
-                    key: "amount",
-                    header: "Amount",
-                    className: "text-right tabular-nums whitespace-nowrap",
-                    cell: (s) =>
-                      s.currency && s.currency !== tab.currency
-                        ? `${fmtMoney(s.originalAmount, s.currency)} (${fmtMoney(s.amount, tab.currency)})`
-                        : fmtMoney(s.amount, tab.currency),
-                  },
-                  { key: "date", header: "Date", cell: (s) => fmtDate(s.settlementDate), className: "whitespace-nowrap" },
-                  { key: "created", header: "Recorded", cell: (s) => fmtDateTime(s.createdAt), className: "whitespace-nowrap" },
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Section title={plural(members.length, "member")} className="lg:col-span-2" flush>
+            <DataTable
+              rows={members}
+              rowKey={(m) => m.userId}
+              empty="Nobody is in this tab."
+              columns={[
+                { key: "person", header: "Person", cell: (m) => <PersonCell user={{ ...m, id: m.userId }} /> },
+                { key: "username", header: "Username", cell: (m) => (m.username ? `@${m.username}` : "—") },
+                { key: "role", header: "Role", cell: (m) => (m.role === "owner" ? "Owner" : m.role === "admin" ? "Admin" : "Member") },
+              ]}
+            />
+            {others.length > 0 && (
+              <div className="border-t border-border-subtle px-5 py-4 text-sm">
+                <h3 className="mb-2 font-medium">Not in the tab as members</h3>
+                <ul className="space-y-1.5">
+                  {others.map((p) => (
+                    <li key={p.id} className="flex flex-wrap items-center gap-2">
+                      {p.displayName}
+                      <span className="text-muted-foreground">
+                        {p.mergedInto
+                          ? `merged into ${p.mergedInto}`
+                          : `placeholder${p.createdByName ? `, added by ${p.createdByName}` : ""}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Section>
+          <div className="space-y-4">
+            <Section title="Details">
+              <KeyValue
+                items={[
+                  ["Currency", tab.currency],
+                  ["Created", <Time key="c" value={tab.createdAt} exact="datetime" />],
+                  ...(tab.archivedAt
+                    ? ([["Archived", <Time key="a" value={tab.archivedAt} exact="datetime" />]] as Array<
+                        [string, React.ReactNode]
+                      >)
+                    : []),
+                  ["Id", <CopyId key="i" value={tab.id} label="tab id" />],
                 ]}
               />
+              {invites.length > 0 && (
+                <div className="mt-5 border-t border-border-subtle pt-4 text-sm">
+                  <h3 className="mb-2 font-medium">Open invites</h3>
+                  <ul className="space-y-1.5 text-muted-foreground">
+                    {invites.map((i) => (
+                      <li key={i.id}>
+                        {i.kind === "link" ? "Link" : (i.toName ?? "Someone")}, from {i.fromName ?? "a member"},{" "}
+                        <Time value={i.createdAt} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Section>
-          </TabsContent>
-          <TabsContent value="recurring">
-            <Section bodyClassName="p-0">
-              <RecurringTable rows={recurringRules} showTab={false} />
-            </Section>
-          </TabsContent>
-          <TabsContent value="audit">
-            <Section bodyClassName="p-0">
-              <AuditTable rows={audit} showTab={false} />
-            </Section>
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
+
+        <Section
+          title="Latest expenses"
+          flush
+          actions={
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/expenses" search={{ tabId, deleted: "include" }}>
+                All expenses
+              </Link>
+            </Button>
+          }
+        >
+          <DataTable
+            rows={expenses.data?.items}
+            loading={expenses.isPending}
+            rowKey={(e) => e.id}
+            columns={expenseColumns({ tab: false })}
+            empty={expenses.error?.message ?? "No expenses yet."}
+          />
+        </Section>
+
+        <Section
+          title="Latest payments"
+          flush
+          actions={
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/payments" search={{ tabId }}>
+                All payments
+              </Link>
+            </Button>
+          }
+        >
+          <DataTable
+            rows={payments.data?.items}
+            loading={payments.isPending}
+            rowKey={(s) => s.id}
+            columns={paymentColumns({ tab: false })}
+            empty={payments.error?.message ?? "No payments yet."}
+          />
+        </Section>
+
+        {recurringRules.length > 0 && (
+          <Section title="Repeating expenses" flush>
+            <DataTable rows={recurringRules} rowKey={(r) => r.id} columns={ruleColumns({ tab: false })} />
+          </Section>
+        )}
+
+        <Section
+          title="Latest changes"
+          flush
+          actions={
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/audit" search={{ tabId }}>
+                All changes
+              </Link>
+            </Button>
+          }
+        >
+          {audit.isError ? (
+            <Empty>{audit.error.message}</Empty>
+          ) : (
+            <DataTable
+              rows={audit.data?.items}
+              loading={audit.isPending}
+              rowKey={(a) => a.id}
+              columns={auditColumns({ people: audit.data?.people ?? {}, tab: false })}
+              empty="No changes recorded."
+            />
+          )}
+        </Section>
+
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Notes targetType="tab" targetId={tabId} />
+          <AdminHistory targetType="tab" targetId={tabId} />
+        </div>
       </div>
     </>
   );

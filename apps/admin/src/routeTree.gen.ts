@@ -12,16 +12,26 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AdminIndexRouteImport } from './routes/_admin/index'
+import { Route as AdminWebhooksRouteImport } from './routes/_admin/webhooks'
 import { Route as AdminSystemRouteImport } from './routes/_admin/system'
 import { Route as AdminRecurringRouteImport } from './routes/_admin/recurring'
 import { Route as AdminQueueRouteImport } from './routes/_admin/queue'
-import { Route as AdminExpensesRouteImport } from './routes/_admin/expenses'
+import { Route as AdminPaymentsRouteImport } from './routes/_admin/payments'
+import { Route as AdminNotificationsRouteImport } from './routes/_admin/notifications'
+import { Route as AdminLogRouteImport } from './routes/_admin/log'
+import { Route as AdminInvitesRouteImport } from './routes/_admin/invites'
+import { Route as AdminGrowthRouteImport } from './routes/_admin/growth'
+import { Route as AdminChecksRouteImport } from './routes/_admin/checks'
 import { Route as AdminAuditRouteImport } from './routes/_admin/audit'
 import { Route as AdminAiRouteImport } from './routes/_admin/ai'
 import { Route as AdminUsersIndexRouteImport } from './routes/_admin/users/index'
 import { Route as AdminTabsIndexRouteImport } from './routes/_admin/tabs/index'
+import { Route as AdminExpensesIndexRouteImport } from './routes/_admin/expenses/index'
+import { Route as AdminAppsIndexRouteImport } from './routes/_admin/apps/index'
 import { Route as AdminUsersUserIdRouteImport } from './routes/_admin/users/$userId'
 import { Route as AdminTabsTabIdRouteImport } from './routes/_admin/tabs/$tabId'
+import { Route as AdminExpensesExpenseIdRouteImport } from './routes/_admin/expenses/$expenseId'
+import { Route as AdminAppsClientIdRouteImport } from './routes/_admin/apps/$clientId'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -35,6 +45,11 @@ const AdminRoute = AdminRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWebhooksRoute = AdminWebhooksRouteImport.update({
+  id: '/webhooks',
+  path: '/webhooks',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSystemRoute = AdminSystemRouteImport.update({
@@ -52,9 +67,34 @@ const AdminQueueRoute = AdminQueueRouteImport.update({
   path: '/queue',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminExpensesRoute = AdminExpensesRouteImport.update({
-  id: '/expenses',
-  path: '/expenses',
+const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLogRoute = AdminLogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminInvitesRoute = AdminInvitesRouteImport.update({
+  id: '/invites',
+  path: '/invites',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminGrowthRoute = AdminGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminChecksRoute = AdminChecksRouteImport.update({
+  id: '/checks',
+  path: '/checks',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAuditRoute = AdminAuditRouteImport.update({
@@ -77,6 +117,16 @@ const AdminTabsIndexRoute = AdminTabsIndexRouteImport.update({
   path: '/tabs/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminExpensesIndexRoute = AdminExpensesIndexRouteImport.update({
+  id: '/expenses/',
+  path: '/expenses/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAppsIndexRoute = AdminAppsIndexRouteImport.update({
+  id: '/apps/',
+  path: '/apps/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersUserIdRoute = AdminUsersUserIdRouteImport.update({
   id: '/users/$userId',
   path: '/users/$userId',
@@ -87,18 +137,38 @@ const AdminTabsTabIdRoute = AdminTabsTabIdRouteImport.update({
   path: '/tabs/$tabId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminExpensesExpenseIdRoute = AdminExpensesExpenseIdRouteImport.update({
+  id: '/expenses/$expenseId',
+  path: '/expenses/$expenseId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAppsClientIdRoute = AdminAppsClientIdRouteImport.update({
+  id: '/apps/$clientId',
+  path: '/apps/$clientId',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AdminIndexRoute
   '/login': typeof LoginRoute
   '/ai': typeof AdminAiRoute
   '/audit': typeof AdminAuditRoute
-  '/expenses': typeof AdminExpensesRoute
+  '/checks': typeof AdminChecksRoute
+  '/growth': typeof AdminGrowthRoute
+  '/invites': typeof AdminInvitesRoute
+  '/log': typeof AdminLogRoute
+  '/notifications': typeof AdminNotificationsRoute
+  '/payments': typeof AdminPaymentsRoute
   '/queue': typeof AdminQueueRoute
   '/recurring': typeof AdminRecurringRoute
   '/system': typeof AdminSystemRoute
+  '/webhooks': typeof AdminWebhooksRoute
+  '/apps/$clientId': typeof AdminAppsClientIdRoute
+  '/expenses/$expenseId': typeof AdminExpensesExpenseIdRoute
   '/tabs/$tabId': typeof AdminTabsTabIdRoute
   '/users/$userId': typeof AdminUsersUserIdRoute
+  '/apps/': typeof AdminAppsIndexRoute
+  '/expenses/': typeof AdminExpensesIndexRoute
   '/tabs/': typeof AdminTabsIndexRoute
   '/users/': typeof AdminUsersIndexRoute
 }
@@ -106,13 +176,23 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/ai': typeof AdminAiRoute
   '/audit': typeof AdminAuditRoute
-  '/expenses': typeof AdminExpensesRoute
+  '/checks': typeof AdminChecksRoute
+  '/growth': typeof AdminGrowthRoute
+  '/invites': typeof AdminInvitesRoute
+  '/log': typeof AdminLogRoute
+  '/notifications': typeof AdminNotificationsRoute
+  '/payments': typeof AdminPaymentsRoute
   '/queue': typeof AdminQueueRoute
   '/recurring': typeof AdminRecurringRoute
   '/system': typeof AdminSystemRoute
+  '/webhooks': typeof AdminWebhooksRoute
   '/': typeof AdminIndexRoute
+  '/apps/$clientId': typeof AdminAppsClientIdRoute
+  '/expenses/$expenseId': typeof AdminExpensesExpenseIdRoute
   '/tabs/$tabId': typeof AdminTabsTabIdRoute
   '/users/$userId': typeof AdminUsersUserIdRoute
+  '/apps': typeof AdminAppsIndexRoute
+  '/expenses': typeof AdminExpensesIndexRoute
   '/tabs': typeof AdminTabsIndexRoute
   '/users': typeof AdminUsersIndexRoute
 }
@@ -122,13 +202,23 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_admin/ai': typeof AdminAiRoute
   '/_admin/audit': typeof AdminAuditRoute
-  '/_admin/expenses': typeof AdminExpensesRoute
+  '/_admin/checks': typeof AdminChecksRoute
+  '/_admin/growth': typeof AdminGrowthRoute
+  '/_admin/invites': typeof AdminInvitesRoute
+  '/_admin/log': typeof AdminLogRoute
+  '/_admin/notifications': typeof AdminNotificationsRoute
+  '/_admin/payments': typeof AdminPaymentsRoute
   '/_admin/queue': typeof AdminQueueRoute
   '/_admin/recurring': typeof AdminRecurringRoute
   '/_admin/system': typeof AdminSystemRoute
+  '/_admin/webhooks': typeof AdminWebhooksRoute
   '/_admin/': typeof AdminIndexRoute
+  '/_admin/apps/$clientId': typeof AdminAppsClientIdRoute
+  '/_admin/expenses/$expenseId': typeof AdminExpensesExpenseIdRoute
   '/_admin/tabs/$tabId': typeof AdminTabsTabIdRoute
   '/_admin/users/$userId': typeof AdminUsersUserIdRoute
+  '/_admin/apps/': typeof AdminAppsIndexRoute
+  '/_admin/expenses/': typeof AdminExpensesIndexRoute
   '/_admin/tabs/': typeof AdminTabsIndexRoute
   '/_admin/users/': typeof AdminUsersIndexRoute
 }
@@ -139,12 +229,22 @@ export interface FileRouteTypes {
     | '/login'
     | '/ai'
     | '/audit'
-    | '/expenses'
+    | '/checks'
+    | '/growth'
+    | '/invites'
+    | '/log'
+    | '/notifications'
+    | '/payments'
     | '/queue'
     | '/recurring'
     | '/system'
+    | '/webhooks'
+    | '/apps/$clientId'
+    | '/expenses/$expenseId'
     | '/tabs/$tabId'
     | '/users/$userId'
+    | '/apps/'
+    | '/expenses/'
     | '/tabs/'
     | '/users/'
   fileRoutesByTo: FileRoutesByTo
@@ -152,13 +252,23 @@ export interface FileRouteTypes {
     | '/login'
     | '/ai'
     | '/audit'
-    | '/expenses'
+    | '/checks'
+    | '/growth'
+    | '/invites'
+    | '/log'
+    | '/notifications'
+    | '/payments'
     | '/queue'
     | '/recurring'
     | '/system'
+    | '/webhooks'
     | '/'
+    | '/apps/$clientId'
+    | '/expenses/$expenseId'
     | '/tabs/$tabId'
     | '/users/$userId'
+    | '/apps'
+    | '/expenses'
     | '/tabs'
     | '/users'
   id:
@@ -167,13 +277,23 @@ export interface FileRouteTypes {
     | '/login'
     | '/_admin/ai'
     | '/_admin/audit'
-    | '/_admin/expenses'
+    | '/_admin/checks'
+    | '/_admin/growth'
+    | '/_admin/invites'
+    | '/_admin/log'
+    | '/_admin/notifications'
+    | '/_admin/payments'
     | '/_admin/queue'
     | '/_admin/recurring'
     | '/_admin/system'
+    | '/_admin/webhooks'
     | '/_admin/'
+    | '/_admin/apps/$clientId'
+    | '/_admin/expenses/$expenseId'
     | '/_admin/tabs/$tabId'
     | '/_admin/users/$userId'
+    | '/_admin/apps/'
+    | '/_admin/expenses/'
     | '/_admin/tabs/'
     | '/_admin/users/'
   fileRoutesById: FileRoutesById
@@ -206,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/webhooks': {
+      id: '/_admin/webhooks'
+      path: '/webhooks'
+      fullPath: '/webhooks'
+      preLoaderRoute: typeof AdminWebhooksRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/system': {
       id: '/_admin/system'
       path: '/system'
@@ -227,11 +354,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminQueueRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/_admin/expenses': {
-      id: '/_admin/expenses'
-      path: '/expenses'
-      fullPath: '/expenses'
-      preLoaderRoute: typeof AdminExpensesRouteImport
+    '/_admin/payments': {
+      id: '/_admin/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AdminPaymentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/notifications': {
+      id: '/_admin/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/log': {
+      id: '/_admin/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof AdminLogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/invites': {
+      id: '/_admin/invites'
+      path: '/invites'
+      fullPath: '/invites'
+      preLoaderRoute: typeof AdminInvitesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/growth': {
+      id: '/_admin/growth'
+      path: '/growth'
+      fullPath: '/growth'
+      preLoaderRoute: typeof AdminGrowthRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/checks': {
+      id: '/_admin/checks'
+      path: '/checks'
+      fullPath: '/checks'
+      preLoaderRoute: typeof AdminChecksRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/audit': {
@@ -262,6 +424,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTabsIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/expenses/': {
+      id: '/_admin/expenses/'
+      path: '/expenses'
+      fullPath: '/expenses/'
+      preLoaderRoute: typeof AdminExpensesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/apps/': {
+      id: '/_admin/apps/'
+      path: '/apps'
+      fullPath: '/apps/'
+      preLoaderRoute: typeof AdminAppsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/users/$userId': {
       id: '/_admin/users/$userId'
       path: '/users/$userId'
@@ -276,19 +452,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTabsTabIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/expenses/$expenseId': {
+      id: '/_admin/expenses/$expenseId'
+      path: '/expenses/$expenseId'
+      fullPath: '/expenses/$expenseId'
+      preLoaderRoute: typeof AdminExpensesExpenseIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/apps/$clientId': {
+      id: '/_admin/apps/$clientId'
+      path: '/apps/$clientId'
+      fullPath: '/apps/$clientId'
+      preLoaderRoute: typeof AdminAppsClientIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminAiRoute: typeof AdminAiRoute
   AdminAuditRoute: typeof AdminAuditRoute
-  AdminExpensesRoute: typeof AdminExpensesRoute
+  AdminChecksRoute: typeof AdminChecksRoute
+  AdminGrowthRoute: typeof AdminGrowthRoute
+  AdminInvitesRoute: typeof AdminInvitesRoute
+  AdminLogRoute: typeof AdminLogRoute
+  AdminNotificationsRoute: typeof AdminNotificationsRoute
+  AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminQueueRoute: typeof AdminQueueRoute
   AdminRecurringRoute: typeof AdminRecurringRoute
   AdminSystemRoute: typeof AdminSystemRoute
+  AdminWebhooksRoute: typeof AdminWebhooksRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminAppsClientIdRoute: typeof AdminAppsClientIdRoute
+  AdminExpensesExpenseIdRoute: typeof AdminExpensesExpenseIdRoute
   AdminTabsTabIdRoute: typeof AdminTabsTabIdRoute
   AdminUsersUserIdRoute: typeof AdminUsersUserIdRoute
+  AdminAppsIndexRoute: typeof AdminAppsIndexRoute
+  AdminExpensesIndexRoute: typeof AdminExpensesIndexRoute
   AdminTabsIndexRoute: typeof AdminTabsIndexRoute
   AdminUsersIndexRoute: typeof AdminUsersIndexRoute
 }
@@ -296,13 +496,23 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAiRoute: AdminAiRoute,
   AdminAuditRoute: AdminAuditRoute,
-  AdminExpensesRoute: AdminExpensesRoute,
+  AdminChecksRoute: AdminChecksRoute,
+  AdminGrowthRoute: AdminGrowthRoute,
+  AdminInvitesRoute: AdminInvitesRoute,
+  AdminLogRoute: AdminLogRoute,
+  AdminNotificationsRoute: AdminNotificationsRoute,
+  AdminPaymentsRoute: AdminPaymentsRoute,
   AdminQueueRoute: AdminQueueRoute,
   AdminRecurringRoute: AdminRecurringRoute,
   AdminSystemRoute: AdminSystemRoute,
+  AdminWebhooksRoute: AdminWebhooksRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminAppsClientIdRoute: AdminAppsClientIdRoute,
+  AdminExpensesExpenseIdRoute: AdminExpensesExpenseIdRoute,
   AdminTabsTabIdRoute: AdminTabsTabIdRoute,
   AdminUsersUserIdRoute: AdminUsersUserIdRoute,
+  AdminAppsIndexRoute: AdminAppsIndexRoute,
+  AdminExpensesIndexRoute: AdminExpensesIndexRoute,
   AdminTabsIndexRoute: AdminTabsIndexRoute,
   AdminUsersIndexRoute: AdminUsersIndexRoute,
 }

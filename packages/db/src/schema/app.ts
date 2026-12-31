@@ -616,3 +616,33 @@ export const sequenzySync = pgTable("sequenzy_sync", {
   removedAt: timestamp("removedAt"),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
+
+/**
+ * What admins did in the admin console, and their notes. No foreign keys: the
+ * record outlives the admin and whatever it was about.
+ */
+export const adminAction = pgTable(
+  "admin_action",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    adminUserId: text("adminUserId").notNull(),
+    adminEmail: text("adminEmail").notNull(),
+    /** ban | unban | impersonate | note | retry_job | ... */
+    action: text("action").notNull(),
+    /** user | tab | expense | app | webhook | job | queue | ... */
+    targetType: text("targetType"),
+    targetId: text("targetId"),
+    /** Name or email of the target at the time. */
+    targetLabel: text("targetLabel"),
+    details: jsonb("details").$type<Record<string, unknown>>(),
+    createdAt: timestamp("createdAt")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("admin_action_createdAt_idx").on(t.createdAt),
+    index("admin_action_target_idx").on(t.targetType, t.targetId, t.createdAt),
+  ],
+);

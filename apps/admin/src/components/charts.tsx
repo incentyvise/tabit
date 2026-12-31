@@ -1,117 +1,123 @@
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import type { ReactNode } from "react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { format, parseISO } from "date-fns";
+import { fmtNumber } from "@/lib/format";
 
+/** `color` is a token, such as "var(--primary)". At most three series: primary, positive, warning. */
 export type Series = { key: string; label: string; color: string };
 
-const tooltipStyle = {
-  background: "var(--popover)",
-  border: "1px solid var(--border)",
-  borderRadius: 8,
-  fontSize: 12,
-  color: "var(--popover-foreground)",
-};
+const axis = { tick: { fontSize: 12, fill: "var(--muted-foreground)" }, tickLine: false, axisLine: false } as const;
 
-function dayTick(value: string) {
-  try {
-    return format(parseISO(value), "MMM d");
-  } catch {
-    return value;
-  }
+function dayLabel(value: string, pattern = "d MMM") {
+  const d = parseISO(value);
+  return Number.isNaN(d.getTime()) ? value : format(d, pattern);
 }
 
-export function DailyAreaChart<T extends { day: string }>({
-  data,
+function ChartTooltip({
+  active,
+  payload,
+  label,
   series,
-  height = 220,
+  week,
 }: {
-  data: T[];
+  active?: boolean;
+  payload?: Array<{ dataKey?: unknown; value?: unknown }>;
+  label?: unknown;
   series: Series[];
-  height?: number;
+  week?: boolean;
 }) {
+  if (!active || !payload?.length) return null;
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-        <defs>
-          {series.map((s) => (
-            <linearGradient key={s.key} id={`fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={s.color} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={s.color} stopOpacity={0} />
-            </linearGradient>
-          ))}
-        </defs>
-        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis
-          dataKey="day"
-          tickFormatter={dayTick}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={false}
-          minTickGap={24}
+    <div className="rounded-xl border border-field-border bg-popover px-3 py-2 text-[13px] shadow-xl">
+      <div className="mb-1 text-muted-foreground">
+        {week ? "Week of " : ""}
+        {dayLabel(String(label), "EEE d MMM yyyy")}
+      </div>
+      {series.map((s) => (
+        <div key={s.key} className="flex items-center gap-2">
+          <span className="size-2 rounded-full" style={{ background: s.color }} />
+          <span className="flex-1">{s.label}</span>
+          <span className="pl-4 font-medium tabular-nums">
+            {fmtNumber(Number(payload.find((p) => p.dataKey === s.key)?.value ?? 0))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Legend({ series }: { series: Series[] }) {
+  return (
+    <div className="flex flex-wrap gap-4 text-[13px] text-soft">
+      {series.map((s) => (
+        <span key={s.key} className="inline-flex items-center gap-1.5">
+          <span className="size-2 rounded-full" style={{ background: s.color }} /> {s.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+type ChartProps<T> = { data: T[]; series: Series[]; height?: number; week?: boolean; label: string };
+
+function Frame({ label, height, children }: { label: string; height: number; children: ReactNode }) {
+  return (
+    <div role="img" aria-label={label} style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        {children as React.ReactElement}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** A trend over days or weeks. */
+export function TrendChart<T extends { day: string }>({ data, series, height = 180, week, label }: ChartProps<T>) {
+  return (
+    <Frame label={label} height={height}>
+      <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="day" tickFormatter={(v: string) => dayLabel(v)} minTickGap={32} {...axis} />
+        <YAxis allowDecimals={false} {...axis} />
+        <Tooltip
+          cursor={{ stroke: "var(--field-border)" }}
+          isAnimationActive={false}
+          content={(p) => (
+            <ChartTooltip active={p.active} payload={p.payload as never} label={p.label} series={series} week={week} />
+          )}
         />
-        <YAxis
-          allowDecimals={false}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={false}
-        />
-        <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => dayTick(String(v))} />
         {series.map((s) => (
           <Area
             key={s.key}
-            type="monotone"
+            type="linear"
             dataKey={s.key}
             name={s.label}
             stroke={s.color}
             strokeWidth={2}
-            fill={`url(#fill-${s.key})`}
+            fill={s.color}
+            fillOpacity={0.1}
+            activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
+            isAnimationActive={false}
           />
         ))}
       </AreaChart>
-    </ResponsiveContainer>
+    </Frame>
   );
 }
 
-export function DailyStackedBarChart<T extends { day: string }>({
-  data,
-  series,
-  height = 220,
-}: {
-  data: T[];
-  series: Series[];
-  height?: number;
-}) {
+/** Counts per day, stacked when there is more than one series. */
+export function DailyBars<T extends { day: string }>({ data, series, height = 200, week, label }: ChartProps<T>) {
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
-        <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-        <XAxis
-          dataKey="day"
-          tickFormatter={dayTick}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={false}
-          minTickGap={24}
-        />
-        <YAxis
-          allowDecimals={false}
-          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-          tickLine={false}
-          axisLine={false}
-        />
+    <Frame label={label} height={height}>
+      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }} barCategoryGap="20%">
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="day" tickFormatter={(v: string) => dayLabel(v)} minTickGap={32} {...axis} />
+        <YAxis allowDecimals={false} {...axis} />
         <Tooltip
-          contentStyle={tooltipStyle}
-          cursor={{ fill: "var(--accent)" }}
-          labelFormatter={(v) => dayTick(String(v))}
+          cursor={{ fill: "var(--border-subtle)" }}
+          isAnimationActive={false}
+          content={(p) => (
+            <ChartTooltip active={p.active} payload={p.payload as never} label={p.label} series={series} week={week} />
+          )}
         />
         {series.map((s, i) => (
           <Bar
@@ -120,44 +126,15 @@ export function DailyStackedBarChart<T extends { day: string }>({
             name={s.label}
             stackId="a"
             fill={s.color}
-            radius={i === series.length - 1 ? [3, 3, 0, 0] : 0}
+            maxBarSize={24}
+            // The gap between stacked parts.
+            stroke="var(--card)"
+            strokeWidth={series.length > 1 ? 1 : 0}
+            radius={i === series.length - 1 ? [4, 4, 0, 0] : 0}
+            isAnimationActive={false}
           />
         ))}
       </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-/** Horizontal bar list (funnels, breakdowns) without a chart library. */
-export function BarList({
-  items,
-  max,
-  format: fmt = (n) => n.toLocaleString(),
-}: {
-  items: { label: string; value: number; hint?: string }[];
-  max?: number;
-  format?: (n: number) => string;
-}) {
-  const top = max ?? Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div className="space-y-2">
-      {items.map((item) => (
-        <div key={item.label} className="text-sm">
-          <div className="mb-1 flex justify-between gap-2">
-            <span className="truncate">{item.label}</span>
-            <span className="tabular-nums text-muted-foreground">
-              {fmt(item.value)}
-              {item.hint && <span className="ml-2 text-xs">{item.hint}</span>}
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${Math.max(2, (item.value / top) * 100)}%` }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
+    </Frame>
   );
 }

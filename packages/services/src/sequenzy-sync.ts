@@ -7,12 +7,10 @@ import { envValue } from "shared";
 
 /**
  * One-way copy of people and their milestones to Sequenzy. Off unless
- * `SEQUENZY_SYNC_API_KEY` is set, and separate from `SEQUENZY_API_KEY`: a server
- * that only sends its sign-in codes through Sequenzy never uploads its users.
+ * `SEQUENZY_SYNC_ENABLED` is true: a server that only sends its sign-in codes
+ * through Sequenzy never uploads its users.
  *
- * It must never cause an email. The key should have no `automations:trigger`
- * scope (Sequenzy's "contacts and events, no automations" preset), so Sequenzy
- * refuses too. Whatever the key allows:
+ * It must never cause an email, whatever the API key allows:
  * - contacts are created outside sequences, lists and double opt-in
  * - it only touches people and events older than `MIN_AGE_HOURS`. Sequenzy files
  *   anything over an hour old as history, which starts nothing
@@ -176,11 +174,12 @@ export async function syncToSequenzy(client: Client): Promise<SequenzySyncResult
 }
 
 export const sequenzySyncService = {
-  enabled: () => Boolean(envValue("SEQUENZY_SYNC_API_KEY")),
+  enabled: () =>
+    envValue("SEQUENZY_SYNC_ENABLED") === "true" && Boolean(envValue("SEQUENZY_API_KEY")),
 
   run: async (): Promise<SequenzySyncResult | null> => {
-    const apiKey = envValue("SEQUENZY_SYNC_API_KEY");
-    if (!apiKey) return null;
+    const apiKey = envValue("SEQUENZY_API_KEY");
+    if (!apiKey || !sequenzySyncService.enabled()) return null;
     const result = await syncToSequenzy(new SequenzyClient({ apiKey }).subscribers);
     log("info", "Synced people to Sequenzy", { event: "sequenzy.sync.completed", ...result });
     return result;

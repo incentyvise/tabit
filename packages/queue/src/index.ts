@@ -53,4 +53,16 @@ export {
   getBackgroundMode,
   getBackgroundStatus,
   setBackgroundStatusProvider,
+  runBackgroundJob,
+  setBackgroundJobRunner,
+  type BackgroundRunResult,
 } from "./background-status.js";
+export {
+  QUEUE_NAMES,
+  JOB_STATES,
+  queueAdmin,
+  type QueueName,
+  type JobState,
+  type QueueJob,
+  type QueueSummary,
+} from "./queue-admin.js";

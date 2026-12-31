@@ -65,6 +65,16 @@ A running list of features in the app.
 - Invite to tabs with QR code
 - Links and QR codes work for anyone until they expire (30 days) or are reset; the sharer is notified when someone joins
 
+## Admin console
+
+- Overview that starts with what needs attention: overdue repeating expenses, failed jobs, failing webhooks, stopped workers
+- Pages for growth, users, tabs, expenses, payments, repeating expenses, invites, jobs, notifications, connected apps, webhooks, AI usage, data checks, ledger history, admin log and system
+- ⌘K search over people, tabs, expenses and apps; keyboard shortcuts; filters, sorting and paging in the URL; CSV export
+- Admin log of every change an admin makes, with a required reason for opening someone's account, and notes on people and tabs
+- Turn a connected app or webhook off and on; a turned-off app loses API and MCP access at once
+- Retry, run, remove and pause background jobs; run a scheduled job now
+- People's tabs, expenses and payments are read only
+
 ## Testing
 
 - Comprehensive service layer tests (116+ tests across expense, tab, settlement, friend, user, tab-invite)
