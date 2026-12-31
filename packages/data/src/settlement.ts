@@ -59,13 +59,11 @@ export type Settlement = {
   createdAt: Date;
   fromUser: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
   toUser: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -83,7 +81,6 @@ export type SettlementAuditLogEntry = {
   viaMcpClient?: string | null;
   performedBy: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -113,10 +110,8 @@ export const settlement = {
         originalAmount: settlementTable.originalAmount,
         settlementDate: settlementTable.settlementDate,
         createdAt: settlementTable.createdAt,
-        fromUserEmail: sql<string>`coalesce(${settlementFromUser.email}, '')`,
         fromUserName: sql<string | null>`coalesce(${settlementFromUser.name}, ${settlementFromParticipant.displayName})`,
         fromUserUsername: settlementFromUser.username,
-        toUserEmail: sql<string>`coalesce(${settlementToUser.email}, '')`,
         toUserName: sql<string | null>`coalesce(${settlementToUser.name}, ${settlementToParticipant.displayName})`,
         toUserUsername: settlementToUser.username,
       })
@@ -158,13 +153,11 @@ export const settlement = {
       createdAt: r.createdAt,
       fromUser: {
         id: r.fromUserId ?? r.fromParticipantId ?? "",
-        email: r.fromUserEmail,
         name: r.fromUserName,
         username: r.fromUserUsername,
       },
       toUser: {
         id: r.toUserId ?? r.toParticipantId ?? "",
-        email: r.toUserEmail,
         name: r.toUserName,
         username: r.toUserUsername,
       },
@@ -185,10 +178,8 @@ export const settlement = {
         originalAmount: settlementTable.originalAmount,
         settlementDate: settlementTable.settlementDate,
         createdAt: settlementTable.createdAt,
-        fromUserEmail: sql<string>`coalesce(${settlementFromUser.email}, '')`,
         fromUserName: sql<string | null>`coalesce(${settlementFromUser.name}, ${settlementFromParticipant.displayName})`,
         fromUserUsername: settlementFromUser.username,
-        toUserEmail: sql<string>`coalesce(${settlementToUser.email}, '')`,
         toUserName: sql<string | null>`coalesce(${settlementToUser.name}, ${settlementToParticipant.displayName})`,
         toUserUsername: settlementToUser.username,
       })
@@ -229,13 +220,11 @@ export const settlement = {
       createdAt: row.createdAt,
       fromUser: {
         id: row.fromUserId ?? row.fromParticipantId ?? "",
-        email: row.fromUserEmail,
         name: row.fromUserName,
         username: row.fromUserUsername,
       },
       toUser: {
         id: row.toUserId ?? row.toParticipantId ?? "",
-        email: row.toUserEmail,
         name: row.toUserName,
         username: row.toUserUsername,
       },
@@ -254,7 +243,6 @@ export const settlement = {
         changes: settlementAuditLog.changes,
         sourceClientName: settlementAuditLog.sourceClientName,
         source: settlementAuditLog.source,
-        performedByEmail: user.email,
         performedByName: user.name,
         performedByUsername: user.username,
       })
@@ -275,7 +263,6 @@ export const settlement = {
       viaMcpClient: r.source === "mcp" ? (r.sourceClientName ?? "MCP client") : null,
       performedBy: {
         id: r.performedById,
-        email: r.performedByEmail,
         name: r.performedByName,
         username: r.performedByUsername,
       },

@@ -32,4 +32,5 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 
 - A new colour goes in both `tokens.css` and `theme.css`.
 - The website's share images can't read CSS variables, so `apps/web/src/lib/og.ts` repeats a few colours.
+- Emails can't either, so `packages/emails/src/theme.ts` repeats a few from `tokens.css` and `light.css`. A test checks they match.
 - A colour that has to differ on a light page also goes in `light.css`.

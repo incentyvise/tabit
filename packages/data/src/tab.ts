@@ -54,7 +54,6 @@ export type FriendTab = {
   lastExpenseDate?: Date | null;
   friend: {
     id: string;
-    email: string;
     name: string | null;
     username: string | null;
   };
@@ -82,7 +81,6 @@ export type Balance = {
   amount: number;
   user: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -100,14 +98,14 @@ export type TabWithMembers = {
   members: Array<{
     userId: string;
     role: string;
-    user: { id: string; email: string; name: string | null; username?: string | null };
+    user: { id: string; name: string | null; username?: string | null };
   }>;
   participants: Array<{
     id: string;
     kind: string;
     userId: string | null;
     displayName: string;
-    user: { id: string; email: string; name: string | null; username?: string | null } | null;
+    user: { id: string; name: string | null; username?: string | null } | null;
   }>;
 };
 
@@ -219,7 +217,10 @@ async function getBalancesForTab(tabId: string): Promise<Balance[]> {
   ];
   const users =
     userIdsNeeding.length > 0
-      ? await db.select().from(user).where(inArray(user.id, userIdsNeeding))
+      ? await db
+          .select({ id: user.id, name: user.name, username: user.username })
+          .from(user)
+          .where(inArray(user.id, userIdsNeeding))
       : [];
   const userMap = Object.fromEntries(users.map((u) => [u.id, u]));
 
@@ -238,13 +239,11 @@ async function getBalancesForTab(tabId: string): Promise<Balance[]> {
         user: u
           ? {
               id: u.id,
-              email: u.email,
               name: u.name,
               username: u.username,
             }
           : {
               id: participantId,
-              email: "",
               name: meta?.displayName ?? null,
               username: null,
             },
@@ -454,7 +453,6 @@ export const tab = {
           .select({
             tabId: tabMember.tabId,
             userId: tabMember.userId,
-            email: user.email,
             name: user.name,
             username: user.username,
           })
@@ -535,7 +533,6 @@ export const tab = {
           lastExpenseDate,
           friend: {
             id: other.userId,
-            email: other.email,
             name: other.name,
             username: other.username,
           },
@@ -630,7 +627,6 @@ export const tab = {
       .select({
         userId: tabMember.userId,
         role: tabMember.role,
-        email: user.email,
         name: user.name,
         username: user.username,
       })
@@ -649,7 +645,10 @@ export const tab = {
     ];
     const pUsers =
       participantUserIds.length > 0
-        ? await db.select().from(user).where(inArray(user.id, participantUserIds))
+        ? await db
+            .select({ id: user.id, name: user.name, username: user.username })
+            .from(user)
+            .where(inArray(user.id, participantUserIds))
         : [];
     const pUserMap = Object.fromEntries(pUsers.map((u) => [u.id, u]));
 
@@ -658,7 +657,7 @@ export const tab = {
       members: members.map((m) => ({
         userId: m.userId,
         role: m.role,
-        user: { id: m.userId, email: m.email, name: m.name, username: m.username },
+        user: { id: m.userId, name: m.name, username: m.username },
       })),
       participants: participantRows.map((p) => {
         const u = p.userId ? pUserMap[p.userId] : undefined;
@@ -670,7 +669,6 @@ export const tab = {
           user: u
             ? {
                 id: u.id,
-                email: u.email,
                 name: u.name,
                 username: u.username,
               }

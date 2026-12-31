@@ -75,7 +75,6 @@ export const balanceSchema = z.object({
   amount: z.number(),
   user: z.object({
     id: z.string(),
-    email: z.string(),
     name: z.string().nullable(),
     username: z.string().nullable().optional(),
   }),

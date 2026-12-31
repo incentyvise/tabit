@@ -126,14 +126,12 @@ export const expenseWithSplitsSchema = expenseSchema.extend({
     expenseSplitSchema.extend({
       user: z.object({
         id: z.string(),
-        email: z.string(),
         name: z.string().nullable(),
       }),
     }),
   ),
   paidBy: z.object({
     id: z.string(),
-    email: z.string(),
     name: z.string().nullable(),
   }),
 });

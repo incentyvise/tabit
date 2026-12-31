@@ -14,7 +14,6 @@ export function getDisplayName(
     id?: string;
     username?: string | null;
     name?: string | null;
-    email?: string | null;
   },
   currentUserId?: string,
   options?: { useFullName?: boolean },
@@ -23,5 +22,5 @@ export function getDisplayName(
   const name = user.name ?? null;
   if (name)
     return options?.useFullName ? name : formatNameAsFirstLastInitial(name);
-  return user.username ? `@${user.username}` : user.email ?? "";
+  return user.username ? `@${user.username}` : "Someone";
 }

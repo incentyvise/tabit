@@ -29,14 +29,14 @@ describe("tabService", () => {
         isDirect: false,
         archivedAt: null,
         createdAt: new Date(),
-        members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
+        members: [{ userId: "user2", role: "member", user: { id: "user2", name: "User 2", username: "user2" } }],
         participants: [
           {
             id: "p-user2",
             kind: "member",
             userId: "user2",
             displayName: "User 2",
-            user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+            user: { id: "user2", name: "User 2", username: "user2" },
           },
         ],
       });
@@ -58,14 +58,14 @@ describe("tabService", () => {
         isDirect: false,
         archivedAt: null,
         createdAt: new Date(),
-        members: [{ userId: "user1", role: "member", user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } }],
+        members: [{ userId: "user1", role: "member", user: { id: "user1", name: "User 1", username: "user1" } }],
         participants: [
           {
             id: "p-user1",
             kind: "member",
             userId: "user1",
             displayName: "User 1",
-            user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
+            user: { id: "user1", name: "User 1", username: "user1" },
           },
         ],
       };
@@ -89,14 +89,14 @@ describe("tabService", () => {
         isDirect: false,
         archivedAt: null,
         createdAt: new Date(),
-        members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
+        members: [{ userId: "user2", role: "member", user: { id: "user2", name: "User 2", username: "user2" } }],
         participants: [
           {
             id: "p-user2",
             kind: "member",
             userId: "user2",
             displayName: "User 2",
-            user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+            user: { id: "user2", name: "User 2", username: "user2" },
           },
         ],
       });
@@ -135,7 +135,7 @@ describe("tabService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
         ],
         participants: [
@@ -144,7 +144,7 @@ describe("tabService", () => {
             kind: "member",
             userId: "user1",
             displayName: "U1",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
         ],
       });
@@ -180,12 +180,12 @@ describe("tabService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
           {
             userId: "user2",
             role: "member",
-            user: { id: "user2", email: "u2@test.com", name: "U2", username: null },
+            user: { id: "user2", name: "U2", username: null },
           },
         ],
         participants: [
@@ -194,14 +194,14 @@ describe("tabService", () => {
             kind: "member",
             userId: "user1",
             displayName: "U1",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
           {
             id: "p-user2",
             kind: "member",
             userId: "user2",
             displayName: "U2",
-            user: { id: "user2", email: "u2@test.com", name: "U2", username: null },
+            user: { id: "user2", name: "U2", username: null },
           },
         ],
       });
@@ -259,7 +259,7 @@ describe("tabService", () => {
       isDirect,
       createdAt: new Date(),
       archivedAt: null,
-      members: [{ userId: "user1", role, user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } }],
+      members: [{ userId: "user1", role, user: { id: "user1", name: "User 1", username: "user1" } }],
       participants: [],
     });
 
@@ -505,12 +505,12 @@ describe("tabService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
           {
             userId: "user2",
             role: "member",
-            user: { id: "user2", email: "u2@test.com", name: "U2", username: null },
+            user: { id: "user2", name: "U2", username: null },
           },
         ],
         participants: [],
@@ -537,12 +537,12 @@ describe("tabService", () => {
           {
             userId: "owner1",
             role: "owner",
-            user: { id: "owner1", email: "o@test.com", name: "Owner", username: null },
+            user: { id: "owner1", name: "Owner", username: null },
           },
           {
             userId: "target1",
             role: "member",
-            user: { id: "target1", email: "t@test.com", name: "Target", username: null },
+            user: { id: "target1", name: "Target", username: null },
           },
         ],
         participants: [],
@@ -590,7 +590,7 @@ describe("tabService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "u1@test.com", name: "U1", username: null },
+            user: { id: "user1", name: "U1", username: null },
           },
         ],
         participants: [],

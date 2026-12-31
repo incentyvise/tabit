@@ -268,7 +268,6 @@ export type Expense = {
   deletedAt: Date | null;
   paidBy: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -281,7 +280,6 @@ export type Expense = {
     weight: number | null;
     user: {
       id: string;
-      email: string;
       name: string | null;
       username?: string | null;
     };
@@ -307,7 +305,6 @@ export type ExpenseAuditLogEntry = {
   viaMcpClient?: string | null;
   performedBy: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -378,7 +375,6 @@ export const expense = {
         expenseDate: expenseTable.expenseDate,
         createdAt: expenseTable.createdAt,
         deletedAt: expenseTable.deletedAt,
-        paidByEmail: user.email,
         paidByName: user.name,
         paidByUsername: user.username,
         payerPartName: tabParticipantTable.displayName,
@@ -403,7 +399,6 @@ export const expense = {
           participantId: expenseSplit.participantId,
           amount: expenseSplit.amount,
           weight: expenseSplit.weight,
-          userEmail: user.email,
           userName: user.name,
           userUsername: user.username,
           partDisplayName: tabParticipantTable.displayName,
@@ -428,7 +423,6 @@ export const expense = {
       deletedAt: row.deletedAt ?? null,
       paidBy: {
         id: row.paidById ?? row.paidByParticipantId ?? "",
-        email: row.paidByEmail ?? "",
         name: row.paidByName ?? row.payerPartName ?? null,
         username: row.paidByUsername ?? null,
       },
@@ -441,7 +435,6 @@ export const expense = {
         weight: s.weight != null ? Number(s.weight) : null,
         user: {
           id: s.userId ?? s.participantId ?? "",
-          email: s.userEmail ?? "",
           name: s.userName ?? s.partDisplayName ?? null,
           username: s.userUsername ?? null,
         },
@@ -490,7 +483,6 @@ export const expense = {
         changes: expenseAuditLog.changes,
         sourceClientName: expenseAuditLog.sourceClientName,
         source: expenseAuditLog.source,
-        performedByEmail: user.email,
         performedByName: user.name,
         performedByUsername: user.username,
       })
@@ -511,7 +503,6 @@ export const expense = {
       viaMcpClient: r.source === "mcp" ? (r.sourceClientName ?? "MCP client") : null,
       performedBy: {
         id: r.performedById,
-        email: r.performedByEmail,
         name: r.performedByName,
         username: r.performedByUsername,
       },

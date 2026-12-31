@@ -179,6 +179,7 @@ Optional:
 | Variable | Description |
 | --- | --- |
 | `SEQUENZY_API_KEY` | Sends sign-in codes through [Sequenzy](https://sequenzy.com) instead of SMTP |
+| `SEQUENZY_SYNC_ENABLED` | `true` also copies people (email, name, counts and milestones) to your Sequenzy audience every hour, for lifecycle emails. Needs `SEQUENZY_API_KEY`. Off by default, and not needed to run Tab |
 | `OPENROUTER_API_KEY` | AI expense entry. Limited per person by `AI_RATE_LIMIT_PER_MIN` (default 10) and `AI_RATE_LIMIT_PER_DAY` (default 100) |
 | `MCP_ENABLED` | `false` turns off the MCP server and the REST API (on by default). `MCP_RATE_LIMIT_PER_MIN` defaults to 120 |
 | `VAPID_SUBJECT` | How push services can contact you, e.g. `mailto:you@example.com`. Defaults to `PUBLIC_URL` |
@@ -330,6 +331,7 @@ Turborepo monorepo:
 | `packages/rpc` | oRPC router and procedures |
 | `packages/mcp` | MCP server tools |
 | `packages/auth` | Better Auth setup |
+| `packages/emails` | Email templates (React Email) |
 | `packages/models` | Shared types and Zod schemas |
 | `packages/queue` | BullMQ queues on Postgres, rate limits, realtime `LISTEN`/`NOTIFY` |
 | `packages/otel` | OpenTelemetry logging and tracing |

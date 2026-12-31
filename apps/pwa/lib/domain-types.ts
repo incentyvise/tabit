@@ -22,7 +22,6 @@ export type Expense = {
   deletedAt: Date | string | null;
   paidBy: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -35,7 +34,6 @@ export type Expense = {
     weight: number | null;
     user: {
       id: string;
-      email: string;
       name: string | null;
       username?: string | null;
     };
@@ -63,13 +61,11 @@ export type Settlement = {
   createdAt: Date | string;
   fromUser: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
   toUser: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -83,7 +79,6 @@ export type Balance = {
   amount: number;
   user: {
     id: string;
-    email: string;
     name: string | null;
     username?: string | null;
   };
@@ -91,7 +86,6 @@ export type Balance = {
 
 export type ActivityDirectOtherUser = {
   id: string;
-  email: string;
   name: string | null;
   username: string | null;
 };
@@ -107,7 +101,6 @@ export type ActivityItem =
       directOtherUser: ActivityDirectOtherUser | null;
       paidById: string | null;
       paidByParticipantId: string | null;
-      paidByEmail: string;
       paidByName: string | null;
       paidByUsername: string | null;
       amount: number;
@@ -130,11 +123,9 @@ export type ActivityItem =
       tabIsDirect: boolean;
       directOtherUser: ActivityDirectOtherUser | null;
       fromUserId: string | null;
-      fromUserEmail: string;
       fromUserName: string | null;
       fromUserUsername: string | null;
       toUserId: string | null;
-      toUserEmail: string;
       toUserName: string | null;
       toUserUsername: string | null;
       amount: number;
@@ -153,7 +144,6 @@ export type ActivityItem =
       tabIsDirect: boolean;
       directOtherUser: ActivityDirectOtherUser | null;
       performedByUserId: string;
-      performedByEmail: string;
       performedByName: string | null;
       performedByUsername: string | null;
       placeholderDisplayName: string;

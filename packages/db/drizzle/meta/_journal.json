@@ -239,6 +239,20 @@
       "when": 1798723636805,
       "tag": "0033_clear_session_ips",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798726379569,
+      "tag": "0034_sequenzy_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798729320619,
+      "tag": "0035_remove_emails_from_names",
+      "breakpoints": true
     }
   ]
 }
