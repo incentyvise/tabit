@@ -413,12 +413,12 @@ describe("friendService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "a@a.com", name: "A", username: null },
+            user: { id: "user1", name: "A", username: null },
           },
           {
             userId: "user2",
             role: "member",
-            user: { id: "user2", email: "b@b.com", name: "B", username: null },
+            user: { id: "user2", name: "B", username: null },
           },
         ],
         participants: [
@@ -427,14 +427,14 @@ describe("friendService", () => {
             kind: "member",
             userId: "user1",
             displayName: "A",
-            user: { id: "user1", email: "a@a.com", name: "A", username: null },
+            user: { id: "user1", name: "A", username: null },
           },
           {
             id: "pid-user2",
             kind: "member",
             userId: "user2",
             displayName: "B",
-            user: { id: "user2", email: "b@b.com", name: "B", username: null },
+            user: { id: "user2", name: "B", username: null },
           },
         ],
       });
@@ -446,7 +446,7 @@ describe("friendService", () => {
           kind: "member",
           displayName: "A",
           amount: -10,
-          user: { id: "user1", email: "", name: null, username: null },
+          user: { id: "user1", name: null, username: null },
         },
       ]);
       vi.mocked(userData.getById).mockResolvedValue({
@@ -480,12 +480,12 @@ describe("friendService", () => {
           {
             userId: "user1",
             role: "member",
-            user: { id: "user1", email: "a@a.com", name: "A", username: null },
+            user: { id: "user1", name: "A", username: null },
           },
           {
             userId: "user2",
             role: "member",
-            user: { id: "user2", email: "b@b.com", name: "B", username: null },
+            user: { id: "user2", name: "B", username: null },
           },
         ],
         participants: [
@@ -494,14 +494,14 @@ describe("friendService", () => {
             kind: "member",
             userId: "user1",
             displayName: "A",
-            user: { id: "user1", email: "a@a.com", name: "A", username: null },
+            user: { id: "user1", name: "A", username: null },
           },
           {
             id: "pid-user2",
             kind: "member",
             userId: "user2",
             displayName: "B",
-            user: { id: "user2", email: "b@b.com", name: "B", username: null },
+            user: { id: "user2", name: "B", username: null },
           },
         ],
       });
@@ -513,7 +513,7 @@ describe("friendService", () => {
           kind: "member",
           displayName: "A",
           amount: 24.5,
-          user: { id: "user1", email: "", name: null, username: null },
+          user: { id: "user1", name: null, username: null },
         },
       ]);
       vi.mocked(userData.getById).mockResolvedValue({

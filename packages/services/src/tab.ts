@@ -14,13 +14,11 @@ import { notificationService } from "./notification.js";
 
 function displayUserLabel(u: {
   name: string | null;
-  email: string;
   username?: string | null;
 }): string {
   return (
     u.name?.trim() ||
     (u.username ? `@${u.username}` : null) ||
-    u.email ||
     "Someone"
   );
 }
@@ -397,7 +395,6 @@ export const tabService = {
         const actorName = actor
           ? displayUserLabel({
               name: actor.name,
-              email: actor.email,
               username: actor.username,
             })
           : "Someone";

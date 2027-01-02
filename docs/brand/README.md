@@ -8,6 +8,6 @@ The logo is "Tab." set in [Asap Condensed](https://fonts.google.com/specimen/Asa
 | `mark.svg`, `mark-white.svg` | "T.", for sizes too small to read the wordmark, such as the favicon, where the "T" is centred |
 | `icon.svg` | The app icon, on `#0a0a0a`. The word "Tab" is centred and the dot hangs next to it; splash screens do the same |
 
-If the logo changes, also update the PNG and ICO files in `apps/{web,pwa,admin}/public` (including `apps/pwa/public/splash_screens`), `packages/design/src/wordmark.ts` and the share images (`apps/{web,pwa}/public/opengraph.png`, `apps/web/public/blog/why-tab.png`).
+Emails use the app's `icon-192x192.png`. If the logo changes, also update the PNG and ICO files in `apps/{web,pwa,admin}/public` (including `apps/pwa/public/splash_screens`), `packages/design/src/wordmark.ts` and the share images (`apps/{web,pwa}/public/opengraph.png`, `apps/web/public/blog/why-tab.png`).
 
 Colours, fonts, buttons and faces are in [`packages/design`](../../packages/design/README.md).

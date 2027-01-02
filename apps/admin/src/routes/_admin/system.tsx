@@ -1,134 +1,185 @@
-import { createFileRoute } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
-import { orpc } from "@/lib/orpc";
-import { fmtAgo, fmtDateTime, fmtDuration, fmtNumber } from "@/lib/format";
-import {
-  DataTable,
-  ErrorState,
-  HealthDot,
-  KeyValue,
-  LoadingBlock,
-  Mono,
-  PageHeader,
-  Section,
-} from "@/components/common";
-import { Button } from "@/components/ui/button";
+import { CircleCheck, CircleMinus, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { adminRpc, orpc } from "@/lib/orpc";
+import { fmtDuration, fmtNumber } from "@/lib/format";
+import { BarList, ErrorState, KeyValue, LoadingBlock, PageHeader, Section, Time } from "@/components/common";
+import { ConfirmButton } from "@/components/confirm";
+import { DataTable } from "@/components/data-table";
+import { RefreshButton } from "@/components/refresh";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_admin/system")({
   component: SystemPage,
 });
 
-function HealthCard({
-  name,
-  ok,
-  detail,
-}: {
-  name: string;
-  ok: boolean | null;
-  detail: React.ReactNode;
-}) {
+function Health({ name, ok, detail }: { name: string; ok: boolean | null; detail: ReactNode }) {
+  const Icon = ok === null ? CircleMinus : ok ? CircleCheck : XCircle;
+  const tone = ok === null ? "text-muted-foreground" : ok ? "text-positive-text" : "text-danger-text";
   return (
-    <Card className="p-4">
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <HealthDot ok={ok} /> {name}
+    <Card className="flex min-w-0 items-start gap-3 px-4 py-3.5">
+      <Icon className={`mt-0.5 size-5 shrink-0 ${tone}`} aria-label={ok === null ? "Off" : ok ? "Working" : "Not working"} />
+      <div className="min-w-0">
+        <div className="font-display text-lg font-semibold leading-6">{name}</div>
+        <div className="break-words text-[13px] text-muted-foreground">{detail}</div>
       </div>
-      <div className="mt-1 text-xs text-muted-foreground">{detail}</div>
     </Card>
   );
 }
 
 function SystemPage() {
-  const query = useQuery({ ...orpc.system.queryOptions(), refetchInterval: 30_000 });
-  if (query.isError) return <ErrorState error={query.error} />;
-  if (!query.data) return <LoadingBlock rows={4} />;
-
-  const { api, database: db, queue, background } = query.data;
-  const stoppedWorkers = background.workers.filter((w) => !w.running).map((w) => w.name);
-  const failingJobs = background.jobs.filter((j) => j.lastError !== null).map((j) => j.name);
+  const query = useQuery({ ...orpc.system.queryOptions(), refetchInterval: 15_000 });
+  const header = (
+    <PageHeader
+      title="System"
+      description="Updates every 15 seconds."
+      actions={<RefreshButton query={query} />}
+    />
+  );
+  if (query.isError && !query.data) {
+    return (
+      <>
+        {header}
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </>
+    );
+  }
+  if (!query.data) {
+    return (
+      <>
+        {header}
+        <LoadingBlock />
+      </>
+    );
+  }
+  const { api, config, database: db, queue, background } = query.data;
+  const stopped = background.workers.filter((w) => !w.running);
+  const failedJobs = background.jobs.filter((j) => j.lastError);
 
   return (
     <>
-      <PageHeader
-        title="System"
-        description="Service health and database footprint. Auto-refreshes every 30s."
-        actions={
-          <Button variant="outline" size="sm" disabled={query.isFetching} onClick={() => void query.refetch()}>
-            <RefreshCw className={query.isFetching ? "animate-spin" : undefined} /> Refresh
-          </Button>
-        }
-      />
-      <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <HealthCard name="API" ok detail={`Up ${fmtDuration(api.uptimeSeconds)} · ${api.nodeVersion}`} />
-          <HealthCard
-            name="Postgres"
-            ok={db.ok}
-            detail={db.ok ? `${db.dbLatencyMs}ms · ${db.connections} connections` : db.error}
-          />
-          <HealthCard
-            name="Queue"
+      {header}
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Health name="API" ok detail={`Up for ${fmtDuration(api.uptimeSeconds)}`} />
+          <Health name="Database" ok={db.ok} detail={db.ok ? `Answers in ${db.dbLatencyMs} ms` : db.error} />
+          <Health
+            name="Job queues"
             ok={queue.ok}
-            detail={queue.ok ? `${queue.latencyMs}ms check` : queue.error}
+            detail={
+              queue.ok ? (
+                <Link to="/queue" className="hover:underline">
+                  Answer in {queue.latencyMs} ms
+                </Link>
+              ) : (
+                ("error" in queue && queue.error) || "They don’t answer"
+              )
+            }
           />
-          <HealthCard
-            name="Background jobs"
+          <Health
+            name="Background work"
             ok={background.mode === "off" ? null : background.ok}
             detail={
               background.mode === "off"
-                ? "Off (BACKGROUND_JOBS=off)"
-                : stoppedWorkers.length > 0
-                  ? `Stopped: ${stoppedWorkers.join(", ")}`
-                  : failingJobs.length > 0
-                    ? `Last run failed: ${failingJobs.join(", ")}`
-                    : `${background.workers.length} consumers running${background.mode === "queues" ? " · crons off" : ""}`
+                ? "Off on this server"
+                : stopped.length || failedJobs.length
+                  ? [...stopped.map((w) => `${w.name} stopped`), ...failedJobs.map((j) => `${j.name} failed`)].join(", ")
+                  : background.mode === "queues"
+                    ? "Queues only, no scheduled jobs"
+                    : "Queues and scheduled jobs"
             }
           />
         </div>
 
-        {background.jobs.length > 0 && (
-          <Section title="Scheduled jobs" bodyClassName="p-0">
+        <Section
+          title="Scheduled jobs"
+          description={background.mode === "all" ? "Each also runs on its own." : undefined}
+          flush={background.jobs.length > 0}
+        >
+          {background.jobs.length === 0 ? (
+            <p className="text-sm text-muted-foreground">They don’t run on this server.</p>
+          ) : (
             <DataTable
               rows={background.jobs}
               rowKey={(j) => j.name}
               columns={[
-                { key: "name", header: "Job", cell: (j) => <Mono className="text-foreground">{j.name}</Mono> },
-                { key: "schedule", header: "Schedule", cell: (j) => <Mono>{j.schedule}</Mono> },
+                { key: "name", header: "Job", cell: (j) => <span className="font-medium">{j.name}</span> },
+                {
+                  key: "schedule",
+                  header: "Schedule",
+                  cell: (j) => <span className="font-mono text-xs text-muted-foreground">{j.schedule}</span>,
+                },
                 {
                   key: "last",
                   header: "Last run",
-                  cell: (j) => (j.lastRunAt ? fmtAgo(j.lastRunAt) : "Not yet"),
-                  className: "whitespace-nowrap",
+                  cell: (j) => (j.lastRunAt ? <Time value={j.lastRunAt} /> : "Not since the last restart"),
                 },
                 {
-                  key: "status",
-                  header: "Status",
+                  key: "result",
+                  header: "Result",
                   cell: (j) =>
                     j.lastError ? (
-                      <span className="text-destructive" title={j.lastError}>
-                        Failed {j.lastErrorAt ? fmtAgo(j.lastErrorAt) : ""}
-                      </span>
+                      <span className="block max-w-md break-words text-danger-text">{j.lastError}</span>
                     ) : j.lastOkAt ? (
-                      "OK"
+                      <span className="text-positive-text">Worked</span>
                     ) : (
-                      "—"
+                      <span className="text-muted-foreground">—</span>
                     ),
+                },
+                {
+                  key: "run",
+                  header: <span className="sr-only">Actions</span>,
+                  align: "right",
+                  cell: (j) => (
+                    <ConfirmButton
+                      variant="ghost"
+                      size="sm"
+                      title={`Run ${j.name} now?`}
+                      description="It does the same as on its schedule, for everyone. It won’t start twice."
+                      confirmLabel="Run now"
+                      onConfirm={async () => {
+                        try {
+                          const { result } = await adminRpc.runJob({ name: j.name });
+                          toast.success(result === "busy" ? "It was already running" : "It ran");
+                        } finally {
+                          await query.refetch();
+                        }
+                      }}
+                    >
+                      Run now
+                    </ConfirmButton>
+                  ),
                 },
               ]}
             />
-          </Section>
-        )}
+          )}
+        </Section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Section title="API process">
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          <Section title="Set up">
+            <ul className="space-y-2.5 text-sm">
+              {config.map((c) => (
+                <li key={c.name} className="flex items-center gap-2">
+                  {c.ok ? (
+                    <CircleCheck className="size-4 text-positive-text" />
+                  ) : (
+                    <CircleMinus className="size-4 text-muted-foreground" />
+                  )}
+                  {c.name}
+                  {!c.ok && <span className="text-muted-foreground">not set up</span>}
+                </li>
+              ))}
+            </ul>
+          </Section>
+          <Section title="API">
             <KeyValue
               items={[
                 ["Environment", api.env],
-                ["Started", fmtDateTime(api.startedAt)],
+                ["Started", <Time key="s" value={api.startedAt} exact="datetime" />],
                 ["Node", api.nodeVersion],
-                ["RSS", `${api.rssMb} MB`],
-                ["Heap used", `${api.heapUsedMb} MB`],
+                ["Memory", `${fmtNumber(api.rssMb)} MB, ${fmtNumber(api.heapUsedMb)} MB of it in use`],
               ]}
             />
           </Section>
@@ -137,16 +188,15 @@ function SystemPage() {
               <KeyValue
                 items={[
                   ["Size", db.databaseSize],
-                  ["Connections", db.connections],
-                  ["Version", <span key="v" className="text-xs">{db.version}</span>],
+                  ["Connections", `${db.connections} of ${db.maxConnections}`],
+                  ["Read from memory", db.cacheHitRate == null ? "—" : `${(db.cacheHitRate * 100).toFixed(1)}%`],
+                  ["Version", db.version.split(" ").slice(0, 2).join(" ")],
                   [
-                    "Latest migration",
+                    "Last migration",
                     db.migrations[0] ? (
-                      <span key="m">
-                        #{db.migrations[0].id} · {fmtDateTime(db.migrations[0].createdAt)}
-                      </span>
+                      <Time key="m" value={db.migrations[0].createdAt} exact="datetime" />
                     ) : (
-                      "—"
+                      "None"
                     ),
                   ],
                 ]}
@@ -156,31 +206,17 @@ function SystemPage() {
         </div>
 
         {db.ok && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Section title="Tables" bodyClassName="p-0">
-              <DataTable
-                rows={db.tables}
-                rowKey={(t) => t.table}
-                columns={[
-                  { key: "table", header: "Table", cell: (t) => <Mono className="text-foreground">{t.table}</Mono> },
-                  { key: "rows", header: "Rows (est.)", cell: (t) => fmtNumber(t.rows), className: "text-right tabular-nums" },
-                  { key: "size", header: "Size", cell: (t) => t.size, className: "text-right whitespace-nowrap" },
-                ]}
-              />
-            </Section>
-            <Section title="Recent migrations" bodyClassName="p-0">
-              <DataTable
-                rows={db.migrations}
-                rowKey={(m) => String(m.id)}
-                empty="Migration table not found."
-                columns={[
-                  { key: "id", header: "#", cell: (m) => m.id, className: "tabular-nums" },
-                  { key: "hash", header: "Hash", cell: (m) => <Mono>{m.hash.slice(0, 12)}</Mono> },
-                  { key: "at", header: "Applied", cell: (m) => fmtDateTime(m.createdAt), className: "whitespace-nowrap" },
-                ]}
-              />
-            </Section>
-          </div>
+          <Section title="Biggest tables" description="Size on disk, and roughly how many rows">
+            <BarList
+              items={db.tables.slice(0, 12).map((t) => ({
+                name: <span className="font-mono text-xs">{t.table}</span>,
+                key: t.table,
+                value: t.bytes,
+                label: t.size,
+                hint: `${fmtNumber(t.rows)} rows`,
+              }))}
+            />
+          </Section>
         )}
       </div>
     </>

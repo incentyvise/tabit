@@ -1,17 +1,17 @@
 const BUILD_KEY = "tab:build";
 
 /**
- * The build this page runs: the hashed files its index.html loads. Any change to
- * the app changes one of them.
+ * The build this page runs: the hashed files its index.html loads, and the import
+ * map naming the rest. Any change to the app changes one of them.
  */
-function readBuild(): string {
-  return [
+export function readBuild(): string {
+  const importMap = document.querySelector("script[type=importmap]")?.textContent;
+  const files = [
     ...document.querySelectorAll<HTMLElement>(
       "script[type=module][src], link[rel=stylesheet][href]",
     ),
-  ]
-    .map((el) => el.getAttribute("src") ?? el.getAttribute("href"))
-    .join(" ");
+  ].map((el) => el.getAttribute("src") ?? el.getAttribute("href"));
+  return [...files, importMap ?? ""].join(" ");
 }
 
 // Read at startup: lazy screens add their own stylesheets later.

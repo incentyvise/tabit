@@ -3,6 +3,7 @@ import { createPool } from "db";
 import {
   warmLatestRatesForBases,
   recurringExpenseService,
+  sequenzySyncService,
   webhookService,
 } from "services";
 import {
@@ -13,8 +14,8 @@ import {
   pruneExpiredKv,
   pruneWebhookNotified,
   getBackgroundMode,
+  setBackgroundJobRunner,
   setBackgroundStatusProvider,
-  type BackgroundJobStatus,
   type NotificationJobData,
 } from "queue";
 import type { NotificationPayload } from "models";
@@ -25,6 +26,7 @@ import {
   SLOW_RPC_MS,
   withSpan,
 } from "otel";
+import { createJobRegistry } from "./job-registry.js";
 import { sendPushNotifications } from "./push-delivery.js";
 
 const LOG_PREFIX = "[background]";
@@ -44,6 +46,7 @@ const LOCK_KEYS = {
   kvPrune: 7_310_003,
   fxWarm: 7_310_004,
   webhookSweep: 7_310_005,
+  sequenzySync: 7_310_006,
 } as const;
 
 /**
@@ -134,32 +137,7 @@ function alert(msg: string) {
 /** Spans from background work carry this, so they can be told apart from request spans. */
 const COMPONENT = { component: "background" } as const;
 
-/** Last-run state per scheduled job, for `/health` and the admin System page. */
-const jobStatus = new Map<string, BackgroundJobStatus>();
-
-function registerJob(name: string, schedule: string): void {
-  jobStatus.set(name, { name, schedule, lastRunAt: null, lastOkAt: null, lastError: null, lastErrorAt: null });
-}
-
-/** Runs one scheduled job and records the outcome. Rethrows so callers still log or alert. */
-async function track(name: string, fn: () => Promise<unknown>): Promise<void> {
-  const s = jobStatus.get(name);
-  const at = Date.now();
-  if (s) s.lastRunAt = at;
-  try {
-    await fn();
-    if (s) {
-      s.lastOkAt = Date.now();
-      s.lastError = null;
-    }
-  } catch (e) {
-    if (s) {
-      s.lastError = String(e);
-      s.lastErrorAt = Date.now();
-    }
-    throw e;
-  }
-}
+const { register: registerJob, run: runJob, has: hasJob, statuses: jobStatuses } = createJobRegistry();
 
 type Supervised = { name: string; isRunning: () => boolean; stop: () => Promise<void> };
 
@@ -303,16 +281,16 @@ export function startBackground(): () => Promise<void> {
 
   if (mode === "all") {
     // Guards against a crash between commit and enqueue.
-    registerJob("webhook-sweep", "every 10s");
+    registerJob("webhook-sweep", "every 10s", () =>
+      withJobLock(LOCK_KEYS.webhookSweep, async () => {
+        await webhookService.sweep();
+      }),
+    );
     let sweeping = false;
     sweepTimer = setInterval(() => {
       if (sweeping) return;
       sweeping = true;
-      void track("webhook-sweep", () =>
-        withJobLock(LOCK_KEYS.webhookSweep, async () => {
-          await webhookService.sweep();
-        }),
-      )
+      void runJob("webhook-sweep")
         .catch((e) => log("error", "Webhook sweep failed", { error: String(e) }))
         .finally(() => {
           sweeping = false;
@@ -320,59 +298,82 @@ export function startBackground(): () => Promise<void> {
     }, 10_000);
     sweepTimer.unref();
 
-    registerJob("webhook-prune", "17 3 * * *");
+    registerJob("webhook-prune", "17 3 * * *", () =>
+      withSpan("cron.webhook_prune", { ...COMPONENT, "cron.schedule": "17 3 * * *" }, () =>
+        withJobLock(LOCK_KEYS.webhookPrune, async () => {
+          const r = await webhookService.prune();
+          const notifiedMarks = await pruneWebhookNotified();
+          log("info", "Pruned change log and webhook deliveries", { ...r, notifiedMarks });
+        }),
+      ),
+    );
     tasks.push(
       cron.schedule("17 3 * * *", () => {
-        void track("webhook-prune", () =>
-          withSpan("cron.webhook_prune", { ...COMPONENT, "cron.schedule": "17 3 * * *" }, () =>
-            withJobLock(LOCK_KEYS.webhookPrune, async () => {
-              const r = await webhookService.prune();
-              const notifiedMarks = await pruneWebhookNotified();
-              log("info", "Pruned change log and webhook deliveries", { ...r, notifiedMarks });
-            }),
-          ),
-        ).catch((e) => alert(`webhook prune failed: ${String(e)}`));
+        void runJob("webhook-prune").catch((e) => alert(`webhook prune failed: ${String(e)}`));
       }),
     );
 
     // Expired rate-limit counters and sweeper hints (rows expire after 10 minutes to a day).
-    registerJob("kv-prune", "*/10 * * * *");
+    registerJob("kv-prune", "*/10 * * * *", () =>
+      withJobLock(LOCK_KEYS.kvPrune, async () => {
+        await pruneExpiredKv();
+      }),
+    );
     tasks.push(
       cron.schedule("*/10 * * * *", () => {
-        void track("kv-prune", () =>
-          withJobLock(LOCK_KEYS.kvPrune, async () => {
-            await pruneExpiredKv();
-          }),
-        ).catch((e) => log("warn", "Rate-limit prune failed", { error: String(e) }));
+        void runJob("kv-prune").catch((e) => log("warn", "Rate-limit prune failed", { error: String(e) }));
       }),
     );
 
-    registerJob("fx-warm", "0 16 * * * (Europe/Berlin)");
+    registerJob("fx-warm", "0 16 * * * (Europe/Berlin)", () =>
+      withSpan("cron.fx_warm", { ...COMPONENT, "cron.schedule": "0 16 * * *" }, () =>
+        withJobLock(LOCK_KEYS.fxWarm, () => warmLatestRatesForBases(["EUR", "USD"])),
+      ),
+    );
     tasks.push(
       cron.schedule(
         "0 16 * * *",
         () => {
-          void track("fx-warm", () =>
-            withSpan("cron.fx_warm", { ...COMPONENT, "cron.schedule": "0 16 * * *" }, () =>
-              withJobLock(LOCK_KEYS.fxWarm, () => warmLatestRatesForBases(["EUR", "USD"])),
-            ),
-          ).catch((e) => alert(`FX warm cron failed: ${String(e)}`));
+          void runJob("fx-warm").catch((e) => alert(`FX warm cron failed: ${String(e)}`));
         },
         { timezone: "Europe/Berlin" },
       ),
     );
 
-    registerJob("recurring-tick", "*/15 * * * *");
-    tasks.push(
-      cron.schedule("*/15 * * * *", () => {
-        void track("recurring-tick", () =>
-          withSpan("cron.recurring_expense_tick", { ...COMPONENT, "cron.schedule": "*/15 * * * *" }, async () => {
-            const ran = await withJobLock(LOCK_KEYS.recurringTick, () => recurringExpenseService.runTick());
-            if (!ran) log("info", "Recurring expense tick skipped: another process holds the lock");
-          }),
-        ).catch((e) => alert(`recurringExpenseService.runTick failed: ${String(e)}`));
+    registerJob("recurring-tick", "*/15 * * * *", () =>
+      withSpan("cron.recurring_expense_tick", { ...COMPONENT, "cron.schedule": "*/15 * * * *" }, async () => {
+        const ran = await withJobLock(LOCK_KEYS.recurringTick, () => recurringExpenseService.runTick());
+        if (!ran) log("info", "Recurring expense tick skipped: another process holds the lock");
+        return ran;
       }),
     );
+    tasks.push(
+      cron.schedule("*/15 * * * *", () => {
+        void runJob("recurring-tick").catch((e) => alert(`recurringExpenseService.runTick failed: ${String(e)}`));
+      }),
+    );
+
+    // Lets the admin console run a job without waiting for its time.
+    setBackgroundJobRunner(async (name) => {
+      if (!hasJob(name)) return "unavailable";
+      return (await runJob(name)) ? "done" : "busy";
+    });
+
+    // Optional: only servers that turned it on have this job.
+    if (sequenzySyncService.enabled()) {
+      registerJob("sequenzy-sync", "23 * * * *", () =>
+        withSpan("cron.sequenzy_sync", { ...COMPONENT, "cron.schedule": "23 * * * *" }, () =>
+          withJobLock(LOCK_KEYS.sequenzySync, async () => {
+            await sequenzySyncService.run();
+          }),
+        ),
+      );
+      tasks.push(
+        cron.schedule("23 * * * *", () => {
+          void runJob("sequenzy-sync").catch((e) => log("error", "Sequenzy sync failed", { error: String(e) }));
+        }),
+      );
+    }
 
     void warmLatestRatesForBases(["EUR", "USD"]).catch((e) => {
       log("error", "Startup FX warm failed", { error: String(e) });
@@ -381,7 +382,7 @@ export function startBackground(): () => Promise<void> {
 
   setBackgroundStatusProvider(() => {
     const workerStates = workers.map((w) => ({ name: w.name, running: w.isRunning() }));
-    const jobs = [...jobStatus.values()].map((j) => ({ ...j }));
+    const jobs = jobStatuses();
     return {
       mode,
       ok: workerStates.every((w) => w.running) && jobs.every((j) => j.lastError === null),
@@ -397,6 +398,7 @@ export function startBackground(): () => Promise<void> {
     for (const t of tasks) await t.stop();
     await Promise.allSettled(workers.map((w) => w.stop()));
     setBackgroundStatusProvider(null);
+    setBackgroundJobRunner(null);
     if (lockPool) {
       const p = lockPool;
       lockPool = null;

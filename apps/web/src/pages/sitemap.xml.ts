@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { CHANGELOG } from "@shared/changelog";
 import { getPosts, isoDate } from "@/lib/blog";
-import { site } from "@/lib/config";
+import { privacyUpdated, site } from "@/lib/config";
 import { docPath, getDocs, referencePath } from "@/lib/docs";
 import { getGuides, lastChanged } from "@/lib/guides";
 import { allTools } from "@/lib/tools";
@@ -10,6 +10,7 @@ import { allTools } from "@/lib/tools";
 const pages = [
   { path: "/", lastmod: "2026-12-25" },
   { path: "/support", lastmod: "2026-12-17" },
+  { path: "/privacy", lastmod: privacyUpdated },
 ];
 
 interface Entry {

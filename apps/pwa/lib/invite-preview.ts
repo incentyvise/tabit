@@ -23,7 +23,7 @@ async function loadPreview(invite: InviteTarget): Promise<InvitePreview> {
     };
   }
   const { user } = unwrap(await api.friends.previewToken(invite.token));
-  const name = getDisplayName(user) || "A friend";
+  const name = user.name || user.username ? getDisplayName(user) : "A friend";
   return {
     inviter: { id: user.id, name },
     title: name,

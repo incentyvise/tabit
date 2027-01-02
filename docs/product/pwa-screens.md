@@ -183,7 +183,8 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 
 | Page | What |
 | --- | --- |
-| `/me/profile` | profile picture (moved and zoomed inside a circle first, then saved right away), name, username (checked live), email (read-only) |
+| `/me/profile` | profile picture (moved and zoomed inside a circle first, then saved right away), name, username (checked live), email with **Change** |
+| `/me/email` | change your email: the new address, a code from the current one, then a code from the new one. Where someone was is kept for 5 minutes, like sign-in |
 | `/me/region` | currency for new tabs, time zone |
 | `/me/voice` | language, start listening right away (this device) |
 | `/me/notifications` | on/off state and how to fix it, what you hear about, send yourself a test |

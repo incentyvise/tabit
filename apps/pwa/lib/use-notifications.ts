@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { repairPush } from "@/lib/push";
+import { queryKeys } from "@/lib/queries";
 import { useSetPushResubscriptionRequired } from "@/app/(app)/context/push-resubscription-context";
 import {
   invalidateAfterReconnect,
@@ -45,6 +46,10 @@ export function useNotifications(enabled: boolean): ConnectionState {
           invalidateAfterReconnect(qc);
           return;
         }
+        if (payload.type === "picture_changed") {
+          void qc.invalidateQueries({ queryKey: queryKeys.picture(payload.userId) });
+          return;
+        }
         if (payload.type === "push_resubscription_required") {
           repairPush(payload.endpoints).then(
             () => setResub?.(false),
@@ -73,6 +78,9 @@ export function useNotifications(enabled: boolean): ConnectionState {
       (state: ConnectionState) => {
         if (state === "connected" && previousState === "reconnecting") {
           invalidateAfterReconnect(queryClientRef.current);
+        } else if (state === "connected" && previousState === "connecting") {
+          // Just opened: the saved pictures may have changed while the app was closed.
+          void queryClientRef.current.invalidateQueries({ queryKey: queryKeys.pictures });
         }
         previousState = state;
         setConnectionState(state);

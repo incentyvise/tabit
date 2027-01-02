@@ -44,6 +44,34 @@ describe("userService", () => {
     });
   });
 
+  describe("updateProfile with a username", () => {
+    test("saves nothing when another field is refused", async () => {
+      vi.mocked(userData.getByUsernameForId).mockResolvedValue(null);
+
+      const result = await userService.updateProfile("user1", { username: "newuser", name: "a".repeat(65) });
+
+      expect(result.success).toBe(false);
+      expect(userData.updateProfile).not.toHaveBeenCalled();
+      expect(userData.updateUsername).not.toHaveBeenCalled();
+    });
+
+    test("saves nothing when the username is taken", async () => {
+      vi.mocked(userData.getByUsernameForId).mockResolvedValue("other-user");
+
+      const result = await userService.updateProfile("user1", { username: "takenuser", name: "Alex" });
+
+      expect(result).toMatchObject({ success: false, error: "Username is already taken" });
+      expect(userData.updateProfile).not.toHaveBeenCalled();
+    });
+
+    test("saves everything in one go", async () => {
+      vi.mocked(userData.getByUsernameForId).mockResolvedValue(null);
+
+      expect((await userService.updateProfile("user1", { username: "NewUser", name: "Alex" })).success).toBe(true);
+      expect(userData.updateProfile).toHaveBeenCalledWith("user1", { username: "newuser", name: "Alex" });
+    });
+  });
+
   describe("checkUsernameAvailable", () => {
     test("returns false if username too short", async () => {
       const result = await userService.checkUsernameAvailable("user1", "ab");

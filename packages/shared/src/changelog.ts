@@ -28,6 +28,38 @@ export type ChangelogDay = {
 
 export const CHANGELOG: ChangelogDay[] = [
   {
+    date: "2027-01-01",
+    changes: [
+      {
+        id: "change-email",
+        title: "Change your email",
+        text: "Move your account to a new email address. Your tabs and balances stay as they are.",
+        action: { label: "Change email", to: "/me/email" },
+      },
+    ],
+  },
+  {
+    date: "2026-12-31",
+    changes: [
+      {
+        id: "private-emails",
+        title: "Your email stays private",
+        text: "People in your tabs no longer get your email address.",
+      },
+    ],
+    fixes: ["New profile pictures show up right away"],
+  },
+  {
+    date: "2026-12-28",
+    changes: [
+      {
+        id: "faster-updates",
+        title: "Faster updates",
+        text: "New versions of Tab download in seconds instead of minutes.",
+      },
+    ],
+  },
+  {
     date: "2026-12-27",
     changes: [
       {

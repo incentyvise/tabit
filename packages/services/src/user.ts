@@ -16,13 +16,44 @@ const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 const ONBOARDING_KEY = "onboarding";
 const CHANGELOG_SEEN_KEY = "changelog_seen";
 
+/** The username as it is stored, or why it can't be used. */
+async function checkUsername(userId: string, username: string): Promise<Result<string>> {
+  const trimmed = username.trim();
+  if (!trimmed) {
+    return err("Username is required", 400);
+  }
+  if (trimmed.length < 5) {
+    return err("Username must be at least 5 characters", 400);
+  }
+  if (trimmed.length > 12) {
+    return err("Username must be at most 12 characters", 400);
+  }
+  if (!USERNAME_REGEX.test(trimmed)) {
+    return err("Username can only contain letters, numbers, and underscores", 400);
+  }
+
+  const normalized = trimmed.toLowerCase();
+  const existingId = await userData.getByUsernameForId(normalized);
+  if (existingId && existingId !== userId) {
+    return err("Username is already taken", 400);
+  }
+  return ok(normalized);
+}
+
 export const userService = {
+  /** Checks every field before it saves any. */
   updateProfile: async (
     userId: string,
-    updates: { name?: string | null; defaultCurrency?: string | null; timezone?: string | null },
+    updates: {
+      name?: string | null;
+      username?: string;
+      defaultCurrency?: string | null;
+      timezone?: string | null;
+    },
   ): Promise<Result<void>> => {
     const resolved: {
       name?: string | null;
+      username?: string;
       defaultCurrency?: string | null;
       timezone?: string | null;
     } = {};
@@ -69,6 +100,12 @@ export const userService = {
       resolved.timezone = tz;
     }
 
+    if (updates.username !== undefined) {
+      const checked = await checkUsername(userId, updates.username);
+      if (!checked.success) return checked;
+      resolved.username = checked.data;
+    }
+
     if (Object.keys(resolved).length === 0) {
       return ok(undefined);
     }
@@ -106,27 +143,10 @@ export const userService = {
     userId: string,
     username: string,
   ): Promise<Result<void>> => {
-    const trimmed = username.trim();
-    if (!trimmed) {
-      return err("Username is required", 400);
-    }
-    if (trimmed.length < 5) {
-      return err("Username must be at least 5 characters", 400);
-    }
-    if (trimmed.length > 12) {
-      return err("Username must be at most 12 characters", 400);
-    }
-    if (!USERNAME_REGEX.test(trimmed)) {
-      return err("Username can only contain letters, numbers, and underscores", 400);
-    }
+    const checked = await checkUsername(userId, username);
+    if (!checked.success) return checked;
 
-    const normalized = trimmed.toLowerCase();
-    const existingId = await userData.getByUsernameForId(normalized);
-    if (existingId && existingId !== userId) {
-      return err("Username is already taken", 400);
-    }
-
-    await userData.updateUsername(userId, normalized);
+    await userData.updateUsername(userId, checked.data);
     log("info", `Username updated ${userId}`, { event: "user.username.updated", userId });
     return ok(undefined);
   },

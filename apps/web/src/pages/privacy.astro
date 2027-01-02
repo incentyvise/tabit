@@ -1,0 +1,115 @@
+---
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import Base from "@/layouts/Base.astro";
+import { formatDate, isoDate } from "@/lib/blog";
+import { privacyUpdated, site } from "@/lib/config";
+
+const updated = new Date(privacyUpdated);
+const { creator } = site;
+---
+
+<Base
+  title="Privacy Policy | Tab"
+  description="What Tab stores about you, who can see it, which companies help run it, and how to get a copy of your data or have it deleted."
+  path="/privacy"
+>
+  <div class="wrap pt-6 pb-16 sm:pt-8 sm:pb-24">
+    <Breadcrumbs items={[{ name: "Privacy", path: "/privacy" }]} />
+    <h1 class="display mt-8 max-w-3xl text-4xl sm:mt-12 sm:text-6xl">Privacy policy</h1>
+    <p class="mt-6 text-sm text-muted-foreground">
+      Updated <time datetime={isoDate(updated)}>{formatDate(updated)}</time>
+    </p>
+    <div class="prose mt-8 max-w-2xl">
+      <p>
+        Tab is run by <a href={creator.website}>{creator.name}</a>. Tab has no ads, and I don't sell
+        your data. This page covers the hosted app at app.tabit.in and this website. If you use Tab on
+        someone else's server, ask them how they handle your data.
+      </p>
+
+      <h2>What Tab stores</h2>
+      <ul>
+        <li><strong>Your account:</strong> email address, name, username, default currency, time zone, preferences and a profile picture if you add one.</li>
+        <li><strong>What you track:</strong> tabs, friends, invites, expenses, splits, payments, reactions, and a history of who changed what.</li>
+        <li><strong>Your devices:</strong> the browser and device type of each place you're signed in, and an address for sending notifications if you turn them on.</li>
+        <li><strong>Connected apps:</strong> the AI and other apps you give access to Tab.</li>
+      </ul>
+      <p>
+        Tab never asks for your bank details. Payments you record are only notes: no money moves through
+        Tab. If someone adds you to a tab by name before you join, Tab stores the name they typed.
+      </p>
+
+      <h2>What it's used for</h2>
+      <ul>
+        <li>Running the app: signing you in, working out balances and sending notifications.</li>
+        <li>Finding and fixing problems, and preventing abuse.</li>
+        <li>Seeing which features people use and where they get stuck.</li>
+        <li>Emailing you. You always get the sign-in codes you ask for. I may also send occasional emails about using Tab, and each of those will have an unsubscribe link.</li>
+      </ul>
+
+      <h2>Who can see it</h2>
+      <ul>
+        <li><strong>People in your tabs</strong> see its expenses and payments, and your name, username and picture. They never see your email address.</li>
+        <li><strong>Other people using Tab</strong> can find you by username and see your name and picture.</li>
+        <li><strong>I can</strong> see accounts and what's in them through an admin console. I use that to help people, fix problems and stop abuse. Opening someone's account needs a reason, and it's logged.</li>
+        <li><strong>Apps you connect</strong> can read and change your tabs, within the access you give them. You can disconnect them at any time.</li>
+      </ul>
+
+      <h2>Companies that help run Tab</h2>
+      <ul>
+        <li><strong><a href="https://www.sequenzy.com">Sequenzy</a></strong> sends Tab's emails. It gets your email address, name, username, time zone, currency, what you said you'd use Tab for, whether you finished your profile and turned on notifications, how many tabs, friends and expenses you have, the last day you were active, and the dates of milestones such as your first expense. It never gets amounts, descriptions, tab names or your friends' details.</li>
+        <li><strong><a href="https://openrouter.ai">OpenRouter</a></strong> and the AI companies it works with read your text when you add an expense with AI. They also get the names and usernames of people in your tabs, and your groups' names, to work out who you mean. Tab only uses AI companies that say they don't train on it. If you don't use AI entry, nothing is sent. If you speak instead of typing, your browser turns it into text, and its maker may process the audio.</li>
+        <li><strong><a href="https://www.cloudflare.com">Cloudflare</a></strong> hosts this website and carries traffic to the app, so it handles your IP address.</li>
+        <li><strong>Apple, Google, Mozilla or Microsoft</strong>, depending on your browser, deliver notifications. Their contents are encrypted on the way.</li>
+        <li><strong><a href="https://discord.com">Discord</a></strong> tells me when someone signs up. That message has your email address.</li>
+      </ul>
+      <p>
+        These companies may handle your data in other countries. I'd also hand over data if the law
+        required it.
+      </p>
+
+      <h2>Analytics and cookies</h2>
+      <p>
+        Tab uses <a href="https://rybbit.com">Rybbit</a>, which I run on my own server, so the numbers
+        don't go to an analytics company. It records the pages you open, your device type and language,
+        and an approximate location. In the app it also links this to your email address, name and
+        username, with counts such as how many tabs you have. It never gets amounts, descriptions, tab
+        names or your friends' details.
+      </p>
+      <p>
+        The app uses a cookie to keep you signed in, and stores some data on your device so it opens
+        quickly. There are no advertising cookies.
+      </p>
+
+      <h2>How long it's kept</h2>
+      <p>
+        Your data is kept while you have an account. A deleted expense disappears from balances but
+        stays in the tab's history. Your sign-ins last up to a year unless you sign out.
+      </p>
+
+      <h2>Your choices</h2>
+      <ul>
+        <li><strong>Get a copy:</strong> tap <strong>Download my data</strong> on your profile. <a href="/guides/export-your-data">See what's in it</a>.</li>
+        <li><strong>Correct it:</strong> change your name, username, picture, currency and time zone on your profile.</li>
+        <li><strong>Delete it:</strong> ask me to delete your account, including your details in Sequenzy and analytics. Shared expenses affect other people's balances, so I'll tell you first what happens to them.</li>
+        <li><strong>Object:</strong> ask me to stop using your data for analytics or for emails other than sign-in codes.</li>
+      </ul>
+      <p>
+        Depending on where you live, the law may give you more rights, including complaining to your
+        data protection authority.
+      </p>
+
+      <h2>Children</h2>
+      <p>Tab isn't meant for children under 13. If a child has signed up, tell me and I'll delete the account.</p>
+
+      <h2>Changes and contact</h2>
+      <p>
+        I'll update this page when something changes, and tell you in the app or by email if it's a big
+        change. Tab is open source, so you can also <a href={site.githubUrl}>read the code</a>.
+      </p>
+      <p>
+        For questions or requests, <a href={creator.twitter}>message me on X</a>. Please don't post
+        personal details in a public GitHub issue.
+      </p>
+    </div>
+  </div>
+</Base>

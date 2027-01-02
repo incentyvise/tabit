@@ -87,7 +87,6 @@ async function loadUserExport(userId: string) {
       .select({
         createdAt: session.createdAt,
         expiresAt: session.expiresAt,
-        ipAddress: session.ipAddress,
         userAgent: session.userAgent,
       })
       .from(session)

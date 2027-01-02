@@ -90,6 +90,9 @@ export default defineConfig({
   build: {
     // Skip gzip-size reporting; it only adds build time.
     reportCompressedSize: false,
+    // Without it a changed file renames every file that imports it, and installed
+    // apps download nearly the whole build again on each update.
+    chunkImportMap: true,
   },
   resolve: {
     conditions: ["source"],

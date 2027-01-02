@@ -28,7 +28,7 @@ graph LR
 
 ### Auth tables (Better Auth)
 - **user**: `id`, `name` (nullable; Better Auth writes `""` on signup), `username` (unique, nullable), `email` (unique), `emailVerified`, `image`, `defaultCurrency` (nullable, no default), `timezone` (nullable IANA), `role` (`admin`/`user`), `banned`, `banReason`, `banExpires`, timestamps.
-- **session** (token, expiry, ip, UA, `impersonatedBy`), **account** (unused password), **verification** (OTPs).
+- **session** (token, expiry, UA, `impersonatedBy`; `ipAddress` is always null), **account** (unused password), **verification** (OTPs).
 
 ### App tables
 | Table | Purpose / key columns |
@@ -51,6 +51,7 @@ graph LR
 | `fx_rate_snapshot` | cached Frankfurter (ECB) rates, unique (`rateDate`,`base`) |
 | `push_subscription` | endpoint, keys, UA |
 | `user_preference` | PK (`userId`,`key`), text `value`; `add_expense_preference`, and `onboarding` (JSON `{v: 1, intent?, dismissedAt?}`, `packages/models/src/onboarding.ts`; only accounts that went through onboarding v2 have it) |
+| `admin_action` | What admins changed: who, what, about whom, why, and their notes |
 | `ai_usage_event` | AI parse telemetry (outcome, tokens, latency, confidence) |
 | `api_key` | hashed keys; nothing authenticates with them yet |
 
@@ -59,10 +60,12 @@ There is **no notifications table**. Notifications are fire-and-forget (queue �
 ## 3. Auth (`packages/auth/src/index.ts`, Better Auth)
 - **Email OTP only.** No passwords, no social providers. OTP valid 5 min, 3 attempts. Login and signup are the same server flow; an unknown email creates a user.
 - Sessions last 365 days. Cross-subdomain cookies when `BETTER_AUTH_COOKIE_DOMAIN` is set. Trusted origins come from `PUBLIC_URL` and the optional address settings, plus localhost in development.
+- **Changing an email** uses Better Auth's own endpoints (`emailOTP({ changeEmail })`): a code to the current address, then `request-email-change` sends one to the new address, and `change-email` saves it. Nothing is sent to an address that already has an account; the screen says so in general terms. Someone who lost their current address can't change it themselves. Admin rights follow the address: an admin who changes theirs needs the new one in `ADMIN_EMAILS`. Other devices stay signed in.
 - Extra user fields: `username`, `defaultCurrency`.
-- Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation.
+- Admin plugin: `/admin/*` endpoints gated by the `ADMIN_EMAILS` allowlist; 1-hour impersonation. Calls that change something are written to `admin_action`.
 - `databaseHooks.user.create.after` only posts a Discord webhook ("New user: {email}").
-- **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Verify your email for Tab: {otp}", and an unused password-reset email. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
+- **Email (SMTP or Sequenzy):** only OTP emails — "Sign in to Tab: {otp}", "Change your email for Tab: {otp}" and "Verify your new email for Tab: {otp}". The templates are React Email components in `packages/emails`, sent as HTML (SMTP also gets a plain text version), with Sequenzy's open and click tracking off. Without a provider the OTP is printed in the container log. No welcome, invite, digest, or reminder emails.
+- **Sequenzy sync (optional):** with `SEQUENZY_API_KEY` and `SEQUENZY_SYNC_ENABLED=true`, an hourly cron (`packages/services/src/sequenzy-sync.ts`) copies each person's name, email, username, timezone, currency, onboarding intent, counts and last active day, plus events: `user.signed_up`, `tab.created`, `tab.joined`, `friend.added`, `expense.first_created`, `expense.fifth_created`, `settlement.recorded`. Never amounts, descriptions, tab names or other people's details. It reads the database instead of hooking into services, so the first run is also the backfill. It must not cause emails: everything it sends is at least 2 hours old, which Sequenzy files as history. `sequenzy_sync` remembers what was sent, including the address, so a changed email moves the existing contact. Deleting someone in Tab doesn't delete them in Sequenzy.
 
 ## 4. What happens on first signup
 1. Email + OTP → user row: `name=""`, `username=null`, `defaultCurrency=null`, `timezone=null`, `emailVerified=true`. 365-day session. Discord webhook. Nothing else.
@@ -133,7 +136,7 @@ All require a session unless noted.
 | `push` | `subscribe`, `unsubscribe`, `test`, `testTabInvite` |
 | `notifications` | `listMissed({since})` |
 | `ai` | `draftExpense({text, tabId?, timeZone?, parsed?, answers?})`, `addExpense({text})` (older app versions only) |
-| `admin` | `me`, `overview`, `timeseries`, `users.*`, `tabs.*`, `expenses.*`, `audit.*`, `recurring`, `queue.*`, `ai`, `system` (guarded by `ADMIN_EMAILS`) |
+| `admin` | Everything behind the admin console, listed by page in [apps/admin/README.md](../../apps/admin/README.md) (guarded by `ADMIN_EMAILS`) |
 
 ### Data export (`apps/api/src/export.ts`)
 Plain Hono GET routes (not oRPC) so the browser gets a named file. Cookie session auth, Postgres rate limit (`consumeRateLimit`).
@@ -175,6 +178,6 @@ Email-OTP login; overview (counts, funnel, recent signups, volume by currency), 
     - Expenses: `expense_created` `{method, split, people, foreign_currency, recurring}`, `expense_edited` / `_deleted` / `_restored`, `expense_reaction_added`, `expenses_imported` `{imported, failed}`, `recurring_expense_updated` / `_deleted`, `ai_expense_drafted` `{drafts}`, `ai_expense_question`.
     - Settling: `settlement_recorded` / `_edited` / `_deleted`, `payment_reminder_sent` `{tone}`, `friend_poked`.
     - People: `tab_created` `{currency}`, `tab_joined` `{via}`, `tab_invite_sent`, `friend_request_sent`, `friend_added` `{via}`, `placeholder_added`, `placeholder_merged`.
-    - Device: `app_installed`, `notifications_enabled`, `data_exported` `{scope}`.
+    - Device: `app_installed`, `app_update_downloaded` `{seconds}`, `app_update_failed` `{seconds}` (at most one a day per device; both without `seconds` if the app was in the background or opened during the download), `notifications_enabled`, `data_exported` `{scope}`.
     - Every event also has `platform`.
 - **The API** has no product analytics. Measurement there is OpenTelemetry structured logs with `event:` names (`friend.request.sent`, `friend.token.added`, `tab.created`, `tab.joined`, `tab.invite.accepted`, `expense.created`, `tab.placeholder.merged`, `user.username.updated`, …), the SQL funnel in admin, and the Discord signup webhook.

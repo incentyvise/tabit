@@ -8,7 +8,7 @@ const balance = (id: string, amount: number): Balance => ({
   kind: "member",
   displayName: id,
   amount,
-  user: { id, email: "", name: id },
+  user: { id, name: id },
 });
 
 const flat = (rows: ReturnType<typeof debtRows>["mine"]) =>

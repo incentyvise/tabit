@@ -5,6 +5,7 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 | Import | What it is |
 | --- | --- |
 | `design/tokens.css` | Colours and corner radius as CSS variables. Dark is the default |
+| `design/light.css` | The light palette, which only the admin uses. Import it after `tokens.css` |
 | `design/theme.css` | Tailwind names for the tokens, such as `bg-card` and `text-soft` |
 | `design/fonts.css` | Figtree (text) and Gabarito (headings and amounts), for the Vite apps |
 | `design/button` | Class names for button variants and sizes |
@@ -32,4 +33,5 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 
 - A new colour goes in both `tokens.css` and `theme.css`.
 - The website's share images can't read CSS variables, so `apps/web/src/lib/og.ts` repeats a few colours.
-- The admin overrides the palette for its light theme in `apps/admin/src/globals.css`.
+- Emails can't either, so `packages/emails/src/theme.ts` repeats a few from `tokens.css` and `light.css`. A test checks they match.
+- A colour that has to differ on a light page also goes in `light.css`.

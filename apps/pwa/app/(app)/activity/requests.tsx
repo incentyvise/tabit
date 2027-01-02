@@ -25,7 +25,7 @@ export function usePendingRequests(): { requests: Request[]; refresh: () => Prom
   const friends = useQuery(pendingFriendRequestsQuery());
   const invites = useQuery(pendingTabInviteRequestsQuery());
   const person = (name: string | null, username: string | null) =>
-    getDisplayName({ name, username }) || "Someone";
+    getDisplayName({ name, username });
   return {
     refresh: () => Promise.all([friends.refetch(), invites.refetch()]),
     requests: [

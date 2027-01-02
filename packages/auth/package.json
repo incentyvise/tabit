@@ -18,6 +18,7 @@
     "better-auth": "^1.7.28",
     "better-call": "1.4.6",
     "db": "workspace:*",
+    "emails": "workspace:*",
     "nodemailer": "10.6.6",
     "otel": "workspace:*",
     "sequenzy": "^2.1.23",

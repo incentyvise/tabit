@@ -83,6 +83,7 @@ vi.mock("data", () => ({
   },
   picture: {
     getIds: vi.fn(),
+    getViewerIds: vi.fn().mockResolvedValue([]),
     getData: vi.fn(),
     set: vi.fn(),
     remove: vi.fn(),
@@ -141,6 +142,7 @@ vi.mock("queue", () => ({
   peekCooldown: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   peekRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   enqueueNotification: vi.fn(),
+  publishRealtime: vi.fn(),
 }));
 
 // Mock notificationService

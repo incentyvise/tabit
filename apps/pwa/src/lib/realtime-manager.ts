@@ -14,11 +14,12 @@ export type ConnectionState =
   | "connected"
   | "reconnecting";
 
-/** Notifications plus control events (`resync`, `push_resubscription_required`). */
+/** Notifications plus control events (see `RealtimeControl` in packages/queue). */
 export type RealtimePayload =
   | NotificationPayload
   | { type: "resync" }
-  | { type: "push_resubscription_required"; endpoints: string[] };
+  | { type: "push_resubscription_required"; endpoints: string[] }
+  | { type: "picture_changed"; userId: string };
 
 type NotificationListener = (payload: RealtimePayload) => void;
 type StateListener = (state: ConnectionState) => void;
