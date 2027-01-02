@@ -4,6 +4,7 @@ import {
   Bell,
   Bot,
   Download,
+  Gift,
   Github,
   Globe,
   Heart,
@@ -26,6 +27,7 @@ import { usePushStatus } from "@/lib/push";
 import { connectedAppsQuery } from "@/lib/queries";
 import { signOutAndClear } from "@/lib/session-cache";
 import { useBustCache } from "@/lib/use-bust-cache";
+import { useWhatsNew } from "@/lib/whats-new";
 import { useExportData } from "@/lib/use-export-data";
 import { useDefaultCurrency } from "@/lib/use-default-currency";
 import { isSpeechRecognitionSupported } from "@/lib/use-speech-recognition";
@@ -48,6 +50,7 @@ export function MePage() {
   const { settings } = useSpeechRecognitionSettings();
   const needsPush = useNeedsPushResubscription();
   const [push] = usePushStatus();
+  const { unseen } = useWhatsNew();
   const bustCache = useBustCache();
   const [question, setQuestion] = useState<Question>("logout");
   const [asking, setAsking] = useState(false);
@@ -149,26 +152,36 @@ export function MePage() {
         />
       </RowCard>
 
-      {(appConfig.githubUrl || appConfig.donateUrl) && (
-        <RowCard>
-          {appConfig.githubUrl && (
-            <SettingRow
-              icon={Github}
-              label="Star Tab on GitHub"
-              description="Tab is open source"
-              href={appConfig.githubUrl}
-            />
-          )}
-          {appConfig.donateUrl && (
-            <SettingRow
-              icon={Heart}
-              label="Donate"
-              description="Pays for hosting and keeps Tab free"
-              href={appConfig.donateUrl}
-            />
-          )}
-        </RowCard>
-      )}
+      <RowCard>
+        <SettingRow
+          icon={Gift}
+          label="What’s new"
+          value={
+            unseen && (
+              <span className="block size-2.5 rounded-full bg-sunny">
+                <span className="sr-only">Not seen yet</span>
+              </span>
+            )
+          }
+          to="/me/whats-new"
+        />
+        {appConfig.githubUrl && (
+          <SettingRow
+            icon={Github}
+            label="Star Tab on GitHub"
+            description="Tab is open source"
+            href={appConfig.githubUrl}
+          />
+        )}
+        {appConfig.donateUrl && (
+          <SettingRow
+            icon={Heart}
+            label="Donate"
+            description="Pays for hosting and keeps Tab free"
+            href={appConfig.donateUrl}
+          />
+        )}
+      </RowCard>
 
       <RowCard>
         <SettingRow

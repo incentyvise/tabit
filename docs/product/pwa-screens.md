@@ -45,6 +45,7 @@ Screen-by-screen reference for `apps/pwa`, read from source (updated for the UI 
 | Item | Badge | Meaning |
 | --- | --- | --- |
 | Activity | red count (max "9+") | friend requests + tab invites waiting for a reply |
+| Tabs | yellow dot | a big new feature this account hasn't seen |
 | You | red dot | push needs re-enabling (automatic repair failed) |
 
 - **Keyboard** (`lib/open-keyboard.ts`): a button that leads to typing opens the keyboard too. iPhones only allow that during the tap itself, so a stand-in field takes the focus and hands it to the real one. Links do it by themselves for the pages in `startsWithTyping`; buttons that change a step call `openKeyboard()`, and the field uses `useTypingField()`. Not for lists you can pick from (currency, time zone, tab), pasting a link, or the form's own number keys.
@@ -110,10 +111,11 @@ The same form: an unknown email creates an account, a known one signs in.
 
 Friends and groups in one list.
 1. **Balance panels** (`balance-panels.tsx`): what you're owed and by whom (green), and what you owe and to whom (amber), one above the other. Added up per person over all shared tabs and converted to your currency. More people than fit become "+3", which opens **Everyone** (`everyone-sheet.tsx`): "6 owe you" / "You owe 5".
-2. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
-3. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
-4. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
-5. **Archived**: collapsed; put away by any member, for everyone. Left out of the tab picker unless searched for.
+2. **What’s new** card (`components/whats-new.tsx`), yellow: "New: profile pictures". Shown for a change with `announce` in `packages/shared/src/changelog.ts` until it's opened or closed, once per account; never to someone who joined after it. Opens a sheet with that day's changes.
+3. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
+4. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
+5. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
+6. **Archived**: collapsed; put away by any member, for everyone. Left out of the tab picker unless searched for.
 
 When the per-person total and the list disagree (tabs that cancel each other out), a line says so. With nothing yet, the page shows first steps instead, and a line to Activity if an invite or request is waiting.
 
@@ -187,6 +189,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 | `/me/voice` | language, start listening right away (this device) |
 | `/me/notifications` | on/off state and how to fix it, what you hear about, send yourself a test |
 | `/me/apps` | connected AI apps |
+| `/me/whats-new` | every change so far, also offline; opening it clears the card and the dots |
 
 Also: **Download my data**, **Clear saved data** and **Log out** (both ask first and say what is lost), GitHub, donate, build time.
 

@@ -178,8 +178,29 @@ describe("userService", () => {
 
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data).toEqual({ timezone: null, onboarding: null });
+        expect(result.data).toEqual({
+          timezone: null,
+          onboarding: null,
+          changelogSeen: null,
+        });
       }
+    });
+
+    test("remembers the last change someone saw", async () => {
+      await userService.updatePreferences("user1", { changelogSeen: "profile-pictures" });
+      expect(preferenceData.upsert).toHaveBeenCalledWith(
+        "user1",
+        "changelog_seen",
+        "profile-pictures",
+      );
+
+      vi.mocked(userData.getById).mockResolvedValue(null);
+      vi.mocked(preferenceData.getByUserId).mockResolvedValue([
+        { key: "changelog_seen", value: "profile-pictures" },
+      ]);
+      expect((await userService.getPreferences("user1")).data.changelogSeen).toBe(
+        "profile-pictures",
+      );
     });
 
     test("returns stored onboarding state and ignores malformed values", async () => {

@@ -14,6 +14,7 @@ const NAME_MAX_LENGTH = 64;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{5,12}$/;
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 const ONBOARDING_KEY = "onboarding";
+const CHANGELOG_SEEN_KEY = "changelog_seen";
 
 /** The username as it is stored, or why it can't be used. */
 async function checkUsername(userId: string, username: string): Promise<Result<string>> {
@@ -156,8 +157,11 @@ export const userService = {
       addExpensePreference?: AddExpensePreference;
       timezone?: string | null;
       onboarding: OnboardingState | null;
-    } = { onboarding: null };
+      /** Id of the last announced change they saw (see `unseenChange`). */
+      changelogSeen: string | null;
+    } = { onboarding: null, changelogSeen: null };
     for (const row of rows) {
+      if (row.key === CHANGELOG_SEEN_KEY) prefs.changelogSeen = row.value;
       if (row.key === ONBOARDING_KEY) {
         prefs.onboarding = parseOnboardingState(row.value);
       }
@@ -178,8 +182,12 @@ export const userService = {
     updates: {
       addExpensePreference?: AddExpensePreference | null;
       onboarding?: OnboardingState;
+      changelogSeen?: string;
     },
   ): Promise<Result<void>> => {
+    if (updates.changelogSeen) {
+      await preferenceData.upsert(userId, CHANGELOG_SEEN_KEY, updates.changelogSeen);
+    }
     if (updates.onboarding) {
       await preferenceData.upsert(
         userId,

@@ -607,6 +607,7 @@ export const api = {
       addExpensePreference?: "ai" | "manual";
       timezone?: string | null;
       onboarding?: OnboardingState;
+      changelogSeen?: string;
     }) =>
       mutate(() => orpcClient.preferences.update(data), {
         kind: "preferences",

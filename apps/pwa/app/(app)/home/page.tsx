@@ -21,6 +21,7 @@ import {
 import { Link } from "@/lib/navigation";
 import { splitSettledTabs } from "@/lib/tab-sections";
 import { cn } from "@/lib/utils";
+import { WhatsNewCard, WhatsNewSheet } from "@/components/whats-new";
 import { usePendingRequests } from "@/app/(app)/activity/requests";
 import { BalancePanels, Panel, PlainHeader, TotalsSkeleton } from "./balance-panels";
 import { EveryoneSheet, type Side } from "./everyone-sheet";
@@ -49,6 +50,7 @@ export function HomePage() {
   const [side, setSide] = useState<Side>("owed");
   const sortSheet = useSheet("sort");
   const everyone = useSheet("everyone");
+  const whatsNew = useSheet("whats-new");
 
   function pickSort(next: HomeSort) {
     setSort(next);
@@ -100,7 +102,12 @@ export function HomePage() {
           <RowsSkeleton className="mt-6" />
         </Screen>
       ) : empty ? (
-        <FirstDay header={header} userId={home.userId} name={home.firstName} />
+        <FirstDay
+          header={header}
+          userId={home.userId}
+          name={home.firstName}
+          onWhatsNew={whatsNew.show}
+        />
       ) : (
         <Screen
           header={
@@ -116,6 +123,7 @@ export function HomePage() {
           }
           className="flex flex-col pb-6"
         >
+          <WhatsNewCard onOpen={whatsNew.show} className="mx-4 mt-3" />
           <GettingStarted userId={home.userId} className="mx-4 mt-3" />
           {!home.ratesPending && <EvenedOut items={active} totals={home.totals} />}
           <HomeList items={active} sort={sort} />
@@ -135,6 +143,7 @@ export function HomePage() {
           />
         ))}
       </Sheet>
+      <WhatsNewSheet sheet={whatsNew} />
       <EveryoneSheet sheet={everyone} side={side} onSideChange={setSide} totals={home.totals} />
     </>
   );
@@ -219,10 +228,12 @@ function FirstDay({
   header,
   userId,
   name,
+  onWhatsNew,
 }: {
   header: ReactNode;
   userId: string;
   name: string;
+  onWhatsNew: () => void;
 }) {
   // Someone who was invited shouldn't start a tab of their own by mistake.
   const { requests } = usePendingRequests();
@@ -243,6 +254,7 @@ function FirstDay({
         </Panel>
       }
     >
+      <WhatsNewCard onOpen={onWhatsNew} className="mx-4 mt-3" />
       {requests.length > 0 && (
         <div className="pt-3">
           <Row

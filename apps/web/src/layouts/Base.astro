@@ -14,11 +14,13 @@ interface Props {
   /** Share image, as a path in public/. */
   image?: string;
   article?: { published: Date; modified: Date };
+  /** RSS feed of this page. */
+  feed?: { title: string; path: string };
   /** Structured data. */
   jsonLd?: object;
 }
 
-const { title, description, path, image = "/opengraph.png", article, jsonLd } = Astro.props;
+const { title, description, path, image = "/opengraph.png", article, feed, jsonLd } = Astro.props;
 const canonical = path && new URL(path, site.url).href;
 const imageUrl = new URL(image, site.url).href;
 const { PUBLIC_RYBBIT_SCRIPT_URL: rybbitUrl, PUBLIC_RYBBIT_SITE_ID: rybbitId } = import.meta.env;
@@ -32,6 +34,7 @@ const { PUBLIC_RYBBIT_SCRIPT_URL: rybbitUrl, PUBLIC_RYBBIT_SITE_ID: rybbitId } =
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
+    {feed && <link rel="alternate" type="application/rss+xml" title={feed.title} href={new URL(feed.path, site.url).href} />}
 
     <meta property="og:site_name" content={site.name} />
     <meta property="og:locale" content="en_US" />

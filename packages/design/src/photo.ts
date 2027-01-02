@@ -1,0 +1,4 @@
+/** A made-up profile picture as a data URL, for pictures of the app. */
+export const samplePhotoUrl = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8fd0ee"/><circle cx="72" cy="27" r="11" fill="#fff3c4"/><path d="M0 74 30 44 52 66 68 52 100 80V100H0Z" fill="#4b8f7a"/><path d="M0 100V84Q30 72 100 88V100Z" fill="#2e6656"/><circle cx="46" cy="50" r="15" fill="#c98a62"/><path d="M29 50Q28 31 46 31T63 50Q56 41 46 42 36 41 29 50Z" fill="#3a2620"/><path d="M18 100Q20 67 46 67T74 100Z" fill="#f2b33d"/><circle cx="41" cy="51" r="1.700" fill="#2b1b16"/><circle cx="52" cy="51" r="1.700" fill="#2b1b16"/><path d="M41 57Q46.500 62 52 57" stroke="#2b1b16" stroke-width="1.800" fill="none" stroke-linecap="round"/></svg>',
+)}`;

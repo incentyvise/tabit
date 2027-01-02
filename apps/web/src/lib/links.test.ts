@@ -20,6 +20,7 @@ const pages = new Set([
   "/guides",
   "/tools",
   "/blog",
+  "/changelog",
   "/support",
   ...guides.map(({ path }) => path),
   ...allTools.map(({ path }) => path),

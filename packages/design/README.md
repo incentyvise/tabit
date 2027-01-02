@@ -10,6 +10,7 @@ What the app (`apps/pwa`), the website (`apps/web`) and the admin (`apps/admin`)
 | `design/fonts.css` | Figtree (text) and Gabarito (headings and amounts), for the Vite apps |
 | `design/button` | Class names for button variants and sizes |
 | `design/face` | `faceUrl(seed)`, a person's face |
+| `design/photo` | `samplePhotoUrl`, a made-up profile picture |
 | `design/wordmark` | The logo's paths |
 
 ```css

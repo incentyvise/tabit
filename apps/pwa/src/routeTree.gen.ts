@@ -24,6 +24,7 @@ import { Route as AuthenticatedTabsIndexRouteImport } from './routes/_authentica
 import { Route as AuthenticatedMeIndexRouteImport } from './routes/_authenticated/me/index'
 import { Route as AuthenticatedFriendsIndexRouteImport } from './routes/_authenticated/friends/index'
 import { Route as AuthenticatedTabsNewRouteImport } from './routes/_authenticated/tabs/new'
+import { Route as AuthenticatedMeWhatsNewRouteImport } from './routes/_authenticated/me/whats-new'
 import { Route as AuthenticatedMeVoiceRouteImport } from './routes/_authenticated/me/voice'
 import { Route as AuthenticatedMeRegionRouteImport } from './routes/_authenticated/me/region'
 import { Route as AuthenticatedMeProfileRouteImport } from './routes/_authenticated/me/profile'
@@ -122,6 +123,11 @@ const AuthenticatedFriendsIndexRoute =
 const AuthenticatedTabsNewRoute = AuthenticatedTabsNewRouteImport.update({
   id: '/tabs/new',
   path: '/tabs/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMeWhatsNewRoute = AuthenticatedMeWhatsNewRouteImport.update({
+  id: '/me/whats-new',
+  path: '/me/whats-new',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedMeVoiceRoute = AuthenticatedMeVoiceRouteImport.update({
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/me/profile': typeof AuthenticatedMeProfileRoute
   '/me/region': typeof AuthenticatedMeRegionRoute
   '/me/voice': typeof AuthenticatedMeVoiceRoute
+  '/me/whats-new': typeof AuthenticatedMeWhatsNewRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends/': typeof AuthenticatedFriendsIndexRoute
   '/me/': typeof AuthenticatedMeIndexRoute
@@ -324,6 +331,7 @@ export interface FileRoutesByTo {
   '/me/profile': typeof AuthenticatedMeProfileRoute
   '/me/region': typeof AuthenticatedMeRegionRoute
   '/me/voice': typeof AuthenticatedMeVoiceRoute
+  '/me/whats-new': typeof AuthenticatedMeWhatsNewRoute
   '/tabs/new': typeof AuthenticatedTabsNewRoute
   '/friends': typeof AuthenticatedFriendsIndexRoute
   '/me': typeof AuthenticatedMeIndexRoute
@@ -366,6 +374,7 @@ export interface FileRoutesById {
   '/_authenticated/me/profile': typeof AuthenticatedMeProfileRoute
   '/_authenticated/me/region': typeof AuthenticatedMeRegionRoute
   '/_authenticated/me/voice': typeof AuthenticatedMeVoiceRoute
+  '/_authenticated/me/whats-new': typeof AuthenticatedMeWhatsNewRoute
   '/_authenticated/tabs/new': typeof AuthenticatedTabsNewRoute
   '/_authenticated/friends/': typeof AuthenticatedFriendsIndexRoute
   '/_authenticated/me/': typeof AuthenticatedMeIndexRoute
@@ -408,6 +417,7 @@ export interface FileRouteTypes {
     | '/me/profile'
     | '/me/region'
     | '/me/voice'
+    | '/me/whats-new'
     | '/tabs/new'
     | '/friends/'
     | '/me/'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/me/profile'
     | '/me/region'
     | '/me/voice'
+    | '/me/whats-new'
     | '/tabs/new'
     | '/friends'
     | '/me'
@@ -489,6 +500,7 @@ export interface FileRouteTypes {
     | '/_authenticated/me/profile'
     | '/_authenticated/me/region'
     | '/_authenticated/me/voice'
+    | '/_authenticated/me/whats-new'
     | '/_authenticated/tabs/new'
     | '/_authenticated/friends/'
     | '/_authenticated/me/'
@@ -624,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/tabs/new'
       fullPath: '/tabs/new'
       preLoaderRoute: typeof AuthenticatedTabsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/me/whats-new': {
+      id: '/_authenticated/me/whats-new'
+      path: '/me/whats-new'
+      fullPath: '/me/whats-new'
+      preLoaderRoute: typeof AuthenticatedMeWhatsNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/me/voice': {
@@ -812,6 +831,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedMeProfileRoute: typeof AuthenticatedMeProfileRoute
   AuthenticatedMeRegionRoute: typeof AuthenticatedMeRegionRoute
   AuthenticatedMeVoiceRoute: typeof AuthenticatedMeVoiceRoute
+  AuthenticatedMeWhatsNewRoute: typeof AuthenticatedMeWhatsNewRoute
   AuthenticatedTabsNewRoute: typeof AuthenticatedTabsNewRoute
   AuthenticatedFriendsIndexRoute: typeof AuthenticatedFriendsIndexRoute
   AuthenticatedMeIndexRoute: typeof AuthenticatedMeIndexRoute
@@ -847,6 +867,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMeProfileRoute: AuthenticatedMeProfileRoute,
   AuthenticatedMeRegionRoute: AuthenticatedMeRegionRoute,
   AuthenticatedMeVoiceRoute: AuthenticatedMeVoiceRoute,
+  AuthenticatedMeWhatsNewRoute: AuthenticatedMeWhatsNewRoute,
   AuthenticatedTabsNewRoute: AuthenticatedTabsNewRoute,
   AuthenticatedFriendsIndexRoute: AuthenticatedFriendsIndexRoute,
   AuthenticatedMeIndexRoute: AuthenticatedMeIndexRoute,
