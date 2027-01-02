@@ -15,10 +15,12 @@ vi.mock("sequenzy", () => ({
 }));
 vi.mock("otel", () => ({ log: mocks.log }));
 
-import { codeEmail, createCodeSender, createEmailSender } from "./email.js";
+import { createCodeSender, createEmailSender } from "./email.js";
 
 const request = { email: "alex@example.com", otp: "123456", type: "sign-in" };
-const email = { to: "alex@example.com", subject: "Hi", text: "a <b>\nc" };
+const email = {
+  to: "alex@example.com", subject: "Hi", html: "<p>Hi</p>", text: "Hi",
+};
 let print: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
@@ -27,7 +29,7 @@ beforeEach(() => {
   mocks.sendMail.mockResolvedValue(undefined);
   for (const name of [
     "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_REQUIRE_TLS", "SMTP_USER", "SMTP_PASSWORD",
-    "EMAIL_FROM", "SEQUENZY_API_KEY", "APP_NAME", "NODE_ENV",
+    "EMAIL_FROM", "SEQUENZY_API_KEY", "NODE_ENV",
   ]) vi.stubEnv(name, "");
   print = vi.spyOn(console, "log").mockImplementation(() => {});
 });
@@ -51,7 +53,9 @@ describe("createEmailSender", () => {
       requireTLS: true,
       auth: { user: "user", pass: "pass" },
     });
-    expect(mocks.sendMail).toHaveBeenCalledWith({ from: "Tab <tab@example.com>", ...email });
+    expect(mocks.sendMail).toHaveBeenCalledWith({
+      from: "Tab <tab@example.com>", to: email.to, subject: "Hi", html: "<p>Hi</p>", text: "Hi",
+    });
     expect(mocks.sequenzySend).not.toHaveBeenCalled();
   });
 
@@ -79,12 +83,19 @@ describe("createEmailSender", () => {
     expect(() => createEmailSender()).toThrow("EMAIL_FROM");
   });
 
-  it("sends through Sequenzy as HTML when only its key is set", async () => {
+  it("sends through Sequenzy, untracked, when only its key is set", async () => {
     vi.stubEnv("SEQUENZY_API_KEY", "key");
     await createEmailSender()!(email);
     expect(mocks.sequenzySend).toHaveBeenCalledWith(
-      expect.objectContaining({ to: email.to, subject: "Hi", body: "a &lt;b&gt;<br>c" }),
+      expect.objectContaining({
+        to: email.to,
+        subject: "Hi",
+        body: "<p>Hi</p>",
+        trackingSettings: { openTracking: false, clickTracking: false },
+      }),
     );
+    // It would save a snapshot of the email, with the code, in Sequenzy.
+    expect(mocks.sequenzySend.mock.calls[0]![0]).not.toHaveProperty("trackAs");
   });
 
   it("returns null without a provider", () => {
@@ -119,11 +130,19 @@ describe("createCodeSender", () => {
     expect(print).toHaveBeenCalledOnce();
   });
 
-  it("names the app from APP_NAME", async () => {
-    vi.stubEnv("APP_NAME", "House Tab");
+  it.each([
+    ["email-verification", "Change your email for Tab: 123456"],
+    ["change-email", "Verify your new email for Tab: 123456"],
+  ])("sends a %s code", async (type, subject) => {
     const send = vi.fn().mockResolvedValue(undefined);
-    await createCodeSender(send)(request);
-    expect(send).toHaveBeenCalledWith(codeEmail(request, "House Tab"));
-    expect(send.mock.calls[0]![0].subject).toBe("Sign in to House Tab: 123456");
+    await createCodeSender(send)({ ...request, type });
+    expect(send.mock.calls[0]![0].subject).toBe(subject);
+  });
+
+  it("sends nothing for a password reset, which Tab doesn't have", async () => {
+    const send = vi.fn();
+    await createCodeSender(send)({ ...request, type: "forget-password" });
+    expect(send).not.toHaveBeenCalled();
+    expect(JSON.stringify(mocks.log.mock.calls)).not.toMatch(/123456|alex/);
   });
 });

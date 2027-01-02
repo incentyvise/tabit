@@ -184,17 +184,20 @@ export async function convertToTabCurrency(
  * Other expense currencies still convert on demand via `convertToTabCurrency` and cache
  * under `(rateDate, base)` where `base` is the expense currency—this warm-up only reduces
  * cold misses for these bases, not a global list of supported pairs.
+ * Tries every base, then throws if any failed.
  */
 export async function warmLatestRatesForBases(bases: string[]): Promise<void> {
   const today = todayUtcYyyyMmDd();
+  const failed: string[] = [];
   for (const base of bases) {
     try {
       const data = await fetchLatestRates(base);
       await upsertSnapshotWithAlias(data.date, today, data.base, data.rates);
-    } catch {
-      // best-effort warm-up
+    } catch (e) {
+      failed.push(`${base} (${e instanceof Error ? e.message : String(e)})`);
     }
   }
+  if (failed.length > 0) throw new Error(`No new exchange rates for ${failed.join(", ")}`);
 }
 
 /** Big enough that the 2-decimal rounding above doesn't cost rate precision. */

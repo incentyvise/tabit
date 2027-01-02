@@ -1,157 +1,318 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { adminRpc, orpc } from "@/lib/orpc";
-import { describeUserAgent, fmtAgo, fmtDateTime, fmtNumber } from "@/lib/format";
-import {
-  DataTable,
-  ErrorState,
-  LoadingBlock,
-  Mono,
-  PageHeader,
-  Pill,
-  Section,
-  StatCard,
-  StatGrid,
-} from "@/components/common";
-import { BarList } from "@/components/charts";
+import { z } from "zod";
+import { adminRpc, orpc, type AdminData, type Rows } from "@/lib/orpc";
+import { fmtNumber, plural } from "@/lib/format";
+import { sentence } from "@/lib/labels";
+import { listSearch, oneOf, pageInput, patchSearch, validate } from "@/lib/list-search";
+import { ErrorState, JsonView, KeyValue, LoadingBlock, PageHeader, Pill, Section, Time } from "@/components/common";
+import { ConfirmButton } from "@/components/confirm";
+import { ListTable, type Column } from "@/components/data-table";
+import { Segmented } from "@/components/filters";
+import { TabLink } from "@/components/ledger";
+import { PersonLink } from "@/components/person";
+import { RefreshButton } from "@/components/refresh";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+
+const QUEUES = ["notifications", "webhook-fanout", "webhook-delivery"] as const;
+const STATES = ["failed", "waiting", "active", "delayed", "completed"] as const;
+type Queue = (typeof QUEUES)[number];
+
+const ABOUT: Record<Queue, [string, string]> = {
+  notifications: ["Notifications", "Push and in-app messages to people"],
+  "webhook-fanout": ["Webhook events", "Decides which apps hear about a change"],
+  "webhook-delivery": ["Webhook deliveries", "Calls the connected apps"],
+};
+const STATE_LABELS: Record<(typeof STATES)[number], string> = {
+  failed: "Failed",
+  waiting: "Waiting",
+  active: "Running",
+  delayed: "Retrying later",
+  completed: "Done",
+};
+
+const { q: _q, dir: _dir, ...paging } = listSearch;
+const schema = z.object({ ...paging, queue: oneOf(QUEUES), state: oneOf(STATES) });
+type Search = z.output<typeof schema>;
+type Job = Rows<AdminData["queue"]["jobs"]>;
 
 export const Route = createFileRoute("/_admin/queue")({
+  validateSearch: validate(schema),
   component: QueuePage,
 });
 
 function QueuePage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
-  const query = useQuery({ ...orpc.queue.overview.queryOptions(), refetchInterval: 15_000 });
-  if (query.isError) return <ErrorState error={query.error} />;
-  if (!query.data) return <LoadingBlock rows={4} />;
-
-  const { isPaused, queueError, failed, push } = query.data;
-  const counts = query.data.counts ?? {};
+  const set = (patch: Partial<Search>) => void navigate({ search: (prev) => patchSearch(prev, patch), replace: true });
+  const queue = search.queue ?? "notifications";
+  const state = search.state ?? "failed";
+  const overview = useQuery({ ...orpc.queue.overview.queryOptions(), refetchInterval: 10_000 });
+  const jobs = useQuery({
+    ...orpc.queue.jobs.queryOptions({ input: { queue, state, ...pageInput(search) } }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
+  });
+  const [shown, setShown] = useState<Job | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.queue.key() });
+
+  const act = async (job: Job, action: "retry" | "promote" | "remove", done: string) => {
+    await adminRpc.queue.act({ queue, jobId: job.id, action });
+    toast.success(done);
+    setShown(null);
+    await refresh();
+  };
+  const quick = (job: Job, action: "retry" | "promote", done: string) =>
+    act(job, action, done).catch((err: unknown) => toast.error(err instanceof Error ? err.message : String(err)));
+
+  const header = (
+    <PageHeader
+      title="Jobs"
+      description="Work that runs in the background. Updates every 10 seconds."
+      actions={<RefreshButton query={{ ...overview, refetch: refresh }} />}
+    />
+  );
+  const problem = overview.error ?? (overview.data?.error ? new Error(overview.data.error) : null);
+  if (problem) {
+    return (
+      <>
+        {header}
+        <ErrorState error={problem} onRetry={() => void refresh()} />
+      </>
+    );
+  }
+  if (!overview.data) {
+    return (
+      <>
+        {header}
+        <LoadingBlock />
+      </>
+    );
+  }
+  const names = jobs.data?.names ?? {};
+  const current = overview.data.queues.find((q) => q.name === queue);
+
+  const columns: Column<Job>[] = [
+    {
+      key: "job",
+      header: "Job",
+      cell: (j) => (
+        <button type="button" className="row-link text-left font-medium" onClick={() => setShown(j)}>
+          {j.type ? sentence(j.type) : ABOUT[queue][0]}
+        </button>
+      ),
+    },
+    {
+      key: "for",
+      header: "For",
+      cell: (j) =>
+        j.userId ? (
+          <PersonLink
+            id={names[j.userId] ? j.userId : null}
+            name={names[j.userId] ?? "Deleted account"}
+            className={names[j.userId] ? undefined : "text-muted-foreground"}
+          />
+        ) : j.tabId && names[j.tabId] ? (
+          <TabLink id={j.tabId} name={names[j.tabId]!} />
+        ) : (
+          "—"
+        ),
+    },
+    ...(state === "failed" || state === "delayed"
+      ? [
+          {
+            key: "error",
+            header: "Last error",
+            cell: (j: Job) => <span className="line-clamp-2 max-w-sm text-danger-text">{j.failedReason ?? "—"}</span>,
+          },
+        ]
+      : []),
+    { key: "tries", header: "Tries", align: "right", cell: (j) => `${j.attemptsMade} of ${j.maxAttempts}` },
+    {
+      key: "when",
+      header: state === "delayed" ? "Next try" : state === "failed" || state === "completed" ? "Finished" : "Added",
+      cell: (j) => (
+        <Time
+          value={state === "delayed" ? j.runsAt : (j.finishedAt ?? j.createdAt)}
+          className="text-muted-foreground"
+        />
+      ),
+    },
+    ...(state === "failed" || state === "delayed"
+      ? [
+          {
+            key: "act",
+            header: <span className="sr-only">Actions</span>,
+            align: "right" as const,
+            cell: (j: Job) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="relative z-10"
+                onClick={() =>
+                  void (state === "failed" ? quick(j, "retry", "Back in the queue") : quick(j, "promote", "Running now"))
+                }
+              >
+                {state === "failed" ? "Retry" : "Run now"}
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
-      <PageHeader
-        title="Queue & push"
-        description="BullMQ notifications queue on Postgres (realtime + web push delivery). Auto-refreshes every 15s."
-        actions={
-          <Button variant="outline" size="sm" onClick={() => void refresh()}>
-            <RefreshCw /> Refresh
-          </Button>
-        }
-      />
-      <div className="space-y-6">
-        {queueError && <ErrorState error={new Error(`Queue unavailable: ${queueError}`)} />}
-        <StatGrid>
-          <StatCard label="Waiting" value={fmtNumber(counts.waiting)} tone={(counts.waiting ?? 0) > 100 ? "warning" : "default"} />
-          <StatCard label="Active" value={fmtNumber(counts.active)} />
-          <StatCard label="Delayed" value={fmtNumber(counts.delayed)} hint="Retries, announcements" />
-          <StatCard label="Failed" value={fmtNumber(counts.failed)} tone={counts.failed ? "negative" : "default"} hint="Kept: last 5,000" />
-          <StatCard label="Completed" value={fmtNumber(counts.completed)} hint="Kept: last 1,000" />
-          <StatCard
-            label="State"
-            value={queueError ? "Unreachable" : isPaused ? "Paused" : "Running"}
-            tone={queueError ? "negative" : isPaused ? "warning" : "positive"}
-          />
-        </StatGrid>
-
-        <Section title={`Failed jobs (${failed.length})`} description="Latest 50 after all retries" bodyClassName="p-0">
-          <DataTable
-            rows={failed}
-            rowKey={(j) => j.id}
-            empty="No failed jobs. 🎉"
-            columns={[
-              { key: "type", header: "Type", cell: (j) => <Pill>{j.type}</Pill> },
-              {
-                key: "user",
-                header: "User",
-                cell: (j) => (
-                  <Link to="/users/$userId" params={{ userId: j.userId }} className="hover:underline">
-                    <Mono>{j.userId.slice(0, 10)}</Mono>
-                  </Link>
-                ),
-              },
-              {
-                key: "reason",
-                header: "Error",
-                cell: (j) => <span className="text-xs text-destructive">{j.failedReason}</span>,
-              },
-              { key: "attempts", header: "Attempts", cell: (j) => j.attemptsMade, className: "tabular-nums" },
-              { key: "at", header: "Failed", cell: (j) => fmtDateTime(j.finishedOn ?? j.timestamp), className: "whitespace-nowrap" },
-              {
-                key: "retry",
-                header: "",
-                className: "text-right",
-                cell: (j) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      try {
-                        await adminRpc.queue.retry({ jobId: j.id });
-                        toast.success("Job re-queued");
-                        await refresh();
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : String(err));
-                      }
-                    }}
-                  >
-                    <RotateCcw /> Retry
-                  </Button>
-                ),
-              },
-            ]}
-          />
-        </Section>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Section title="Push coverage">
-            <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-              <div>
-                <div className="text-xl font-semibold">{push.totals.users}</div>
-                <div className="text-xs text-muted-foreground">users</div>
+      {header}
+      <div className="mb-4 grid gap-3 md:grid-cols-3" role="group" aria-label="Queue">
+        {overview.data.queues.map((q) => (
+          <button
+            key={q.name}
+            type="button"
+            aria-pressed={q.name === queue}
+            onClick={() => set({ queue: q.name === "notifications" ? undefined : q.name })}
+            className="rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-link"
+          >
+            <Card className={cn("h-full px-4 py-3.5", q.name === queue && "bg-quiet")}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-lg font-semibold">{ABOUT[q.name][0]}</span>
+                {q.isPaused && <Pill tone="warning">Paused</Pill>}
               </div>
-              <div>
-                <div className="text-xl font-semibold">{push.totals.subscriptions}</div>
-                <div className="text-xs text-muted-foreground">devices</div>
-              </div>
-              <div>
-                <div className="text-xl font-semibold">{push.totals.new7d}</div>
-                <div className="text-xs text-muted-foreground">new 7d</div>
-              </div>
-            </div>
-            <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Platform</div>
-            <BarList items={push.byPlatform.map((p) => ({ label: p.name, value: p.count }))} />
-            <div className="mb-2 mt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground">Push service</div>
-            <BarList items={push.byService.map((p) => ({ label: p.name, value: p.count }))} />
-          </Section>
+              <p className="text-[13px] text-muted-foreground">{ABOUT[q.name][1]}</p>
+              <p className="mt-2 text-sm tabular-nums">
+                {q.counts.failed > 0 ? (
+                  <span className="text-danger-text">{fmtNumber(q.counts.failed)} failed</span>
+                ) : (
+                  "None failed"
+                )}
+                <span className="text-muted-foreground">, {fmtNumber(q.counts.waiting + q.counts.delayed)} to do</span>
+              </p>
+            </Card>
+          </button>
+        ))}
+      </div>
 
-          <Section title="Recent subscriptions" className="lg:col-span-2" bodyClassName="p-0">
-            <DataTable
-              rows={push.recent}
-              rowKey={(s) => s.id}
-              empty="No subscriptions."
-              columns={[
-                {
-                  key: "user",
-                  header: "User",
-                  cell: (s) => (
-                    <Link to="/users/$userId" params={{ userId: s.userId }} className="hover:underline">
-                      {s.userEmail}
-                    </Link>
-                  ),
-                },
-                { key: "device", header: "Device", cell: (s) => describeUserAgent(s.userAgent) },
-                { key: "service", header: "Service", cell: (s) => <Mono>{s.endpointHost}</Mono> },
-                { key: "at", header: "Subscribed", cell: (s) => fmtAgo(s.createdAt), className: "whitespace-nowrap" },
-              ]}
-            />
-          </Section>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label="State"
+          value={state}
+          options={STATES.map((s) => ({
+            value: s,
+            label: (
+              <>
+                {STATE_LABELS[s]} <span className="tabular-nums opacity-70">{fmtNumber(current?.counts[s] ?? 0)}</span>
+              </>
+            ),
+          }))}
+          onChange={(s) => set({ state: s === "failed" ? undefined : s })}
+        />
+        <div className="flex gap-2">
+          {state === "failed" && !!current?.counts.failed && (
+            <ConfirmButton
+              variant="quiet"
+              title={`Retry ${plural(current.counts.failed, "failed job")}?`}
+              description={
+                queue === "notifications"
+                  ? "People get these notifications now, even the old ones."
+                  : "They go back in the queue and run again."
+              }
+              confirmLabel="Retry all"
+              onConfirm={async () => {
+                const { count } = await adminRpc.queue.retryFailed({ queue });
+                toast.success(`${plural(count, "job")} back in the queue`);
+                await refresh();
+              }}
+            >
+              <RotateCcw /> Retry all
+            </ConfirmButton>
+          )}
+          {current && (
+            <ConfirmButton
+              variant="quiet"
+              title={current.isPaused ? "Resume this queue?" : "Pause this queue?"}
+              description={
+                current.isPaused
+                  ? `${plural(current.counts.waiting, "waiting job")} will run.`
+                  : "New jobs wait until someone resumes it. Nothing is lost."
+              }
+              confirmLabel={current.isPaused ? "Resume" : "Pause"}
+              onConfirm={async () => {
+                await adminRpc.queue.setPaused({ queue, paused: !current.isPaused });
+                toast.success(current.isPaused ? "Resumed" : "Paused");
+                await refresh();
+              }}
+            >
+              {current.isPaused ? <Play /> : <Pause />} {current.isPaused ? "Resume" : "Pause"}
+            </ConfirmButton>
+          )}
         </div>
       </div>
+
+      <Section flush>
+        <ListTable
+          query={jobs}
+          state={search}
+          onChange={(patch) => set(patch as Partial<Search>)}
+          rowKey={(j) => j.id}
+          empty={state === "failed" ? "No failed jobs." : "No jobs in this state."}
+          columns={columns}
+        />
+      </Section>
+
+      <Dialog open={!!shown} onOpenChange={(o) => !o && setShown(null)}>
+        {shown && (
+          <DialogContent className="max-h-[90vh] max-w-[min(44rem,95vw)] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{shown.type ? sentence(shown.type) : ABOUT[queue][0]}</DialogTitle>
+              <DialogDescription>
+                {STATE_LABELS[state]}, tried {shown.attemptsMade} of {shown.maxAttempts} times
+              </DialogDescription>
+            </DialogHeader>
+            <KeyValue
+              items={[
+                ["Job id", shown.id],
+                ["Added", <Time key="a" value={shown.createdAt} exact="datetime" />],
+                ...(shown.finishedAt
+                  ? ([["Finished", <Time key="f" value={shown.finishedAt} exact="datetime" />]] as Array<
+                      [string, React.ReactNode]
+                    >)
+                  : []),
+              ]}
+            />
+            {(shown.stack ?? shown.failedReason) && (
+              <pre className="max-h-52 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-danger-panel p-3 font-mono text-xs text-danger-text">
+                {shown.stack ?? shown.failedReason}
+              </pre>
+            )}
+            <div className="min-w-0">
+              <JsonView value={shown.data} />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              {state !== "active" && (
+                <ConfirmButton
+                  variant="ghost"
+                  title="Remove this job?"
+                  description="It is gone for good and never runs."
+                  confirmLabel="Remove"
+                  destructive
+                  onConfirm={() => act(shown, "remove", "Removed")}
+                >
+                  Remove
+                </ConfirmButton>
+              )}
+              {state === "failed" && <Button onClick={() => void quick(shown, "retry", "Back in the queue")}>Retry</Button>}
+              {state === "delayed" && <Button onClick={() => void quick(shown, "promote", "Running now")}>Run now</Button>}
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </>
   );
 }

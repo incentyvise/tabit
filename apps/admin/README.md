@@ -15,36 +15,47 @@ Internal admin console for Tab. Vite + React 19 + TanStack Router/Query SPA on p
   - Impersonation sessions (`session.impersonatedBy`) never pass `requireAdmin`.
 - Non-admins who sign in on the admin app are told so and signed out.
 
+## Rules it keeps
+
+- People's tabs, expenses and payments are **read only** here. To change one, open the person's account and do it in the app.
+- Everything an admin changes is written to the **admin log** (`admin_action`): who, what, when and why. This includes
+  Better Auth's own admin endpoints. Opening someone's account requires a reason.
+- Money is shown in its own currency. A total over several currencies is an estimate in USD from the stored rates.
+- Friend tabs are named after the two people in them, or "Friend tab" in lists.
+
 ## Pages
 
-| Route | Purpose |
+| Route | What it answers |
 | --- | --- |
-| `/login` | Email → 6-digit OTP |
-| `/` Overview | KPIs (users, new 1/7/30d, active 7/30d, tabs, expenses, settlements, push subs, AI calls 7d), daily charts (signups, expenses, active users; 30/90/180d), activation funnel, recent signups |
-| `/users` | Search email/name/username, filter (all/admins/banned), sort, paginate. Columns: user, joined, last seen, tabs, expenses, status |
-| `/users/$userId` | Profile + role/ban state, stats, tabs, sessions (IP/UA/expiry/impersonated) with revoke one/all, API keys with revoke, push subscriptions, preferences, recent audit activity, AI usage. Actions: **ban** (reason + duration) / **unban**, **revoke sessions**, **impersonate** |
-| `/tabs` | Search, filter direct/group, sort. Members, expenses, volume, last activity |
-| `/tabs/$tabId` | Members + placeholder participants (merged state), expenses (incl. deleted), settlements, recurring rules, pending invites, combined audit timeline |
-| `/expenses` | Global expense search (description), include-deleted, per-tab/user filters; row expands to splits + audit history |
-| `/audit` | Audit explorer across `expense_audit_log`, `settlement_audit_log`, `tab_event`: filter by source, action, user, tab, date range |
-| `/recurring` | Rule counts by status, needs-fix + overdue rules, recent occurrences, FX snapshots + freshness |
-| `/queue` | BullMQ `notifications` queue counts, failed jobs (error, attempts, payload type) with **retry**, push subscription stats (total, users, browser breakdown) |
-| `/ai` | AI voice expense usage: calls/day, outcome breakdown, tokens, latency p50/p95, top users, recent calls (from new `ai_usage_event` table) |
-| `/system` | Health of DB / queue, API uptime + versions, applied migrations, table row counts and sizes |
+| `/login` | Sign in: email, then the 6-digit code |
+| `/` Overview | What needs attention, then the main numbers against the period before, charts, newest users, money added |
+| `/growth` | Do new people get going and come back: first steps, weekly retention, how expenses are added and split |
+| `/users`, `/users/$userId` | Find someone. Their profile, money, devices and apps, activity, notes. Edit profile, open account, sign out, ban, disconnect an app |
+| `/tabs`, `/tabs/$tabId` | Find a tab. Balances, who pays whom, members, expenses, payments, history, notes |
+| `/expenses`, `/expenses/$expenseId` | Every expense, by date, currency, split, amount and origin. Shares and full history of one |
+| `/payments` | What people recorded when they settled up |
+| `/recurring` | Repeating expenses, overdue ones, exchange rates |
+| `/invites` | Friend requests, tab invites and links, and how many are accepted |
+| `/queue` Jobs | Background jobs by queue and state. Retry, run now, remove, pause |
+| `/notifications` | Which devices get push messages |
+| `/announcements` | Announce a change from the changelog with a card and, if wanted, a notification |
+| `/apps`, `/apps/$clientId` | Apps connected through MCP, who uses them. Turn one off |
+| `/webhooks` | Webhooks and their deliveries. Turn one on or off |
+| `/ai` | How well AI entry works: results, waiting time, tokens, calls |
+| `/checks` | Looks for data that can't be right, such as splits that don't add up. Changes nothing |
+| `/audit` Ledger history | Every change to an expense, payment or tab |
+| `/log` Admin log | Every change an admin made |
+| `/system` | Health of the API, database, queues and scheduled jobs. Run a scheduled job now |
 
-Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonation banner
-("You are impersonating X — Open app / Stop") when the current session is an impersonation.
+Everywhere: ⌘K searches people, tabs, expenses and apps, by name or id. `/` searches the page, `G` then a letter opens
+a page, `?` lists the shortcuts. Filters, sorting and pages live in the URL. Lists export to CSV (up to 5,000 rows).
 
-## Backend changes
+## Where things are
 
-- `packages/db`: admin plugin columns (`user.role/banned/banReason/banExpires`, `session.impersonatedBy`),
-  new `ai_usage_event` table, migration.
-- `packages/auth`: `admin()` plugin, allowlist helpers, `/admin/*` guard, admin origin in trusted origins.
-- `packages/data/src/admin.ts`: read-only admin queries.
-- `packages/rpc/src/procedures/admin.ts`: `requireAdmin` + `admin.*` router (reads, retry job, revoke API key).
-  Ban/unban/session revoke/impersonate go through Better Auth admin endpoints from the client.
-- `packages/rpc/src/procedures/ai.ts`: records an `ai_usage_event` per call.
-- `packages/shared` CORS + compose/Dockerfile for the admin app.
+- `src/routes`: one file per page. `src/components/data-table.tsx`, `filters.tsx` and `common.tsx` are what pages are made of.
+- `src/lib/labels.ts`: the words for codes from the database. A new action or status needs a line here.
+- `packages/data/src/admin/`: the queries, one file per subject. `packages/rpc/src/procedures/admin.ts`: the endpoints.
+- `packages/auth/src/admin-log.ts`: logs the calls that go to Better Auth directly (ban, open account, sign out).
 
 ## Env
 
@@ -56,6 +67,10 @@ Global: sidebar nav, ⌘K-free search box on lists, light/dark theme, impersonat
 
 ## Dev
 
+With test data and no secrets, from the repo root (sign in as `admin@example.test`, code `111111`):
+
 ```bash
-pnpm --filter=admin dev
+.claude/skills/run-local/scripts/start.sh --admin
 ```
+
+With your own env: `pnpm --filter=admin dev`. Tests: `pnpm --filter admin test`, and `pnpm test:db` for the queries.

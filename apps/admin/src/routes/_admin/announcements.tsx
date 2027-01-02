@@ -4,9 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Megaphone, Save, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { adminRpc, orpc } from "@/lib/orpc";
-import { fmtDateTime, fmtNumber } from "@/lib/format";
-import { DataTable, ErrorState, LoadingBlock, PageHeader, Section } from "@/components/common";
+import { fmtNumber } from "@/lib/format";
+import { ErrorState, LoadingBlock, PageHeader, Section, Time } from "@/components/common";
 import { ConfirmButton } from "@/components/confirm";
+import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_admin/announcements")({
@@ -32,8 +32,20 @@ const people = (n: number) => `${fmtNumber(n)} ${n === 1 ? "person" : "people"}`
 function AnnouncementsPage() {
   const query = useQuery(orpc.announcements.overview.queryOptions());
   const [chosen, setChosen] = useState<string>();
-  if (query.isError) return <ErrorState error={query.error} />;
-  if (!query.data) return <LoadingBlock rows={3} />;
+  const header = (
+    <PageHeader
+      title="Announcements"
+      description="Every change is in What’s new anyway. This adds a card on everyone’s Tabs page and, if you like, a notification."
+    />
+  );
+  if (!query.data) {
+    return (
+      <>
+        {header}
+        {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : <LoadingBlock />}
+      </>
+    );
+  }
 
   const { changes, notifyBlocked } = query.data;
   const open = changes.filter((c) => c.status !== "published");
@@ -45,11 +57,8 @@ function AnnouncementsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Announcements"
-        description="Tell everyone about a big change. Every change is in What’s new anyway; this adds a card on their Tabs page and a notification."
-      />
-      <div className="space-y-6">
+      {header}
+      <div className="space-y-4">
         <Section title="New announcement">
           {current ? (
             <div className="space-y-4">
@@ -76,7 +85,7 @@ function AnnouncementsPage() {
           )}
         </Section>
 
-        <Section title="Published" bodyClassName="p-0">
+        <Section title="Published" flush>
           <DataTable
             rows={published}
             rowKey={(a) => a.changeId}
@@ -101,8 +110,7 @@ function AnnouncementsPage() {
               {
                 key: "at",
                 header: "Published",
-                cell: (a) => fmtDateTime(a.publishedAt),
-                className: "whitespace-nowrap",
+                cell: (a) => <Time value={a.publishedAt} className="text-muted-foreground" />,
               },
             ]}
           />
@@ -174,21 +182,22 @@ function Editor({ change, notifyBlocked }: { change: Announcement; notifyBlocked
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Switch
-          id="notify"
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
           checked={notify}
           disabled={notifyBlocked !== null}
-          onCheckedChange={setWantsPush}
+          onChange={(e) => setWantsPush(e.target.checked)}
         />
-        <Label htmlFor="notify" className="leading-snug">
+        <span>
           Send a notification too
-          <span className="block font-normal text-muted-foreground">
+          <span className="block text-muted-foreground">
             {notifyBlocked ??
               `${people(change.reach)} would get it, between 10:00 and 20:00 where they are`}
           </span>
-        </Label>
-      </div>
+        </span>
+      </label>
 
       <div className="flex flex-wrap gap-2">
         <ConfirmButton
@@ -207,7 +216,7 @@ function Editor({ change, notifyBlocked }: { change: Announcement; notifyBlocked
           <Megaphone /> Publish
         </ConfirmButton>
         <Button
-          variant="outline"
+          variant="quiet"
           disabled={incomplete}
           onClick={() =>
             void run(() => adminRpc.announcements.sendTest(words), "Test sent to your devices")
@@ -231,7 +240,7 @@ function Preview({ label, children }: { label: string; children: React.ReactNode
   return (
     <div>
       <div className="mb-1.5 text-sm font-medium">{label}</div>
-      <div className="rounded-lg border border-border bg-background px-3 py-2 text-sm">{children}</div>
+      <div className="rounded-xl bg-field px-3 py-2 text-sm">{children}</div>
     </div>
   );
 }

@@ -1,15 +1,19 @@
+import { renderCodeEmail, type CodeEmailProps } from "emails";
 import { createTransport, type Transporter } from "nodemailer";
 import { SequenzyClient } from "sequenzy";
 import { log } from "otel";
-import { envValue } from "shared";
+import { envValue, getAppUrl } from "shared";
 
-export type Email = { to: string; subject: string; text: string };
+export type Email = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
 type Send = (email: Email) => Promise<void>;
 export type CodeRequest = { email: string; otp: string; type: string };
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+export const CODE_EXPIRES_IN_MINUTES = 5;
 
 function smtpTransport(host: string): Transporter {
   const port = Number(envValue("SMTP_PORT") ?? 587);
@@ -35,19 +39,21 @@ export function createEmailSender(): Send | null {
     const from = envValue("EMAIL_FROM");
     if (!from) throw new Error("EMAIL_FROM is required when SMTP_HOST is set");
     const transport = smtpTransport(host);
-    return async ({ to, subject, text }) => {
-      await transport.sendMail({ from, to, subject, text });
+    return async ({ to, subject, html, text }) => {
+      await transport.sendMail({ from, to, subject, html, text });
     };
   }
 
   const apiKey = envValue("SEQUENZY_API_KEY");
   if (apiKey) {
     const client = new SequenzyClient({ apiKey });
-    return async ({ to, subject, text }) => {
+    return async ({ to, subject, html }) => {
       await client.transactional.send({
         to,
         subject,
-        body: escapeHtml(text).replace(/\n/g, "<br>"),
+        body: html,
+        // No `trackAs`: Sequenzy would keep a snapshot of a recent send, code included.
+        trackingSettings: { openTracking: false, clickTracking: false },
         idempotencyKey: crypto.randomUUID(),
       });
     };
@@ -56,27 +62,25 @@ export function createEmailSender(): Send | null {
   return null;
 }
 
-export function codeEmail({ email, otp, type }: CodeRequest, appName: string): Email {
-  const expiry = "This code expires in 5 minutes.";
-  if (type === "sign-in") {
-    return {
-      to: email,
-      subject: `Sign in to ${appName}: ${otp}`,
-      text: `Your sign-in code for ${appName} is: ${otp}\n\n${expiry}`,
-    };
-  }
-  if (type === "email-verification") {
-    return {
-      to: email,
-      subject: `Verify your email for ${appName}: ${otp}`,
-      text: `Your verification code for ${appName} is: ${otp}\n\n${expiry}`,
-    };
-  }
-  return {
-    to: email,
-    subject: `Reset your password for ${appName}`,
-    text: `Your password reset code for ${appName} is: ${otp}\n\n${expiry}`,
-  };
+/** Better Auth's kinds of code, as Tab uses them. */
+const PURPOSES: Record<string, CodeEmailProps["purpose"]> = {
+  "sign-in": "sign-in",
+  // Only asked for to confirm the current address before changing it.
+  "email-verification": "confirm-email-change",
+  "change-email": "verify-new-email",
+};
+
+/** Null for a kind of code Tab doesn't use, such as a password reset. */
+export async function codeEmail({ email, otp, type }: CodeRequest): Promise<Email | null> {
+  const purpose = PURPOSES[type];
+  if (!purpose) return null;
+  const rendered = await renderCodeEmail({
+    logoUrl: `${getAppUrl()}/icon-192x192.png`,
+    code: otp,
+    purpose,
+    expiresInMinutes: CODE_EXPIRES_IN_MINUTES,
+  });
+  return { to: email, ...rendered };
 }
 
 function emailDomain(email: string): string {
@@ -99,7 +103,12 @@ export function createCodeSender(send: Send | null) {
   return async (request: CodeRequest): Promise<void> => {
     if (!send) return printCode(request);
     try {
-      await send(codeEmail(request, envValue("APP_NAME") ?? "Tab"));
+      const email = await codeEmail(request);
+      if (!email) {
+        log("warn", "No email for this kind of code", { authType: request.type });
+        return;
+      }
+      await send(email);
     } catch (err) {
       log("error", "Failed to send OTP email", {
         authType: request.type,
@@ -111,4 +120,9 @@ export function createCodeSender(send: Send | null) {
   };
 }
 
-export const sendSignInCode = createCodeSender(createEmailSender());
+const sender = createEmailSender();
+
+/** False when codes only go to the server's log. */
+export const sendsEmail = sender !== null;
+
+export const sendSignInCode = createCodeSender(sender);

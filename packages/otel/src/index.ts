@@ -1,3 +1,4 @@
+import { IncomingMessage } from "node:http";
 import {
   context,
   propagation,
@@ -17,6 +18,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { Resource } from "@opentelemetry/resources";
+import { safeError, safeFields, withoutQueryValues } from "./redact.js";
 import pino from "pino";
 import pinoPretty from "pino-pretty";
 
@@ -101,10 +103,22 @@ export function initTelemetry(serviceName: string): void {
             const url = req.url ?? "";
             return url.includes("/health") || url.startsWith("/socket.io");
           },
+          // Tab doesn't keep IP addresses, so traces go out without the visitor's.
+          // Undefined replaces what the instrumentation read from the request.
+          startIncomingSpanHook: () => ({
+            "http.client_ip": undefined,
+            "client.address": undefined,
+            "network.peer.address": undefined,
+          }),
+          // This one is only set when the response ends, right before this hook.
+          applyCustomAttributesOnSpan: (span, request) => {
+            if (request instanceof IncomingMessage) span.setAttribute("net.peer.ip", "");
+          },
         },
         "@opentelemetry/instrumentation-pg": {
           enabled: true,
-          enhancedDatabaseReporting: true,
+          // Would add every query's values: emails, session tokens, expense descriptions.
+          enhancedDatabaseReporting: false,
         },
       }),
     ],
@@ -177,7 +191,8 @@ export function log(
   data?: Record<string, unknown>,
 ): void {
   if (!shouldLog(level)) return;
-  const enriched = enrichWithTraceContext(data);
+  const enriched = safeFields(enrichWithTraceContext(data));
+  msg = withoutQueryValues(msg);
   pinoLogger[level](enriched, msg);
   emitOtelLog(level, msg, enriched);
 }
@@ -250,10 +265,11 @@ export async function withSpan<T>(
       span.setStatus({ code: SpanStatusCode.OK });
       return result;
     } catch (err) {
-      span.recordException(err instanceof Error ? err : new Error(String(err)));
+      const safe = safeError(err);
+      span.recordException(safe);
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: err instanceof Error ? err.message : String(err),
+        message: safe.message,
       });
       throw err;
     } finally {

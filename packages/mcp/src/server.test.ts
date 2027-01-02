@@ -16,12 +16,12 @@ const samTab = {
   createdAt: new Date(),
   isDirect: true,
   members: [
-    { userId: ME, role: "member", user: { id: ME, email: "me@x.test", name: "Alex", username: "alex" } },
-    { userId: SAM, role: "member", user: { id: SAM, email: "sam@x.test", name: "Sam Lee", username: "samlee" } },
+    { userId: ME, role: "member", user: { id: ME, name: "Alex", username: "alex" } },
+    { userId: SAM, role: "member", user: { id: SAM, name: "Sam Lee", username: "samlee" } },
   ],
   participants: [
-    { id: "p-me", kind: "member", userId: ME, displayName: "Alex", user: { id: ME, email: "me@x.test", name: "Alex", username: "alex" } },
-    { id: "p-sam", kind: "member", userId: SAM, displayName: "Sam Lee", user: { id: SAM, email: "sam@x.test", name: "Sam Lee", username: "samlee" } },
+    { id: "p-me", kind: "member", userId: ME, displayName: "Alex", user: { id: ME, name: "Alex", username: "alex" } },
+    { id: "p-sam", kind: "member", userId: SAM, displayName: "Sam Lee", user: { id: SAM, name: "Sam Lee", username: "samlee" } },
   ],
 };
 
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.mocked(tab.getDirectTabsForUser).mockResolvedValue([
     {
       id: "t-sam", currency: "INR", createdAt: new Date(), balance: -250, expenseCount: 3,
-      friend: { id: SAM, email: "sam@x.test", name: "Sam Lee", username: "samlee" },
+      friend: { id: SAM, name: "Sam Lee", username: "samlee" },
     },
   ] as never);
   vi.mocked(tab.getWithMembers).mockImplementation(async (id: string) =>

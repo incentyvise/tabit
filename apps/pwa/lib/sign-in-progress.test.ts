@@ -29,6 +29,11 @@ describe("sign-in progress", () => {
     expect(readSignIn()).toBeNull();
   });
 
+  it("remembers which code an email change waits for", () => {
+    saveSignIn({ email: "a@b.co", sentAt: Date.now(), page: "/me/email", step: "new" });
+    expect(readSignIn()?.step).toBe("new");
+  });
+
   it("can be cleared", () => {
     save();
     clearSignIn();

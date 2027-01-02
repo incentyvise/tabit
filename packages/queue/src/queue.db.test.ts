@@ -202,6 +202,37 @@ d("BullMQ on Postgres", () => {
   }, 30_000);
 });
 
+d("queue admin", () => {
+  test("says when a retry runs, counted from the failure and not from when the job was added", async () => {
+    const queue = q.getNotificationsQueue();
+    const userId = randomUUID();
+    let failedAt = 0;
+    const worker = q.createNotificationsWorker(async (job) => {
+      if (job.data.userId !== userId) return;
+      failedAt = Date.now();
+      throw new Error("boom");
+    });
+    void worker.run();
+    const added = await queue.add(
+      "deliver",
+      { userId, payload: { type: "poke" } as never },
+      // Added an hour ago.
+      { attempts: 2, backoff: { type: "fixed", delay: 600_000 }, timestamp: Date.now() - 3_600_000 },
+    );
+    try {
+      let mine: Awaited<ReturnType<typeof q.queueAdmin.jobs>>["items"][number] | undefined;
+      for (let i = 0; i < 100 && !mine; i++) {
+        await sleep(100);
+        mine = (await q.queueAdmin.jobs("notifications", "delayed", 200, 0)).items.find((j) => j.id === added.id);
+      }
+      expect(Math.abs(mine!.runsAt! - (failedAt + 600_000))).toBeLessThan(5000);
+    } finally {
+      await worker.close();
+      await queue.remove(added.id!);
+    }
+  }, 30_000);
+});
+
 d("realtime over LISTEN/NOTIFY", () => {
   test("delivers published events; oversized ones become resync", async () => {
     const received: { userId: string; type: string }[] = [];

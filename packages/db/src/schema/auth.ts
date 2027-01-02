@@ -56,6 +56,7 @@ export const session = pgTable("session", {
     .references(() => user.id, { onDelete: "cascade" }),
   token: text("token").notNull().unique(),
   expiresAt: timestamp("expiresAt").notNull(),
+  /** Better Auth needs the column. Always null: Tab doesn't keep IP addresses. */
   ipAddress: text("ipAddress"),
   userAgent: text("userAgent"),
   /** Admin user id when this session is an admin impersonation. */

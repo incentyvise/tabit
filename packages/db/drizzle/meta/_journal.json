@@ -229,8 +229,43 @@
     {
       "idx": 32,
       "version": "7",
-      "when": 1798388230299,
-      "tag": "0032_changelog_announcement",
+      "when": 1798720411791,
+      "tag": "0032_admin_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798723636805,
+      "tag": "0033_clear_session_ips",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798726379569,
+      "tag": "0034_sequenzy_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798729320619,
+      "tag": "0035_remove_emails_from_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798749702042,
+      "tag": "0036_sequenzy_sync_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798869349748,
+      "tag": "0037_changelog_announcement",
       "breakpoints": true
     }
   ]

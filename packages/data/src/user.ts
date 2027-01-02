@@ -99,14 +99,20 @@ export const user = {
 
   updateProfile: async (
     userId: string,
-    updates: { name?: string | null; defaultCurrency?: string | null; timezone?: string | null },
+    updates: {
+      name?: string | null;
+      username?: string;
+      defaultCurrency?: string | null;
+      timezone?: string | null;
+    },
   ): Promise<void> => {
     const set: Record<string, unknown> = { updatedAt: new Date() };
+    if (updates.username !== undefined) set.username = updates.username;
     if (updates.name !== undefined) set.name = updates.name;
     if (updates.defaultCurrency !== undefined) set.defaultCurrency = updates.defaultCurrency;
     if (updates.timezone !== undefined) set.timezone = updates.timezone;
     const hasUpdates =
-      "name" in updates || "defaultCurrency" in updates || "timezone" in updates;
+      "name" in updates || "username" in updates || "defaultCurrency" in updates || "timezone" in updates;
     if (!hasUpdates) return;
     await db.update(userTable).set(set).where(eq(userTable.id, userId));
   },

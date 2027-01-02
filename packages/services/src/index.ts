@@ -24,3 +24,4 @@ export {
   type WebhookEventV1,
 } from "./webhook.js";
 export { signWebhook, verifyWebhookSignature } from "./webhook-sign.js";
+export { sequenzySyncService } from "./sequenzy-sync.js";

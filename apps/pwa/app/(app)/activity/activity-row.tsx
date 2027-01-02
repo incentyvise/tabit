@@ -45,7 +45,6 @@ export function ActivityRow({
             id: item.performedByUserId,
             name: item.performedByName,
             username: item.performedByUsername,
-            email: item.performedByEmail,
           },
           userId,
         ).replace(/^You$/, "you")}`}
@@ -68,7 +67,6 @@ export function ActivityRow({
         id: item.fromUserId ?? undefined,
         name: item.fromUserName,
         username: item.fromUserUsername,
-        email: item.fromUserEmail,
       },
       userId,
     );
@@ -77,7 +75,6 @@ export function ActivityRow({
         id: item.toUserId ?? undefined,
         name: item.toUserName,
         username: item.toUserUsername,
-        email: item.toUserEmail,
       },
       userId,
     );
@@ -109,7 +106,6 @@ export function ActivityRow({
       id: item.paidById ?? undefined,
       name: item.paidByName,
       username: item.paidByUsername,
-      email: item.paidByEmail,
     },
     userId,
   );

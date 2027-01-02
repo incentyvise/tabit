@@ -8,6 +8,7 @@ import {
   Heart,
   Link2,
   LogOut,
+  Mail,
   Mic,
   Pencil,
   Plus,
@@ -66,10 +67,17 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     title: "Name and username",
-    subtitle: "Your profile and email",
+    subtitle: "Your profile",
     icon: Pencil,
-    keywords: "settings account edit profile email",
+    keywords: "settings account edit profile",
     to: "/me/profile",
+  },
+  {
+    title: "Change email",
+    subtitle: "The address you sign in with",
+    icon: Mail,
+    keywords: "settings account edit profile address sign in login",
+    to: "/me/email",
   },
   {
     title: "Currency and time zone",

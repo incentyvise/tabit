@@ -98,13 +98,31 @@ export const getSettlementAuditLog = settlement.getAuditLog;
 
 export const getActivityForUser = activity.getForUser;
 
-export { admin } from "./admin.js";
+export { admin } from "./admin/index.js";
 export type {
+  AdminActionRow,
+  AdminAiCall,
+  AdminAppListItem,
   AdminAuditRow,
-  AdminUserListItem,
-  AdminTabListItem,
+  AdminBalance,
   AdminExpenseListItem,
-} from "./admin.js";
+  AdminInviteRow,
+  AdminRecurringRule,
+  AdminSearchHit,
+  AdminSettlementListItem,
+  AdminTabListItem,
+  AdminUserListItem,
+  AdminWebhookListItem,
+  AiOutcome,
+  CheckFinding,
+  CheckResult,
+  Paged,
+  PeriodValue,
+  SortDir,
+  UserFilter,
+  VolumeRow,
+  WebhookState,
+} from "./admin/index.js";
 
 export { oauthApp } from "./oauth-app.js";
 export type { ConnectedApp, OAuthClientInfo } from "./oauth-app.js";
@@ -164,3 +182,6 @@ export type { LedgerItem, PersonRef } from "./ledger-calc.js";
 export { getSafeHeadSeq, changeFeedSafetySeconds } from "./change-log.js";
 export { toApiChanges, tabVersion } from "./api-changes.js";
 export type { ApiChange } from "./api-changes.js";
+
+export { sequenzySync } from "./sequenzy-sync.js";
+export type { SyncUserRow, SyncEventRow, SyncCutoff } from "./sequenzy-sync.js";

@@ -29,6 +29,7 @@ import { Route as AuthenticatedMeVoiceRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedMeRegionRouteImport } from './routes/_authenticated/me/region'
 import { Route as AuthenticatedMeProfileRouteImport } from './routes/_authenticated/me/profile'
 import { Route as AuthenticatedMeNotificationsRouteImport } from './routes/_authenticated/me/notifications'
+import { Route as AuthenticatedMeEmailRouteImport } from './routes/_authenticated/me/email'
 import { Route as AuthenticatedMeAppsRouteImport } from './routes/_authenticated/me/apps'
 import { Route as AuthenticatedFriendsAddFriendRouteImport } from './routes/_authenticated/friends/addFriend'
 import { Route as AuthenticatedFriendsAddByQrRouteImport } from './routes/_authenticated/friends/add-by-qr'
@@ -150,6 +151,11 @@ const AuthenticatedMeNotificationsRoute =
     path: '/me/notifications',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMeEmailRoute = AuthenticatedMeEmailRouteImport.update({
+  id: '/me/email',
+  path: '/me/email',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedMeAppsRoute = AuthenticatedMeAppsRouteImport.update({
   id: '/me/apps',
   path: '/me/apps',
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/email': typeof AuthenticatedMeEmailRoute
   '/me/notifications': typeof AuthenticatedMeNotificationsRoute
   '/me/profile': typeof AuthenticatedMeProfileRoute
   '/me/region': typeof AuthenticatedMeRegionRoute
@@ -319,6 +326,7 @@ export interface FileRoutesByTo {
   '/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/me/apps': typeof AuthenticatedMeAppsRoute
+  '/me/email': typeof AuthenticatedMeEmailRoute
   '/me/notifications': typeof AuthenticatedMeNotificationsRoute
   '/me/profile': typeof AuthenticatedMeProfileRoute
   '/me/region': typeof AuthenticatedMeRegionRoute
@@ -361,6 +369,7 @@ export interface FileRoutesById {
   '/_authenticated/friends/add-by-qr': typeof AuthenticatedFriendsAddByQrRoute
   '/_authenticated/friends/addFriend': typeof AuthenticatedFriendsAddFriendRoute
   '/_authenticated/me/apps': typeof AuthenticatedMeAppsRoute
+  '/_authenticated/me/email': typeof AuthenticatedMeEmailRoute
   '/_authenticated/me/notifications': typeof AuthenticatedMeNotificationsRoute
   '/_authenticated/me/profile': typeof AuthenticatedMeProfileRoute
   '/_authenticated/me/region': typeof AuthenticatedMeRegionRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/friends/add-by-qr'
     | '/friends/addFriend'
     | '/me/apps'
+    | '/me/email'
     | '/me/notifications'
     | '/me/profile'
     | '/me/region'
@@ -443,6 +453,7 @@ export interface FileRouteTypes {
     | '/friends/add-by-qr'
     | '/friends/addFriend'
     | '/me/apps'
+    | '/me/email'
     | '/me/notifications'
     | '/me/profile'
     | '/me/region'
@@ -484,6 +495,7 @@ export interface FileRouteTypes {
     | '/_authenticated/friends/add-by-qr'
     | '/_authenticated/friends/addFriend'
     | '/_authenticated/me/apps'
+    | '/_authenticated/me/email'
     | '/_authenticated/me/notifications'
     | '/_authenticated/me/profile'
     | '/_authenticated/me/region'
@@ -661,6 +673,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMeNotificationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/me/email': {
+      id: '/_authenticated/me/email'
+      path: '/me/email'
+      fullPath: '/me/email'
+      preLoaderRoute: typeof AuthenticatedMeEmailRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/me/apps': {
       id: '/_authenticated/me/apps'
       path: '/me/apps'
@@ -807,6 +826,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFriendsAddByQrRoute: typeof AuthenticatedFriendsAddByQrRoute
   AuthenticatedFriendsAddFriendRoute: typeof AuthenticatedFriendsAddFriendRoute
   AuthenticatedMeAppsRoute: typeof AuthenticatedMeAppsRoute
+  AuthenticatedMeEmailRoute: typeof AuthenticatedMeEmailRoute
   AuthenticatedMeNotificationsRoute: typeof AuthenticatedMeNotificationsRoute
   AuthenticatedMeProfileRoute: typeof AuthenticatedMeProfileRoute
   AuthenticatedMeRegionRoute: typeof AuthenticatedMeRegionRoute
@@ -842,6 +862,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFriendsAddByQrRoute: AuthenticatedFriendsAddByQrRoute,
   AuthenticatedFriendsAddFriendRoute: AuthenticatedFriendsAddFriendRoute,
   AuthenticatedMeAppsRoute: AuthenticatedMeAppsRoute,
+  AuthenticatedMeEmailRoute: AuthenticatedMeEmailRoute,
   AuthenticatedMeNotificationsRoute: AuthenticatedMeNotificationsRoute,
   AuthenticatedMeProfileRoute: AuthenticatedMeProfileRoute,
   AuthenticatedMeRegionRoute: AuthenticatedMeRegionRoute,

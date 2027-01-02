@@ -328,9 +328,9 @@ function expenseBreakdownDetailed(e: LedgerExpense, ctx: LedgerContext) {
   };
 }
 
-/** What a 1:1 tab is called for the caller: the friend's name, else `@username`, else their email. */
-function directTabName(friend: { name: string | null; username: string | null; email: string }): string {
-  return friend.name?.trim() || (friend.username ? `@${friend.username}` : friend.email);
+/** What a 1:1 tab is called for the caller: the friend's name, else `@username`. */
+function directTabName(friend: { name: string | null; username: string | null }): string {
+  return friend.name?.trim() || (friend.username ? `@${friend.username}` : "Friend");
 }
 
 export const ledgerSync = {
@@ -686,7 +686,7 @@ export const ledgerSync = {
       db.select({ count: sql<number>`count(*)::int` }).from(tabMember).where(eq(tabMember.tabId, t.id)),
       t.isDirect
         ? db
-            .select({ name: user.name, username: user.username, email: user.email })
+            .select({ name: user.name, username: user.username })
             .from(tabMember)
             .innerJoin(user, eq(tabMember.userId, user.id))
             .where(and(eq(tabMember.tabId, t.id), ne(tabMember.userId, input.userId)))

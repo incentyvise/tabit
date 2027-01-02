@@ -28,6 +28,7 @@
     "models": "workspace:*",
     "otel": "workspace:*",
     "queue": "workspace:*",
+    "sequenzy": "^2.1.23",
     "shared": "workspace:*"
   },
   "devDependencies": {

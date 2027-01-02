@@ -1,3 +1,4 @@
+import { trackEvent, type EventProperties } from "@/lib/analytics";
 import { hasUnsavedWork, trackUserInput } from "@/lib/update-guard";
 
 /**
@@ -61,6 +62,8 @@ let askedAt = -Infinity;
 let outdated = false;
 /** The page is broken without the new build, so don't wait for a good moment. */
 let recovering = false;
+/** When this page last went to the background. */
+let hiddenAt = -Infinity;
 
 function reloadOnce() {
   if (reloading) return;
@@ -192,14 +195,78 @@ async function startupSettled(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 }
 
+/** One failure a day per device: a failing download is retried every minute or so. */
+const FAILURE_REPORT_MS = 24 * 60 * 60_000;
+
+/**
+ * Sends an event unless this device already sent it after `since`. All open windows
+ * see the same download, so they take turns to look.
+ */
+function reportOnce(name: string, since: () => number, properties: EventProperties) {
+  const key = `tab:reported:${name}`;
+  const send = () => {
+    try {
+      if (Number(localStorage.getItem(key) ?? 0) >= since()) return;
+      localStorage.setItem(key, String(Date.now()));
+    } catch {
+      // Storage unavailable: a repeated event is better than none.
+    }
+    trackEvent(name, properties);
+  };
+  if (navigator.locks) void navigator.locks.request(key, send);
+  else send();
+}
+
+/** Losing the connection is what fails most downloads, and events with them. */
+function whenOnline(run: () => void) {
+  if (navigator.onLine) run();
+  else window.addEventListener("online", run, { once: true });
+}
+
+/**
+ * Tells analytics that an update has downloaded or failed, and how long that took
+ * if this page saw all of it: a page in the background is frozen, and the download
+ * with it.
+ */
+function reportDownload(sw: ServiceWorker, sawStart: boolean) {
+  const startedAt = Date.now();
+  const timed = sawStart && document.visibilityState === "visible";
+  sw.addEventListener(
+    "statechange",
+    () => {
+      const seconds = Math.round((Date.now() - startedAt) / 1000);
+      const properties: EventProperties =
+        timed && hiddenAt < startedAt ? { seconds } : {};
+      const installed = sw.state === "installed";
+      whenOnline(() => {
+        if (installed) reportOnce("app_update_downloaded", () => startedAt, properties);
+        else {
+          const recently = () => Date.now() - FAILURE_REPORT_MS;
+          reportOnce("app_update_failed", recently, properties);
+        }
+      });
+    },
+    { once: true },
+  );
+}
+
 /** Try to apply each build as soon as it has downloaded. */
 function watchForNewBuilds(reg: ServiceWorkerRegistration) {
-  reg.addEventListener("updatefound", () => {
+  let watched: ServiceWorker | undefined;
+  const watch = (sawStart: boolean) => {
     const sw = reg.installing;
-    sw?.addEventListener("statechange", () => {
+    if (!sw || sw === watched) return;
+    watched = sw;
+    // Without an active worker this is the first install, not an update.
+    if (reg.active) reportDownload(sw, sawStart);
+    sw.addEventListener("statechange", () => {
       if (sw.state === "installed") applyUpdateIfUnnoticeable();
     });
-  });
+  };
+  reg.addEventListener("updatefound", () => watch(true));
+  // The browser checks for updates by itself when a page loads, and a reload
+  // doesn't stop a download: one may be running already.
+  watch(false);
 }
 
 export function initServiceWorker(options: {
@@ -243,8 +310,16 @@ export function initServiceWorker(options: {
     else applyUpdateIfUnnoticeable();
   });
 
-  navigator.serviceWorker
-    .register(SW_URL, { scope: "/", type: SW_TYPE, updateViaCache: "none" })
+  // A first visit loads its screen before the download of the whole app starts.
+  const ready = hadWorker ? Promise.resolve() : startupSettled();
+  ready
+    .then(() =>
+      navigator.serviceWorker.register(SW_URL, {
+        scope: "/",
+        type: SW_TYPE,
+        updateViaCache: "none",
+      }),
+    )
     .then(async (reg) => {
       registration = reg;
       // A hard refresh has no controller, but isn't a first install.
@@ -267,8 +342,12 @@ export function initServiceWorker(options: {
     check();
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") onShown();
-    else applyUpdateIfUnnoticeable();
+    if (document.visibilityState === "visible") {
+      onShown();
+      return;
+    }
+    hiddenAt = Date.now();
+    applyUpdateIfUnnoticeable();
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) onShown();

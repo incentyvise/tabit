@@ -1,145 +1,182 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { orpc } from "@/lib/orpc";
-import { fmtAgo, fmtDate, fmtMoney, fmtNumber } from "@/lib/format";
-import {
-  DataTable,
-  ErrorState,
-  PageHeader,
-  Pagination,
-  Pill,
-  SearchInput,
-  Section,
-  Segmented,
-} from "@/components/common";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { adminRpc, orpc } from "@/lib/orpc";
+import { fmtMoney, fmtNumber, plural, tabTitle } from "@/lib/format";
+import { listSearch, oneOf, pageInput, patchSearch, text, validate } from "@/lib/list-search";
+import { PageHeader, Pill, Section, Time } from "@/components/common";
+import { ExportButton, ListTable } from "@/components/data-table";
+import { Filters, SearchBox, SelectFilter } from "@/components/filters";
+import { useCurrencyOptions } from "@/components/currencies";
 
-const searchSchema = z.object({
-  q: z.string().optional().catch(undefined),
-  type: z.enum(["all", "group", "direct"]).optional().catch(undefined),
-  sort: z.enum(["createdAt", "lastActivityAt", "expenseCount", "volume"]).optional().catch(undefined),
-  offset: z.number().int().min(0).optional().catch(undefined),
+const schema = z.object({
+  ...listSearch,
+  type: oneOf(["group", "direct"]),
+  status: oneOf(["active30d", "quiet90d", "empty", "archived"]),
+  currency: text,
+  sort: oneOf(["createdAt", "lastActivityAt", "expenseCount", "volume", "memberCount", "name"]),
 });
+type Search = z.output<typeof schema>;
 
 export const Route = createFileRoute("/_admin/tabs/")({
-  validateSearch: searchSchema,
+  validateSearch: validate(schema),
   component: TabsPage,
 });
 
-const LIMIT = 50;
-
 function TabsPage() {
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const type = search.type ?? "all";
-  const sort = search.sort ?? "createdAt";
-  const offset = search.offset ?? 0;
-
+  const navigate = Route.useNavigate();
+  const set = (patch: Partial<Search>) => void navigate({ search: (prev) => patchSearch(prev, patch), replace: true });
+  const currencies = useCurrencyOptions();
+  const { q, type, status, currency, sort, dir } = search;
+  const filters = { search: q, type, status, currency, sort, dir };
   const query = useQuery({
-    ...orpc.tabs.list.queryOptions({
-      input: { search: search.q || undefined, type, sort, limit: LIMIT, offset },
-    }),
+    ...orpc.tabs.list.queryOptions({ input: { ...filters, ...pageInput(search) } }),
     placeholderData: keepPreviousData,
   });
-
-  const setSearch = (patch: Partial<z.infer<typeof searchSchema>>) =>
-    void navigate({ search: (prev) => ({ ...prev, offset: undefined, ...patch }) });
+  const filtered = !!(q || type || status || currency);
 
   return (
     <>
       <PageHeader
         title="Tabs"
-        description={query.data ? `${fmtNumber(query.data.total)} matching` : "Groups and direct tabs"}
-      />
-      {query.isError && <ErrorState error={query.error} />}
-      <Section
-        bodyClassName="p-0"
-        title={
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={search.q ?? ""}
-              onChange={(q) => setSearch({ q: q || undefined })}
-              placeholder="Tab name, member, or id"
-            />
-            <Segmented
-              value={type}
-              onChange={(v) => setSearch({ type: v === "all" ? undefined : v })}
-              options={[
-                { value: "all", label: "All" },
-                { value: "group", label: "Groups" },
-                { value: "direct", label: "Direct" },
-              ]}
-            />
-          </div>
-        }
+        description={query.data && `${fmtNumber(query.data.total)} ${filtered ? "match" : "in all"}`}
         actions={
-          <Select value={sort} onValueChange={(v) => setSearch({ sort: v as typeof sort })}>
-            <SelectTrigger className="h-8 w-40 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="createdAt">Newest</SelectItem>
-              <SelectItem value="lastActivityAt">Recent activity</SelectItem>
-              <SelectItem value="expenseCount">Most expenses</SelectItem>
-              <SelectItem value="volume">Largest volume</SelectItem>
-            </SelectContent>
-          </Select>
+          <ExportButton
+            name="tabs"
+            total={query.data?.total}
+            fetchPage={(page) => adminRpc.tabs.list({ ...filters, ...page })}
+            columns={[
+              ["Id", (t) => t.id],
+              ["Name", (t) => tabTitle(t)],
+              ["Type", (t) => (t.isDirect ? "Friends" : "Group")],
+              ["Currency", (t) => t.currency],
+              ["Members", (t) => t.memberCount],
+              ["Placeholders", (t) => t.placeholderCount],
+              ["Expenses", (t) => t.expenseCount],
+              ["Total spent", (t) => t.volume],
+              ["Still owed", (t) => t.outstanding],
+              ["Last activity", (t) => t.lastActivityAt],
+              ["Created", (t) => t.createdAt],
+            ]}
+          />
+        }
+      />
+      <Filters
+        onReset={
+          filtered
+            ? () => set({ q: undefined, type: undefined, status: undefined, currency: undefined })
+            : undefined
         }
       >
-        <DataTable
-          loading={query.isPending}
-          rows={query.data?.items}
+        <SearchBox value={q} onChange={(v) => set({ q: v })} placeholder="Tab name, member or id" />
+        <SelectFilter
+          label="Type"
+          any="Groups and friends"
+          value={type}
+          options={[
+            { value: "group", label: "Groups" },
+            { value: "direct", label: "Friends" },
+          ]}
+          onChange={(v) => set({ type: v })}
+        />
+        <SelectFilter
+          label="Activity"
+          any="Any activity"
+          value={status}
+          options={[
+            { value: "active30d", label: "Active in 30 days" },
+            { value: "quiet90d", label: "Quiet for 90 days" },
+            { value: "empty", label: "No expenses" },
+            { value: "archived", label: "Archived" },
+          ]}
+          onChange={(v) => set({ status: v })}
+        />
+        <SelectFilter
+          label="Currency"
+          any="All currencies"
+          value={currency}
+          options={currencies}
+          onChange={(v) => set({ currency: v })}
+        />
+      </Filters>
+      <Section flush>
+        <ListTable
+          query={query}
+          state={search}
+          defaultSort="createdAt"
+          onChange={(patch) => set(patch as Partial<Search>)}
           rowKey={(t) => t.id}
-          onRowClick={(t) => void navigate({ to: "/tabs/$tabId", params: { tabId: t.id } })}
+          empty="No tabs match."
           columns={[
             {
               key: "tab",
               header: "Tab",
+              sort: "name",
               cell: (t) => (
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-medium">
-                    {t.isDirect ? "Direct tab" : t.name}
-                    {t.isDirect && <Pill>Direct</Pill>}
-                  </div>
-                  <div className="max-w-md truncate text-xs text-muted-foreground">{t.memberNames ?? "No members"}</div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/tabs/$tabId"
+                    params={{ tabId: t.id }}
+                    className="row-link block max-w-64 truncate font-medium"
+                  >
+                    {tabTitle(t)}
+                  </Link>
+                  {t.isDirect && <Pill>Friends</Pill>}
+                  {t.archivedAt && <Pill>Archived</Pill>}
                 </div>
               ),
             },
             {
-              key: "members",
-              header: "Members",
-              className: "text-right tabular-nums",
+              key: "people",
+              header: "People",
+              sort: "memberCount",
+              align: "right",
               cell: (t) => (
-                <>
+                <span title={t.placeholderCount ? plural(t.placeholderCount, "placeholder") : undefined}>
                   {t.memberCount}
-                  {t.placeholderCount > 0 && (
-                    <span className="text-xs text-muted-foreground"> +{t.placeholderCount}</span>
-                  )}
-                </>
+                  {t.placeholderCount > 0 && <span className="text-muted-foreground"> +{t.placeholderCount}</span>}
+                </span>
               ),
             },
-            { key: "expenses", header: "Expenses", cell: (t) => t.expenseCount, className: "text-right tabular-nums" },
+            {
+              key: "expenses",
+              header: "Expenses",
+              sort: "expenseCount",
+              align: "right",
+              cell: (t) => fmtNumber(t.expenseCount),
+            },
             {
               key: "volume",
-              header: "Volume",
-              cell: (t) => fmtMoney(t.volume, t.currency),
-              className: "text-right tabular-nums whitespace-nowrap",
+              header: "Total spent",
+              sort: "volume",
+              align: "right",
+              cell: (t) => <span className="whitespace-nowrap">{fmtMoney(t.volume, t.currency)}</span>,
+            },
+            {
+              key: "owed",
+              header: "Still owed",
+              align: "right",
+              cell: (t) =>
+                t.outstanding > 0 ? (
+                  <span className="whitespace-nowrap">{fmtMoney(t.outstanding, t.currency)}</span>
+                ) : (
+                  <span className="text-muted-foreground">Settled</span>
+                ),
             },
             {
               key: "activity",
               header: "Last activity",
-              cell: (t) => <span className="text-muted-foreground">{fmtAgo(t.lastActivityAt)}</span>,
-              className: "whitespace-nowrap",
+              sort: "lastActivityAt",
+              cell: (t) => <Time value={t.lastActivityAt} />,
             },
-            { key: "created", header: "Created", cell: (t) => fmtDate(t.createdAt), className: "whitespace-nowrap" },
+            {
+              key: "created",
+              header: "Created",
+              sort: "createdAt",
+              cell: (t) => <Time value={t.createdAt} exact="date" className="text-muted-foreground" />,
+            },
           ]}
-        />
-        <Pagination
-          offset={offset}
-          limit={LIMIT}
-          total={query.data?.total}
-          onChange={(o) => void navigate({ search: (prev) => ({ ...prev, offset: o || undefined }) })}
         />
       </Section>
     </>

@@ -98,4 +98,20 @@ describe("warmLatestRatesForBases", () => {
 
     expect(fxRate.upsertSnapshot).toHaveBeenCalled();
   });
+
+  it("tries every base, then says which failed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string | URL) => {
+        if (String(url).includes("EUR")) throw new Error("offline");
+        return {
+          ok: true,
+          json: () => Promise.resolve([{ date: "2024-06-03", base: "USD", quote: "EUR", rate: 0.92 }]),
+        };
+      }),
+    );
+
+    await expect(warmLatestRatesForBases(["EUR", "USD"])).rejects.toThrow(/EUR \(.*offline/);
+    expect(fxRate.upsertSnapshot).toHaveBeenCalledWith(expect.objectContaining({ base: "USD" }));
+  });
 });

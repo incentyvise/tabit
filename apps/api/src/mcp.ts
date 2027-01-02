@@ -189,12 +189,14 @@ export function mountMcp(app: Hono): void {
 
     // Disconnecting an app in Tab deletes its consent; reject its still-valid
     // JWTs right away instead of waiting for them to expire.
-    const [hasConsent, account, user] = await Promise.all([
+    // The same goes for an app an admin turned off.
+    const [hasConsent, account, client, user] = await Promise.all([
       oauthApp.hasConsent(userId, clientId),
       userData.getAccessStatus(userId),
+      oauthApp.getClient(clientId),
       userData.getById(userId),
     ]);
-    if (!hasConsent || account === "missing") {
+    if (!hasConsent || account === "missing" || !client || client.disabled) {
       return jsonRpcError(401, "This app was disconnected from Tab. Reconnect to continue.", {
         "WWW-Authenticate": `Bearer error="invalid_token", error_description="access revoked", resource_metadata="${metadataUrl}"`,
       });

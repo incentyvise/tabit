@@ -11,8 +11,8 @@ const tabWithMembers = {
   archivedAt: null,
   createdAt: new Date(),
   members: [
-    { userId: "user1", role: "member", user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" } },
-    { userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } },
+    { userId: "user1", role: "member", user: { id: "user1", name: "User 1", username: "user1" } },
+    { userId: "user2", role: "member", user: { id: "user2", name: "User 2", username: "user2" } },
   ],
   participants: [
     {
@@ -20,14 +20,14 @@ const tabWithMembers = {
       kind: "member",
       userId: "user1",
       displayName: "User 1",
-      user: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
+      user: { id: "user1", name: "User 1", username: "user1" },
     },
     {
       id: "pid-user2",
       kind: "member",
       userId: "user2",
       displayName: "User 2",
-      user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+      user: { id: "user2", name: "User 2", username: "user2" },
     },
   ],
 };
@@ -53,14 +53,14 @@ describe("settlementService", () => {
     test("returns error if user is not a member", async () => {
       vi.mocked(tab.getWithMembers).mockResolvedValue({
         ...tabWithMembers,
-        members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
+        members: [{ userId: "user2", role: "member", user: { id: "user2", name: "User 2", username: "user2" } }],
         participants: [
           {
             id: "pid-user2",
             kind: "member",
             userId: "user2",
             displayName: "User 2",
-            user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+            user: { id: "user2", name: "User 2", username: "user2" },
           },
         ],
       });
@@ -91,14 +91,14 @@ describe("settlementService", () => {
     test("returns error if user is not a member", async () => {
       vi.mocked(tab.getWithMembers).mockResolvedValue({
         ...tabWithMembers,
-        members: [{ userId: "user2", role: "member", user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" } }],
+        members: [{ userId: "user2", role: "member", user: { id: "user2", name: "User 2", username: "user2" } }],
         participants: [
           {
             id: "pid-user2",
             kind: "member",
             userId: "user2",
             displayName: "User 2",
-            user: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+            user: { id: "user2", name: "User 2", username: "user2" },
           },
         ],
       });
@@ -225,8 +225,8 @@ describe("settlementService", () => {
         originalAmount: null,
         settlementDate: new Date("2024-06-01"),
         createdAt: new Date(),
-        fromUser: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
-        toUser: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+        fromUser: { id: "user1", name: "User 1", username: "user1" },
+        toUser: { id: "user2", name: "User 2", username: "user2" },
       });
       vi.mocked(tab.isMember).mockResolvedValue(false);
 
@@ -258,8 +258,8 @@ describe("settlementService", () => {
         originalAmount: null,
         settlementDate: new Date("2024-06-01"),
         createdAt: new Date(),
-        fromUser: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
-        toUser: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+        fromUser: { id: "user1", name: "User 1", username: "user1" },
+        toUser: { id: "user2", name: "User 2", username: "user2" },
       });
       vi.mocked(tab.isMember).mockResolvedValue(true);
 
@@ -299,8 +299,8 @@ describe("settlementService", () => {
         originalAmount: null,
         settlementDate: new Date("2024-06-01"),
         createdAt: new Date(),
-        fromUser: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
-        toUser: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+        fromUser: { id: "user1", name: "User 1", username: "user1" },
+        toUser: { id: "user2", name: "User 2", username: "user2" },
       });
       vi.mocked(tab.isMember).mockImplementation(async (_tab, id) => id === "user1");
 
@@ -360,8 +360,8 @@ describe("settlementService", () => {
         originalAmount: null,
         settlementDate: new Date("2024-06-01"),
         createdAt: new Date(),
-        fromUser: { id: "user1", email: "u1@test.com", name: "User 1", username: "user1" },
-        toUser: { id: "user2", email: "u2@test.com", name: "User 2", username: "user2" },
+        fromUser: { id: "user1", name: "User 1", username: "user1" },
+        toUser: { id: "user2", name: "User 2", username: "user2" },
       });
       vi.mocked(tab.isMember).mockResolvedValue(false);
 

@@ -20,7 +20,6 @@ const payerParticipant = alias(tabParticipant, "payer_participant");
 /** Other member in a 1:1 direct tab (for "You split with …" copy). */
 export type ActivityDirectOtherUser = {
   id: string;
-  email: string;
   name: string | null;
   username: string | null;
 };
@@ -36,7 +35,6 @@ export type ActivityItem =
       directOtherUser: ActivityDirectOtherUser | null;
       paidById: string | null;
       paidByParticipantId: string | null;
-      paidByEmail: string;
       paidByName: string | null;
       paidByUsername: string | null;
       amount: number;
@@ -61,11 +59,9 @@ export type ActivityItem =
       tabIsDirect: boolean;
       directOtherUser: ActivityDirectOtherUser | null;
       fromUserId: string | null;
-      fromUserEmail: string;
       fromUserName: string | null;
       fromUserUsername: string | null;
       toUserId: string | null;
-      toUserEmail: string;
       toUserName: string | null;
       toUserUsername: string | null;
       amount: number;
@@ -84,7 +80,6 @@ export type ActivityItem =
       tabIsDirect: boolean;
       directOtherUser: ActivityDirectOtherUser | null;
       performedByUserId: string;
-      performedByEmail: string;
       performedByName: string | null;
       performedByUsername: string | null;
       placeholderDisplayName: string;
@@ -146,7 +141,6 @@ export const activity = {
         .select({
           tabId: tabMember.tabId,
           id: user.id,
-          email: user.email,
           name: user.name,
           username: user.username,
         })
@@ -158,7 +152,6 @@ export const activity = {
       for (const row of others) {
         directOtherByTabId.set(row.tabId, {
           id: row.id,
-          email: row.email,
           name: row.name,
           username: row.username,
         });
@@ -277,9 +270,6 @@ export const activity = {
               expenseDate: expense.expenseDate,
               createdAt: expense.createdAt,
               deletedAt: expense.deletedAt,
-              paidByEmail: sql<string>`coalesce(${user.email}, ${payerParticipant.displayName}, '')`.as(
-                "paidByEmail",
-              ),
               paidByName: sql<string | null>`coalesce(${user.name}, ${payerParticipant.displayName})`.as(
                 "paidByName",
               ),
@@ -313,7 +303,6 @@ export const activity = {
               payload: tabEvent.payload,
               createdAt: tabEvent.createdAt,
               performedByUserId: tabEvent.performedByUserId,
-              performedByEmail: user.email,
               performedByName: user.name,
               performedByUsername: user.username,
             })
@@ -366,7 +355,6 @@ export const activity = {
         ? await db
             .select({
               id: user.id,
-              email: user.email,
               name: user.name,
               username: user.username,
             })
@@ -408,7 +396,6 @@ export const activity = {
             : null,
           paidById: e.paidById,
           paidByParticipantId: e.paidByParticipantId ?? null,
-          paidByEmail: e.paidByEmail,
           paidByName: e.paidByName,
           paidByUsername: e.paidByUsername,
           amount: Number(e.amount),
@@ -445,11 +432,9 @@ export const activity = {
             ? directOtherByTabId.get(s.tabId) ?? null
             : null,
           fromUserId: s.fromUserId,
-          fromUserEmail: fromU?.email ?? "",
           fromUserName: fromU?.name ?? fromP?.displayName ?? null,
           fromUserUsername: fromU?.username ?? null,
           toUserId: s.toUserId,
-          toUserEmail: toU?.email ?? "",
           toUserName: toU?.name ?? toP?.displayName ?? null,
           toUserUsername: toU?.username ?? null,
           amount: Number(s.amount),
@@ -480,7 +465,6 @@ export const activity = {
             ? directOtherByTabId.get(m.tabId) ?? null
             : null,
           performedByUserId: m.performedByUserId,
-          performedByEmail: m.performedByEmail,
           performedByName: m.performedByName,
           performedByUsername: m.performedByUsername,
           placeholderDisplayName: p.placeholderDisplayName ?? "Placeholder",

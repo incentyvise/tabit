@@ -13,23 +13,29 @@ export type RealtimeMessage = { userId: string; payload: NotificationPayload | R
 /**
  * Not notifications: `resync` tells the client to refetch everything it shows;
  * `push_resubscription_required` asks the devices whose push endpoints were
- * rejected to subscribe again.
+ * rejected to subscribe again; `picture_changed` says someone the client may be
+ * showing has a new profile picture, or none any more.
  */
 export type RealtimeControl =
   | { type: "resync" }
-  | { type: "push_resubscription_required"; endpoints: string[] };
+  | { type: "push_resubscription_required"; endpoints: string[] }
+  | { type: "picture_changed"; userId: string };
 
 /**
- * Sends `payload` to every open realtime stream of `userId`, on every api
+ * Sends `payload` to every open realtime stream of one or more users, on every api
  * instance. Fire and forget: realtime is best effort (clients refetch on
  * reconnect), so a failure here must not fail the job that sent it.
  */
-export async function publishRealtime(userId: string, payload: NotificationPayload | RealtimeControl): Promise<void> {
-  let body = JSON.stringify({ u: userId, p: payload });
-  if (Buffer.byteLength(body) > MAX_PAYLOAD_BYTES) {
-    body = JSON.stringify({ u: userId, p: { type: "resync" } satisfies RealtimeControl });
-  }
-  await getKvPool().query("SELECT pg_notify($1, $2)", [REALTIME_CHANNEL, body]);
+export async function publishRealtime(
+  userIds: string | string[],
+  payload: NotificationPayload | RealtimeControl,
+): Promise<void> {
+  const bodies = [userIds].flat().map((userId) => {
+    const body = JSON.stringify({ u: userId, p: payload });
+    if (Buffer.byteLength(body) <= MAX_PAYLOAD_BYTES) return body;
+    return JSON.stringify({ u: userId, p: { type: "resync" } satisfies RealtimeControl });
+  });
+  await getKvPool().query("SELECT pg_notify($1, body) FROM unnest($2::text[]) AS body", [REALTIME_CHANNEL, bodies]);
 }
 
 export type RealtimeListener = {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { onAppUpdated } from "./updated-notice";
+import { onAppUpdated, readBuild } from "./updated-notice";
 
 let visibility: "visible" | "hidden";
 let notify: ReturnType<typeof vi.fn<() => void>>;
@@ -46,4 +46,15 @@ test("an update in the background is announced when the app is back on screen", 
   document.dispatchEvent(new Event("visibilitychange"));
   document.dispatchEvent(new Event("visibilitychange"));
   expect(notify).toHaveBeenCalledTimes(1);
+});
+
+test("a change to a lazy file is a new build, though the entry file is the same", () => {
+  const page = (chunk: string) => {
+    document.head.innerHTML = `
+      <script type="importmap">{"imports":{"/assets/a.js":"/assets/${chunk}.js"}}</script>
+      <script type="module" src="/assets/index.js"></script>`;
+    return readBuild();
+  };
+  expect(page("a-1")).toBe(page("a-1"));
+  expect(page("a-1")).not.toBe(page("a-2"));
 });

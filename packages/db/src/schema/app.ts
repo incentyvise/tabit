@@ -616,3 +616,52 @@ export const changelogAnnouncement = pgTable("changelog_announcement", {
   /** How many people a notification was queued for. Null when it's only the card. */
   recipients: integer("recipients"),
 });
+
+/**
+ * What the optional Sequenzy sync last sent about each person, so a run sends
+ * only changes. Empty on servers that don't use the sync.
+ */
+export const sequenzySync = pgTable("sequenzy_sync", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Hash of the profile Sequenzy has. */
+  profileHash: text("profileHash").notNull(),
+  /** The address Sequenzy has, to notice when someone changes theirs. */
+  email: text("email"),
+  /** Events up to here were sent. Null until the first batch goes through. */
+  eventsThrough: timestamp("eventsThrough"),
+  /** Set when the contact was deleted in Sequenzy. It is never created again. */
+  removedAt: timestamp("removedAt"),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+/**
+ * What admins did in the admin console, and their notes. No foreign keys: the
+ * record outlives the admin and whatever it was about.
+ */
+export const adminAction = pgTable(
+  "admin_action",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId()),
+    adminUserId: text("adminUserId").notNull(),
+    adminEmail: text("adminEmail").notNull(),
+    /** ban | unban | impersonate | note | retry_job | ... */
+    action: text("action").notNull(),
+    /** user | tab | expense | app | webhook | job | queue | ... */
+    targetType: text("targetType"),
+    targetId: text("targetId"),
+    /** Name or email of the target at the time. */
+    targetLabel: text("targetLabel"),
+    details: jsonb("details").$type<Record<string, unknown>>(),
+    createdAt: timestamp("createdAt")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("admin_action_createdAt_idx").on(t.createdAt),
+    index("admin_action_target_idx").on(t.targetType, t.targetId, t.createdAt),
+  ],
+);
