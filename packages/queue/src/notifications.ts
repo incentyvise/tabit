@@ -52,6 +52,25 @@ export async function enqueueNotification(
   });
 }
 
+/**
+ * Queues many notifications at once, each after its own delay. While a job with
+ * the same id is known, adding it again does nothing.
+ */
+export async function enqueueNotifications(
+  jobs: Array<{ jobId: string; userId: string; payload: NotificationPayload; delay: number }>,
+): Promise<void> {
+  const CHUNK = 500;
+  for (let i = 0; i < jobs.length; i += CHUNK) {
+    await getNotificationsQueue().addBulk(
+      jobs.slice(i, i + CHUNK).map(({ jobId, userId, payload, delay }) => ({
+        name: "deliver",
+        data: { userId, payload },
+        opts: { jobId, delay },
+      })),
+    );
+  }
+}
+
 export type NotificationDeliverProcessor = Processor<NotificationJobData>;
 
 export function createNotificationsWorker(

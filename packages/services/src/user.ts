@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import { CURRENCY_CODES } from "shared";
-import { user as userData, preference as preferenceData } from "data";
+import { announcement as announcementData, user as userData, preference as preferenceData } from "data";
 import {
   isAddExpensePreference,
   parseOnboardingState,
@@ -14,7 +14,9 @@ const NAME_MAX_LENGTH = 64;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{5,12}$/;
 const ADD_EXPENSE_PREFERENCE_KEY = "add_expense_preference";
 const ONBOARDING_KEY = "onboarding";
-const CHANGELOG_SEEN_KEY = "changelog_seen";
+export const CHANGELOG_SEEN_KEY = "changelog_seen";
+/** Saved only as "off": notifications about new features are on for everyone else. */
+export const CHANGELOG_PUSH_KEY = "changelog_push";
 
 /** The username as it is stored, or why it can't be used. */
 async function checkUsername(userId: string, username: string): Promise<Result<string>> {
@@ -157,11 +159,21 @@ export const userService = {
       addExpensePreference?: AddExpensePreference;
       timezone?: string | null;
       onboarding: OnboardingState | null;
-      /** Id of the last announced change they saw (see `unseenChange`). */
+      /** Id of the last announced change they saw (see `isNewsTo`). */
       changelogSeen: string | null;
-    } = { onboarding: null, changelogSeen: null };
+      /** Whether they want a notification about big new features. */
+      changelogPush: boolean;
+      /** The big change announced last, seen or not. */
+      announcement: { changeId: string; name: string } | null;
+    } = {
+      onboarding: null,
+      changelogSeen: null,
+      changelogPush: true,
+      announcement: await announcementData.latest(),
+    };
     for (const row of rows) {
       if (row.key === CHANGELOG_SEEN_KEY) prefs.changelogSeen = row.value;
+      if (row.key === CHANGELOG_PUSH_KEY) prefs.changelogPush = row.value !== "off";
       if (row.key === ONBOARDING_KEY) {
         prefs.onboarding = parseOnboardingState(row.value);
       }
@@ -183,10 +195,16 @@ export const userService = {
       addExpensePreference?: AddExpensePreference | null;
       onboarding?: OnboardingState;
       changelogSeen?: string;
+      changelogPush?: boolean;
     },
   ): Promise<Result<void>> => {
     if (updates.changelogSeen) {
       await preferenceData.upsert(userId, CHANGELOG_SEEN_KEY, updates.changelogSeen);
+    }
+    if (updates.changelogPush === true) {
+      await preferenceData.delete(userId, CHANGELOG_PUSH_KEY);
+    } else if (updates.changelogPush === false) {
+      await preferenceData.upsert(userId, CHANGELOG_PUSH_KEY, "off");
     }
     if (updates.onboarding) {
       await preferenceData.upsert(

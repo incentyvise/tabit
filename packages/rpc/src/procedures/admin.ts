@@ -2,7 +2,8 @@ import { z } from "zod";
 import { ORPCError } from "@orpc/server";
 import { auth, isAllowlistedAdmin, isMcpEnabled, sendsEmail } from "auth";
 import { admin as adminData, oauthApp } from "data";
-import { userService, webhookService } from "services";
+import { announcementWordsSchema } from "models";
+import { announcementService, userService, webhookService } from "services";
 import {
   cancelWebhookDeliveries,
   getBackgroundMode,
@@ -469,6 +470,41 @@ export const adminProcedures = {
           details: input.reason ? { reason: input.reason } : undefined,
         });
         return { ok: true };
+      }),
+  },
+
+  announcements: {
+    overview: adminProc.handler(() => announcementService.overview()),
+
+    saveDraft: adminProc.input(announcementWordsSchema).handler(async ({ context, input }) => {
+      unwrap(await announcementService.saveDraft(input));
+      await record(context, {
+        action: "draft_announcement",
+        targetType: "announcement",
+        targetId: input.changeId,
+        targetLabel: input.name,
+      });
+      return { ok: true };
+    }),
+
+    sendTest: adminProc.input(announcementWordsSchema).handler(async ({ context, input }) => {
+      unwrap(await announcementService.sendTest(context.userId, input));
+      return { ok: true };
+    }),
+
+    // Only here, never over MCP: a person has to press the button.
+    publish: adminProc
+      .input(announcementWordsSchema.extend({ notify: z.boolean() }))
+      .handler(async ({ context, input }) => {
+        const published = unwrap(await announcementService.publish(context.userId, input));
+        await record(context, {
+          action: "publish_announcement",
+          targetType: "announcement",
+          targetId: input.changeId,
+          targetLabel: input.name,
+          details: { text: input.text, recipients: published.recipients },
+        });
+        return published;
       }),
   },
 

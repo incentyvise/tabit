@@ -1,5 +1,5 @@
 import {
-  Bell, ChartLine, Cpu, DatabaseZap, Handshake, History, Inbox, LayoutDashboard, Mail, Plug, Receipt, Repeat,
+  Bell, ChartLine, Cpu, DatabaseZap, Handshake, History, Inbox, LayoutDashboard, Mail, Megaphone, Plug, Receipt, Repeat,
   ScrollText, Sparkles, Users, Wallet, Webhook, type LucideIcon,
 } from "lucide-react";
 import type { LinkProps } from "@tanstack/react-router";
@@ -30,6 +30,7 @@ export const NAV: Array<{ title?: string; items: NavItem[] }> = [
     items: [
       { to: "/queue", label: "Jobs", icon: Inbox, key: "j", also: "queue failed retry" },
       { to: "/notifications", label: "Notifications", icon: Bell, key: "n", also: "push devices" },
+      { to: "/announcements", label: "Announcements", icon: Megaphone, key: "m", also: "changelog what's new publish" },
       { to: "/apps", label: "Connected apps", icon: Plug, key: "a", also: "mcp oauth clients" },
       { to: "/webhooks", label: "Webhooks", icon: Webhook, key: "w", also: "deliveries" },
       { to: "/ai", label: "AI usage", icon: Sparkles, key: "b", also: "models tokens" },

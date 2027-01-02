@@ -47,6 +47,8 @@ const ADMIN_ACTIONS: Record<string, [string, Tone]> = {
   retry_failed_jobs: ["Retried all failed jobs in", "neutral"],
   pause_queue: ["Paused the queue", "warning"],
   resume_queue: ["Resumed the queue", "positive"],
+  draft_announcement: ["Drafted the announcement", "neutral"],
+  publish_announcement: ["Published the announcement", "warning"],
   run_job: ["Ran the scheduled job", "neutral"],
 };
 

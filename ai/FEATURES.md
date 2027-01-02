@@ -8,6 +8,7 @@ A running list of features in the app.
 - PWA on iOS, Android, web, macOS, Windows
 - Updates install by themselves; a toast says so afterwards
 - What's new: a card on Tabs and a dot in the bottom bar after a big feature (once per account), and the full list under You → What's new and at tabit.in/changelog, with an RSS feed. Entries are in `packages/shared/src/changelog.ts`
+- Announcements: an admin picks a big change on the admin page, edits the words, tests it on their own devices and publishes it as a card, with or without a notification (at most one a day). Claude can write the draft over MCP, not publish it. People get the notification in their own daytime unless they've seen the change or switched these off under You → Notifications
 - Blog (MDX file-based, routes /blog and /blog/[slug])
 - Onboarding: welcome screen, one email-code form for sign-up and sign-in, invite previews before signing up, profile with detected currency and timezone, guided first tab, install and notification steps per device, and a getting-started checklist
 - Change your email: confirmed with a code from the current address and one from the new address

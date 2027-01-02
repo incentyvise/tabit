@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
 import { userService } from "./user.js";
-import { user as userData, preference as preferenceData } from "data";
+import { announcement as announcementData, user as userData, preference as preferenceData } from "data";
 
 describe("userService", () => {
   beforeEach(() => {
@@ -165,6 +165,7 @@ describe("userService", () => {
   describe("getPreferences", () => {
     test("returns preferences", async () => {
       vi.mocked(preferenceData.getByUserId).mockResolvedValue([]);
+      vi.mocked(announcementData.latest).mockResolvedValue({ changeId: "new-look", name: "a new look" });
       vi.mocked(userData.getById).mockResolvedValue({
         id: "user1",
         name: null,
@@ -182,6 +183,8 @@ describe("userService", () => {
           timezone: null,
           onboarding: null,
           changelogSeen: null,
+          changelogPush: true,
+          announcement: { changeId: "new-look", name: "a new look" },
         });
       }
     });
@@ -201,6 +204,20 @@ describe("userService", () => {
       expect((await userService.getPreferences("user1")).data.changelogSeen).toBe(
         "profile-pictures",
       );
+    });
+
+    test("notifies about new features unless that was turned off", async () => {
+      await userService.updatePreferences("user1", { changelogPush: false });
+      expect(preferenceData.upsert).toHaveBeenCalledWith("user1", "changelog_push", "off");
+
+      vi.mocked(userData.getById).mockResolvedValue(null);
+      vi.mocked(preferenceData.getByUserId).mockResolvedValue([
+        { key: "changelog_push", value: "off" },
+      ]);
+      expect((await userService.getPreferences("user1")).data.changelogPush).toBe(false);
+
+      await userService.updatePreferences("user1", { changelogPush: true });
+      expect(preferenceData.delete).toHaveBeenCalledWith("user1", "changelog_push");
     });
 
     test("returns stored onboarding state and ignores malformed values", async () => {

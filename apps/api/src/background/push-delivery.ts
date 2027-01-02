@@ -62,7 +62,9 @@ export function getPushTitle(payload: {
   action?: string;
   payerName?: string | null;
   payeeName?: string;
+  title?: string;
 }): string {
+  if (payload.type === "new_feature" && payload.title) return payload.title;
   if (payload.forcePush)
     return payload.type === "tab_invite"
       ? "Test tab invite"
@@ -272,7 +274,9 @@ function getBasePushBody(payload: {
   removedFromExpense?: boolean;
   shareChanged?: boolean;
   involvedCount?: number;
+  body?: string;
 }): string {
+  if (payload.type === "new_feature" && payload.body) return payload.body;
   if (payload.forcePush) return "This is a test notification";
   if (payload.type === "friend_request") return "New friend request";
   if (payload.type === "tab_invite") return "New tab invite";
@@ -383,7 +387,12 @@ export function getNavigatePath(payload: {
   fromUserId?: string;
   groupTabId?: string;
   editRulePath?: string;
+  changeId?: string;
 }): string {
+  // With the change, so an app that doesn't have it yet knows to update first.
+  if (payload.type === "new_feature") {
+    return `/me/whats-new?change=${encodeURIComponent(payload.changeId ?? "")}`;
+  }
   if (payload.type === "tab_invite") return "/tabs";
   if (payload.type === "friend_request_accepted" && payload.friendTabId) {
     return `/tabs/${payload.friendTabId}`;
@@ -426,6 +435,16 @@ export function getNavigatePath(payload: {
     return `/tabs/${payload.groupTabId ?? payload.friendTabId}`;
   }
   return "/friends";
+}
+
+/** How long a push service keeps trying, and whether it may wake the phone. */
+export function getPushOptions(type: string | undefined): {
+  TTL: number;
+  urgency: "normal" | "high";
+} {
+  // News can wait, and after a few hours it would arrive at night.
+  if (type === "new_feature") return { TTL: 4 * 60 * 60, urgency: "normal" };
+  return { TTL: 86400, urgency: "high" };
 }
 
 async function sendPushNotificationsInternal(
@@ -478,7 +497,7 @@ async function sendPushNotificationsInternal(
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         },
         pushPayload,
-        { TTL: 86400, urgency: "high" },
+        getPushOptions(payloadObj?.type),
       ),
     ),
   );

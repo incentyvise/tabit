@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { tab, user, runWithWriteSource } from "data";
-import { expenseService, settlementService, tabService, friendService } from "services";
+import { announcementService, expenseService, settlementService, tabService, friendService } from "services";
 import { createTabMcpServer } from "./server.js";
 import { dateRange, categoryKey, similarDescriptions } from "./expense-query.js";
 
@@ -36,8 +36,8 @@ const goaTab = {
   ],
 };
 
-async function connect(scopes = ["tab:read", "tab:write"]) {
-  const server = await createTabMcpServer({ userId: ME, clientId: "c1", clientName: "Claude", scopes });
+async function connect(scopes = ["tab:read", "tab:write"], isAdmin = false) {
+  const server = await createTabMcpServer({ userId: ME, clientId: "c1", clientName: "Claude", scopes, isAdmin });
   const [clientT, serverT] = InMemoryTransport.createLinkedPair();
   await server.connect(serverT);
   const client = new Client({ name: "test", version: "1.0.0" });
@@ -646,6 +646,46 @@ describe("get_settle_up", () => {
     const result = await client.callTool({ name: "get_settle_up", arguments: {} });
     expect(result.isError).toBeFalsy();
     expect(text(result)).toContain("you pay Sam Lee 250 INR (You & Sam Lee)");
+  });
+});
+
+describe("announcements", () => {
+  const draft = { changeId: "profile-pictures", name: "profile  pictures", text: "Swap your face." };
+  const names = async (client: Awaited<ReturnType<typeof connect>>) =>
+    (await client.listTools()).tools.map((t) => t.name).filter((n) => n.includes("announcement"));
+
+  it("can only be prepared, and only by whoever runs the server", async () => {
+    const admin = await connect(undefined, true);
+    expect(await names(admin)).toEqual(["list_announcements", "draft_announcement"]);
+    expect(admin.getInstructions()).toContain("draft_announcement");
+    expect(await names(await connect(["tab:read"], true))).toEqual(["list_announcements"]);
+
+    const user = await connect();
+    expect(await names(user)).toEqual([]);
+    expect(user.getInstructions()).not.toContain("announcement");
+    const call = await user
+      .callTool({ name: "draft_announcement", arguments: draft })
+      .catch(() => ({ isError: true }));
+    expect(call.isError).toBe(true);
+    expect(announcementService.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("saves a draft and points to the admin page", async () => {
+    vi.mocked(announcementService.saveDraft).mockResolvedValue({ success: true, data: undefined });
+    const client = await connect(undefined, true);
+    const result = await client.callTool({ name: "draft_announcement", arguments: draft });
+    expect(announcementService.saveDraft).toHaveBeenCalledWith({ ...draft, name: "profile pictures" });
+    expect(text(result)).toContain("/admin/announcements");
+    expect(announcementService.publish).not.toHaveBeenCalled();
+  });
+
+  it("refuses words that don't fit on a lock screen", async () => {
+    const client = await connect(undefined, true);
+    const result = await client
+      .callTool({ name: "draft_announcement", arguments: { ...draft, name: "x".repeat(41) } })
+      .catch(() => ({ isError: true }));
+    expect(result.isError).toBe(true);
+    expect(announcementService.saveDraft).not.toHaveBeenCalled();
   });
 });
 

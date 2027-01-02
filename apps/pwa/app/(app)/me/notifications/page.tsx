@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Check, CircleAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import {
   useNeedsPushResubscription,
   useSetPushResubscriptionRequired,
 } from "@/app/(app)/context/push-resubscription-context";
-import { Card, Notice } from "@/components/rows";
+import { Card, Notice, SwitchRow } from "@/components/rows";
 import { BackButton, Screen, ScreenFooter, ScreenHeader, SectionTitle } from "@/components/screen";
 import { Steps } from "@/components/steps";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { api } from "@/lib/api-client";
 import { Link } from "@/lib/navigation";
 import { getPlatform } from "@/lib/platform";
 import { enablePush, getPushStatus, repairPush, usePushStatus } from "@/lib/push";
+import { preferencesQuery } from "@/lib/queries";
 
 const WHAT = [
   "Expenses and payments that include you",
@@ -146,6 +148,8 @@ export function NotificationsPage() {
         ))}
       </Card>
 
+      {status !== "checking" && status !== "unsupported" && <NewFeatures />}
+
       {status === "on" && (
         <>
           <SectionTitle>Send yourself a test</SectionTitle>
@@ -176,6 +180,39 @@ export function NotificationsPage() {
         </>
       )}
     </Screen>
+  );
+}
+
+/** Kept with the account, so it counts for all their devices. */
+function NewFeatures() {
+  const { data: preferences } = useQuery(preferencesQuery());
+  const queryClient = useQueryClient();
+
+  async function save(changelogPush: boolean) {
+    const { queryKey } = preferencesQuery();
+    const show = (value: boolean) =>
+      queryClient.setQueryData(queryKey, (old) => old && { ...old, changelogPush: value });
+    show(changelogPush);
+    const result = await api.preferences.update({ changelogPush });
+    if (result.success) return;
+    show(!changelogPush);
+    toast.error(result.error ?? "Couldn’t save that. Try again.");
+  }
+
+  return (
+    <>
+      <SectionTitle>Also</SectionTitle>
+      <Card>
+        <SwitchRow
+          label="New features in Tab"
+          description="Only the big ones"
+          // On unless they turned it off, also before the answer is here.
+          checked={preferences?.changelogPush ?? true}
+          disabled={!preferences}
+          onCheckedChange={(on) => void save(on)}
+        />
+      </Card>
+    </>
   );
 }
 

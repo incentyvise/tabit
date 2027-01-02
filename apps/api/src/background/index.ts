@@ -1,6 +1,7 @@
 import cron, { type ScheduledTask } from "node-cron";
 import { createPool } from "db";
 import {
+  announcementService,
   warmLatestRatesForBases,
   recurringExpenseService,
   sequenzySyncService,
@@ -110,7 +111,12 @@ async function deliverNotification(
   forcePush?: boolean,
   skipPush?: boolean,
 ): Promise<void> {
-  await sendRealtime(userId, payload);
+  if (payload.type === "new_feature") {
+    // Nothing in the app changes, so there's nothing for open windows to refresh.
+    if (!payload.test && !(await announcementService.stillWanted(userId, payload.changeId))) return;
+  } else {
+    await sendRealtime(userId, payload);
+  }
 
   if (skipPush && !forcePush) return;
 

@@ -38,6 +38,7 @@ Internal admin console for Tab. Vite + React 19 + TanStack Router/Query SPA on p
 | `/invites` | Friend requests, tab invites and links, and how many are accepted |
 | `/queue` Jobs | Background jobs by queue and state. Retry, run now, remove, pause |
 | `/notifications` | Which devices get push messages |
+| `/announcements` | Announce a change from the changelog with a card and, if wanted, a notification |
 | `/apps`, `/apps/$clientId` | Apps connected through MCP, who uses them. Turn one off |
 | `/webhooks` | Webhooks and their deliveries. Turn one on or off |
 | `/ai` | How well AI entry works: results, waiting time, tokens, calls |

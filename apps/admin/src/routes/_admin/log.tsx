@@ -9,12 +9,13 @@ import { ExportButton, ListTable } from "@/components/data-table";
 import { DateFilter, Filters, SearchBox, SelectFilter } from "@/components/filters";
 import { logColumns } from "@/components/ledger";
 
-const TARGETS = ["user", "tab", "app", "webhook", "queue", "job", "schedule"] as const;
+const TARGETS = ["user", "tab", "app", "webhook", "announcement", "queue", "job", "schedule"] as const;
 const TARGET_LABELS: Record<(typeof TARGETS)[number], string> = {
   user: "A user",
   tab: "A tab",
   app: "An app",
   webhook: "A webhook",
+  announcement: "An announcement",
   queue: "A queue",
   job: "A job",
   schedule: "A scheduled job",

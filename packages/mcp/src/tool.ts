@@ -29,6 +29,8 @@ export type ToolSpec<S extends z.ZodObject = z.ZodObject> = {
   title: string;
   description: string;
   scope: "read" | "write";
+  /** Only for whoever runs this server. Others don't see it and can't call it. */
+  adminOnly?: boolean;
   annotations?: Omit<ToolAnnotations, "title">;
   input: S;
   handler: (args: z.infer<S>, ctx: ToolContext) => Promise<ToolOutput>;
@@ -77,6 +79,7 @@ export function registerTools(
   for (const tool of tools) {
     if (tool.scope === "write" && !canWrite) continue;
     if (tool.scope === "read" && !canRead) continue;
+    if (tool.adminOnly && !ctx.isAdmin) continue;
 
     server.registerTool(
       tool.name,

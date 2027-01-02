@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CHANGELOG, unseenChange, type ChangelogDay } from "./changelog.js";
-
-const change = (id: string, announce?: string) => ({ id, title: id, text: id, announce });
+import { CHANGELOG, isNewsTo } from "./changelog.js";
 
 describe("CHANGELOG", () => {
   test("has one entry per day, newest first", () => {
@@ -22,32 +20,20 @@ describe("CHANGELOG", () => {
   });
 });
 
-describe("unseenChange", () => {
-  const days: ChangelogDay[] = [
-    { date: "2026-03-04", changes: [], fixes: ["A fix"] },
-    { date: "2026-03-03", changes: [change("small"), change("new", "new thing")] },
-    { date: "2026-02-01", changes: [change("old", "old thing")] },
-  ];
-  const seen = (seenId: string | null, joinedAt = "2026-01-01T00:00:00Z") =>
-    unseenChange({ seenId, joinedAt }, days)?.id ?? null;
+describe("isNewsTo", () => {
+  const change = { id: "new", title: "New", text: "New.", date: "2026-03-03" };
+  const news = (seenId: string | null, joinedAt = "2026-01-01T00:00:00Z") =>
+    isNewsTo(change, { seenId, joinedAt });
 
-  test("is the newest announced change until it's seen", () => {
-    expect(seen(null)).toBe("new");
-    expect(seen("old")).toBe("new");
-    expect(seen("new")).toBeNull();
+  test("until it's the last one they saw", () => {
+    expect(news(null)).toBe(true);
+    expect(news("old")).toBe(true);
+    expect(news("new")).toBe(false);
   });
 
-  test("is nothing when a newer version was seen on another device", () => {
-    expect(seen("from-the-future")).toBeNull();
-  });
-
-  test("is nothing for someone who joined that day or later", () => {
-    expect(seen(null, "2026-03-02T23:59:00Z")).toBe("new");
-    expect(seen(null, "2026-03-03T00:01:00Z")).toBeNull();
-    expect(seen(null, "2026-05-01T00:00:00Z")).toBeNull();
-  });
-
-  test("is nothing when nothing was announced", () => {
-    expect(unseenChange({ seenId: null, joinedAt: "2026-01-01" }, days.slice(0, 1))).toBeNull();
+  test("never for someone who joined that day or later", () => {
+    expect(news(null, "2026-03-02T23:59:00Z")).toBe(true);
+    expect(news(null, "2026-03-03T00:01:00Z")).toBe(false);
+    expect(news(null, "2026-05-01T00:00:00Z")).toBe(false);
   });
 });

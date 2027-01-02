@@ -129,6 +129,14 @@ vi.mock("data", () => ({
     upsert: vi.fn(),
     delete: vi.fn(),
   },
+  announcement: {
+    list: vi.fn(),
+    latest: vi.fn().mockResolvedValue(null),
+    saveDraft: vi.fn(),
+    publish: vi.fn(),
+    unpublish: vi.fn(),
+    candidates: vi.fn(),
+  },
   fxRate: {
     getSnapshot: vi.fn(),
     upsertSnapshot: vi.fn(),
@@ -142,6 +150,7 @@ vi.mock("queue", () => ({
   peekCooldown: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   peekRateLimit: vi.fn().mockResolvedValue({ allowed: true, retryAfterSec: 0 }),
   enqueueNotification: vi.fn(),
+  enqueueNotifications: vi.fn(),
   publishRealtime: vi.fn(),
 }));
 

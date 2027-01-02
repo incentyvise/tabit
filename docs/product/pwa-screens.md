@@ -111,7 +111,7 @@ The same form: an unknown email creates an account, a known one signs in.
 
 Friends and groups in one list.
 1. **Balance panels** (`balance-panels.tsx`): what you're owed and by whom (green), and what you owe and to whom (amber), one above the other. Added up per person over all shared tabs and converted to your currency. More people than fit become "+3", which opens **Everyone** (`everyone-sheet.tsx`): "6 owe you" / "You owe 5".
-2. **What’s new** card (`components/whats-new.tsx`), yellow: "New: profile pictures". Shown for a change with `announce` in `packages/shared/src/changelog.ts` until it's opened or closed, once per account; never to someone who joined after it. Opens a sheet with that day's changes.
+2. **What’s new** card (`components/whats-new.tsx`), yellow: "New: profile pictures". Shown for the change an admin announced last (`announcement` in `preferences.get`) until it's opened or closed, once per account; never to someone who joined after it. Opens a sheet with that day's changes.
 3. **Getting started** checklist (`components/onboarding/getting-started.tsx`) for new accounts.
 4. **List**: owed to you, what you owe, even. Sort (remembered on this device): **Who owes whom** (default), **Most recent**, **Most expenses**, **A to Z**.
 5. **Settled**: collapsed; all zero balances, at least one expense, idle for more than 7 days.
@@ -187,7 +187,7 @@ A conversation: expenses are messages, yours on the right, newest at the bottom,
 | `/me/email` | change your email: the new address, a code from the current one, then a code from the new one. Where someone was is kept for 5 minutes, like sign-in |
 | `/me/region` | currency for new tabs, time zone |
 | `/me/voice` | language, start listening right away (this device) |
-| `/me/notifications` | on/off state and how to fix it, what you hear about, send yourself a test |
+| `/me/notifications` | on/off state and how to fix it, what you hear about, a switch for new features (on by default, kept with the account), send yourself a test |
 | `/me/apps` | connected AI apps |
 | `/me/whats-new` | every change so far, also offline; opening it clears the card and the dots |
 
@@ -222,6 +222,7 @@ Copy and deep links: `apps/api/src/background/push-delivery.ts`. Payloads: `pack
 | expense_reaction | "{name} reacted {emoji} to {desc}" | expense detail |
 | recurring_rule_needs_fix | "Recurring rule needs attention: {tab}" | `/expense/recurring/{ruleId}` |
 | placeholder_merged | `{name} merged "{ph}" with you in {tab}` | `/tabs/{tabId}` |
+| new_feature | "New in Tab: {feature}", the sentence an admin wrote | `/me/whats-new?change={id}`; a build without that change gets the newest one first ("Getting the latest version") |
 | settlement_changed | "Payment recorded/edited/removed: {payer} paid {payee} {amt}" | `/tabs/{tabId}` |
 
 Push is sent on every notification even when the app is open; there is no notification inbox.

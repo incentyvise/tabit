@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 vi.mock("db", () => ({ db: {}, pushSubscription: {} }));
 vi.mock("otel", () => ({ log: vi.fn() }));
 
-const { getNavigatePath, getPushBody, getPushContact, getPushTitle } = await import(
+const { getNavigatePath, getPushBody, getPushContact, getPushOptions, getPushTitle } = await import(
   "./push-delivery.js"
 );
 
@@ -144,6 +144,26 @@ describe("expense added for someone else", () => {
     expect(
       getPushBody({ ...base, type: "expense_updated", removedFromExpense: true }),
     ).toBe("You're no longer part of this expense");
+  });
+});
+
+describe("new feature", () => {
+  const payload = {
+    type: "new_feature",
+    changeId: "profile-pictures",
+    title: "New in Tab: profile pictures",
+    body: "Swap your drawn face for a photo.",
+  };
+
+  test("says what's new and opens What's new with the change", () => {
+    expect(getPushTitle(payload)).toBe("New in Tab: profile pictures");
+    expect(getPushBody(payload)).toBe("Swap your drawn face for a photo.");
+    expect(getNavigatePath(payload)).toBe("/me/whats-new?change=profile-pictures");
+  });
+
+  test("never arrives late or as urgent, unlike everything about money", () => {
+    expect(getPushOptions("new_feature")).toEqual({ TTL: 14_400, urgency: "normal" });
+    expect(getPushOptions("expense_added")).toEqual({ TTL: 86_400, urgency: "high" });
   });
 });
 

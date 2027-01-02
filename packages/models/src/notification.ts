@@ -16,6 +16,7 @@ export const notificationTypeSchema = z.enum([
   "recurring_rule_needs_fix",
   "placeholder_merged",
   "settlement_changed",
+  "new_feature",
 ]);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -381,6 +382,21 @@ export type SettlementChangedNotificationPayload = z.infer<
   typeof settlementChangedNotificationPayloadSchema
 >;
 
+/** A big new feature, sent to people from the admin. Push only. */
+export const newFeatureNotificationPayloadSchema = z.object({
+  type: z.literal("new_feature"),
+  /** Id of the change in the changelog. */
+  changeId: z.string(),
+  title: z.string(),
+  body: z.string(),
+  /** An admin trying it on their own devices. */
+  test: z.boolean().optional(),
+  createdAt: z.string(),
+});
+export type NewFeatureNotificationPayload = z.infer<
+  typeof newFeatureNotificationPayloadSchema
+>;
+
 export const notificationPayloadSchema = z.discriminatedUnion("type", [
   friendRequestNotificationPayloadSchema,
   tabInviteNotificationPayloadSchema,
@@ -397,6 +413,7 @@ export const notificationPayloadSchema = z.discriminatedUnion("type", [
   recurringRuleNeedsFixNotificationPayloadSchema,
   placeholderMergedNotificationPayloadSchema,
   settlementChangedNotificationPayloadSchema,
+  newFeatureNotificationPayloadSchema,
 ]);
 export type NotificationPayload = z.infer<typeof notificationPayloadSchema>;
 

@@ -13,6 +13,7 @@ const preferencesUpdateSchema = z.object({
   timezone: z.string().nullable().optional(),
   onboarding: onboardingStateSchema.optional(),
   changelogSeen: z.string().min(1).max(60).optional(),
+  changelogPush: z.boolean().optional(),
 });
 
 export const preferencesProcedures = {
@@ -29,9 +30,11 @@ export const preferencesProcedures = {
         timezone?: string | null;
         onboarding?: OnboardingState;
         changelogSeen?: string;
+        changelogPush?: boolean;
       } = {};
       if (input.onboarding) updates.onboarding = input.onboarding;
       if (input.changelogSeen) updates.changelogSeen = input.changelogSeen;
+      if (input.changelogPush !== undefined) updates.changelogPush = input.changelogPush;
       if ("addExpensePreference" in input) {
         const val = input.addExpensePreference;
         updates.addExpensePreference =

@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { unseenChange } from "shared";
+import { allChanges, isNewsTo } from "shared";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { preferencesQuery } from "@/lib/queries";
 
 /**
- * The announced change this account hasn't seen yet, for the card and the dots.
- * Kept with the account, so seeing it on one device clears it on the others.
+ * The big change announced last, for the card and the dots. What was seen is
+ * kept with the account, so seeing it on one device clears it on the others.
  */
 export function useWhatsNew() {
   const { data: session, isPending } = authClient.useSession();
@@ -16,10 +16,13 @@ export function useWhatsNew() {
   const queryClient = useQueryClient();
 
   // Preferences saved on this device by an older version don't have it.
-  const seenId = preferences?.changelogSeen;
+  const announcement = preferences?.announcement;
+  const change = announcement && allChanges().find((c) => c.id === announcement.changeId);
+  // Without the change this build is from before it, and about to be replaced.
+  const latest = change ? { ...change, name: announcement.name } : null;
   const unseen =
-    user && seenId !== undefined
-      ? unseenChange({ seenId, joinedAt: user.createdAt })
+    user && latest && isNewsTo(latest, { seenId: preferences!.changelogSeen, joinedAt: user.createdAt })
+      ? latest
       : null;
   const unseenId = unseen?.id;
 
@@ -34,10 +37,12 @@ export function useWhatsNew() {
   }, [unseenId, queryClient]);
 
   return {
+    /** Seen or not. */
+    latest,
     unseen,
     markSeen,
     /** Whether `unseen` can be trusted yet. Signed out, there's nothing to see. */
-    loaded: !isPending && (!user || seenId !== undefined),
+    loaded: !isPending && (!user || announcement !== undefined),
   };
 }
 

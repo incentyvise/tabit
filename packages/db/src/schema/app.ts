@@ -601,6 +601,23 @@ export const webhookAnnounced = pgTable(
 );
 
 /**
+ * Big changes shown with a card and, usually, a notification. A draft until it
+ * is published, which happens once.
+ */
+export const changelogAnnouncement = pgTable("changelog_announcement", {
+  /** `id` in `packages/shared/src/changelog.ts`. */
+  changeId: text("changeId").primaryKey(),
+  /** The feature in a few words, after "New: ". */
+  name: text("name").notNull(),
+  text: text("text").notNull(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp("publishedAt", { withTimezone: true }),
+  publishedBy: text("publishedBy").references(() => user.id, { onDelete: "set null" }),
+  /** How many people a notification was queued for. Null when it's only the card. */
+  recipients: integer("recipients"),
+});
+
+/**
  * What the optional Sequenzy sync last sent about each person, so a run sends
  * only changes. Empty on servers that don't use the sync.
  */

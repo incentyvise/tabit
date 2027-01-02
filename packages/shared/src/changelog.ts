@@ -5,16 +5,14 @@
  * Add to it in the same pull request as the change:
  * - Write what people can do now, in plain words. Leave out work they won't notice.
  * - Something new goes in `changes`, something repaired in `fixes`.
- * - Set `announce` only for something worth interrupting people for, about once
- *   a month. It puts a card and a dot on the Tabs page until they've seen it.
+ * - Nothing here interrupts anyone. An admin announces a big change separately
+ *   (admin → Announcements), which adds the card, the dot and a notification.
  * - `id`s are saved with accounts, so never change or reuse one.
  */
 export type Change = {
   id: string;
   title: string;
   text: string;
-  /** The feature in a few words, after "New: " on the card. */
-  announce?: string;
   /** Opens the feature in the app. `to` is a page of the app. */
   action?: { label: string; to: string };
 };
@@ -27,6 +25,16 @@ export type ChangelogDay = {
 };
 
 export const CHANGELOG: ChangelogDay[] = [
+  {
+    date: "2027-01-02",
+    changes: [
+      {
+        id: "feature-notifications",
+        title: "Hear about big new features",
+        text: "Tab can notify you when something big is new. You can turn it off under You → Notifications.",
+      },
+    ],
+  },
   {
     date: "2027-01-01",
     changes: [
@@ -66,7 +74,6 @@ export const CHANGELOG: ChangelogDay[] = [
         id: "profile-pictures",
         title: "Set a profile picture",
         text: "Swap your drawn face for a photo. It shows up everywhere in Tab, so friends spot you faster.",
-        announce: "profile pictures",
         action: { label: "Add a picture", to: "/me/profile" },
       },
     ],
@@ -107,30 +114,24 @@ export const CHANGELOG: ChangelogDay[] = [
   },
 ];
 
-export type AnnouncedChange = Change & { announce: string; date: string };
+export type DatedChange = Change & { date: string };
 
-/** The changes with a card, newest first. */
-export function announcedChanges(days: ChangelogDay[] = CHANGELOG): AnnouncedChange[] {
-  return days.flatMap(({ date, changes }) =>
-    changes.flatMap((c) => (c.announce ? [{ ...c, announce: c.announce, date }] : [])),
-  );
+/** Every change, newest day first. */
+export function allChanges(days: ChangelogDay[] = CHANGELOG): DatedChange[] {
+  return days.flatMap(({ date, changes }) => changes.map((c) => ({ ...c, date })));
 }
 
 /**
- * The newest announced change this account hasn't seen, or null.
- *
- * `seenId` is the last one they saw. One that isn't in the list was seen in a
- * newer version on another device, so there is nothing to show. Neither is
- * there for someone who joined that day or later: to them it isn't new.
+ * Whether an announced change is still news to someone. Not when it's the last
+ * one they saw (`seenId`), and not when they joined the day it came or later:
+ * to them it was always there.
  */
-export function unseenChange(
+export function isNewsTo(
+  change: DatedChange,
   { seenId, joinedAt }: { seenId: string | null; joinedAt: Date | string },
-  days: ChangelogDay[] = CHANGELOG,
-): AnnouncedChange | null {
-  const announced = announcedChanges(days);
-  const latest = announced[0];
-  if (!latest) return null;
-  if (new Date(joinedAt).toISOString().slice(0, 10) >= latest.date) return null;
-  if (seenId !== null && announced.findIndex((c) => c.id === seenId) <= 0) return null;
-  return latest;
+): boolean {
+  return seenId !== change.id && new Date(joinedAt).toISOString().slice(0, 10) < change.date;
 }
+
+/** `name` is the feature in a few words: "profile pictures". */
+export const announcementTitle = (name: string) => `New in Tab: ${name}`;
